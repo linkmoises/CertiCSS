@@ -469,6 +469,7 @@ def crear_evento():
             'cupos': request.args.get('cupos', ''),
             'carga_horaria': request.args.get('carga_horaria', ''),
             'descripcion': request.args.get('descripcion', ''),
+            'dias_programados': request.args.get('dias_programados', ''),
         }
 
     if request.method == 'POST':
@@ -501,6 +502,24 @@ def crear_evento():
 
         fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%dT%H:%M')
         fecha_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%dT%H:%M')
+
+        # Días programados de actividad: manda la lista del organizador;
+        # vacía significa el defecto (lunes a viernes del rango).
+        from app.dias_evento import validar_dias_programados, dias_programados_por_defecto
+        dias_texto = request.form.get('dias_programados', '')
+        dias_canonicos, errores_dias = validar_dias_programados(
+            dias_texto, fecha_inicio, fecha_fin)
+        if errores_dias:
+            flash('Días programados no válidos: ' + '; '.join(errores_dias), 'danger')
+            return redirect(url_for('events.crear_evento',
+                                    nombre=nombre, region=region,
+                                    unidad_ejecutora=unidad_ejecutora,
+                                    lugar=lugar, tipo=tipo, cupos=cupos,
+                                    carga_horaria=carga_horaria,
+                                    modalidad=modalidad, descripcion=descripcion,
+                                    dias_programados=dias_texto))
+        dias_programados = dias_canonicos or [
+            d.isoformat() for d in dias_programados_por_defecto(fecha_inicio, fecha_fin)]
 
         estado_evento = request.form.get('estado_evento', '')
         timestamp = request.form['timestamp']
@@ -579,6 +598,7 @@ def crear_evento():
             'carga_horaria': int(carga_horaria),
             'fecha_inicio': fecha_inicio,
             'fecha_fin': fecha_fin,
+            'dias_programados': dias_programados,
             'estado_evento': estado_evento,
             'afiche': afiche_path if afiche_file else None,
             'afiche_750': resized_afiche_path if afiche_file else None,
@@ -759,7 +779,18 @@ def editar_evento(codigo_evento):
         
         fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%dT%H:%M')
         fecha_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%dT%H:%M')
-        
+
+        # Días programados de actividad: manda la lista del organizador;
+        # vacía significa el defecto (lunes a viernes del rango).
+        from app.dias_evento import validar_dias_programados, dias_programados_por_defecto
+        dias_canonicos, errores_dias = validar_dias_programados(
+            request.form.get('dias_programados', ''), fecha_inicio, fecha_fin)
+        if errores_dias:
+            flash('Días programados no válidos: ' + '; '.join(errores_dias), 'danger')
+            return redirect(url_for('events.editar_evento', codigo_evento=codigo_evento))
+        dias_programados = dias_canonicos or [
+            d.isoformat() for d in dias_programados_por_defecto(fecha_inicio, fecha_fin)]
+
         estado_evento = request.form.get('estado_evento', '')
         timestamp = request.form['timestamp']
 
@@ -827,6 +858,7 @@ def editar_evento(codigo_evento):
             'carga_horaria': int(carga_horaria),
             'fecha_inicio': fecha_inicio,
             'fecha_fin': fecha_fin,
+            'dias_programados': dias_programados,
             'estado_evento': estado_evento,
             'afiche': afiche_path,
             'afiche_750': resized_afiche_path,

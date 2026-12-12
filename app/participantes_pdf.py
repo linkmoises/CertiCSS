@@ -24,6 +24,7 @@ from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph, Table, TableStyle
 
 from app.template_selection import parse_event_date
+from app.dias_evento import obtener_dias_programados
 
 PAGE_WIDTH, PAGE_HEIGHT = letter
 FILAS_POR_PAGINA = 25
@@ -217,9 +218,18 @@ def preparar_participantes(participantes):
 
 
 def dias_del_evento(evento):
-    """Días del evento como fechas, de inicio a fin."""
+    """Días del evento como fechas, de inicio a fin.
+
+    Si el evento tiene días programados explícitos, son esos (sin bloques
+    vacíos de fin de semana); los legados sin el campo conservan el
+    calendario completo, porque su lista operativa no debe cambiar sola.
+    """
     if not isinstance(evento, dict):
         return []
+    if evento.get('dias_programados'):
+        programados = obtener_dias_programados(evento)
+        if programados:
+            return programados
     inicio = parse_event_date(evento.get('fecha_inicio'))
     if not inicio:
         return []

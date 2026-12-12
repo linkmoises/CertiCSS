@@ -3772,21 +3772,35 @@ def _buscar_certificados_resultados(cedula, token):
                         fi_evento = datetime.strptime(fi_evento, '%Y-%m-%d %H:%M:%S')
                     if isinstance(ff_evento, str):
                         ff_evento = datetime.strptime(ff_evento, '%Y-%m-%d %H:%M:%S')
-                    duracion_dias = (ff_evento.date() - fi_evento.date()).days + 1
-                    if duracion_dias > 1:
-                        count = collection_participantes.count_documents({
-                            "cedula": participante['cedula'],
-                            "codigo_evento": codigo_evento,
-                            "rol": "participante",
-                            "indice_registro": {
-                                "$gte": fi_evento.strftime('%Y%m%d'),
-                                "$lte": ff_evento.strftime('%Y%m%d')
-                            }
-                        })
+                    # Denominador: días programados de actividad, no días
+                    # calendario (un finde sin actividad no penaliza).
+                    programados = obtener_dias_programados(evento, fi_evento, ff_evento)
+                    if len(programados) > 1:
+                        indices = collection_participantes.distinct(
+                            "indice_registro", {
+                                "cedula": participante['cedula'],
+                                "codigo_evento": codigo_evento,
+                                "rol": "participante",
+                                "indice_registro": {
+                                    "$gte": fi_evento.strftime('%Y%m%d'),
+                                    "$lte": ff_evento.strftime('%Y%m%d')
+                                }
+                            })
+                        fechas_asistidas = []
+                        for indice in indices:
+                            try:
+                                fechas_asistidas.append(
+                                    datetime.strptime(str(indice), '%Y%m%d').date())
+                            except (ValueError, TypeError):
+                                continue
+                        count = len(dias_efectivos_asistencia(fechas_asistidas, programados))
+                        programados_asistidos = len(
+                            dias_asistidos_programados(fechas_asistidas, programados))
                         horas_calc, prorrateado = calcular_horas_certificado(
-                            evento, evento.get('carga_horaria', 0), count, duracion_dias
+                            evento, evento.get('carga_horaria', 0), count, len(programados),
+                            dias_programados_asistidos=programados_asistidos
                         )
-                        if prorrateado and 0 < count < duracion_dias:
+                        if prorrateado and 0 < count and programados_asistidos < len(programados):
                             carga_prorrateada = horas_calc
 
             # Datos de contacto del organizador (autor del evento) para el mensaje
@@ -8268,6 +8282,9 @@ def validate_attendance_template(evento):
 
 from app.pdf_utils import (generar_pdf_participante, calcular_horas_certificado,
                             es_evento_lms)
+from app.dias_evento import (obtener_dias_programados, dias_efectivos_asistencia,
+                             dias_asistidos_programados, asistencia_completa,
+                             formatear_rango_programado)
 
 ###
 ###
@@ -8623,6 +8640,13 @@ def generar_constancia_asistencia(participante, afiche_path):
     
     # Calcular la duración del evento en días
     duracion_evento_dias = (ff_evento.date() - fi_evento.date()).days + 1
+
+    # Días de actividad programados: denominador y textos de asistencia.
+    # El rango calendario puede incluir fines de semana o feriados sin
+    # actividad, que no deben contar como días esperados.
+    programados = obtener_dias_programados(evento, fi_evento, ff_evento)
+    duracion_programada = len(programados)
+    rango_programado = formatear_rango_programado(programados)
     
     # Format dates for display based on duration and same/different months
     if duracion_evento_dias == 1:
@@ -8687,58 +8711,64 @@ def generar_constancia_asistencia(participante, afiche_path):
                 # Si hay error al parsear la fecha, ignorar este registro
                 continue
 
+    # Días distintos asistidos que además eran días programados.
+    fechas_asistidas = sorted({
+        datetime.strptime(registro['indice_registro'], '%Y%m%d').date()
+        for registro in registros_validos
+    })
+    # Efectivos: programados asistidos; si hay registros pero ninguno
+    # programado, los días reales asistidos (nunca "sin registros").
+    asistidos_programados = dias_efectivos_asistencia(fechas_asistidas, programados)
+
     # Horas de la constancia: en eventos con LMS se refleja la carga horaria
-    # total de la actividad; en el resto se prorratea por días de asistencia.
+    # total de la actividad; en el resto se prorratea por días de asistencia
+    # sobre los días programados.
     horas_asistencia, prorrateado = calcular_horas_certificado(
-        evento, carga_horaria_evento, len(registros_validos), duracion_evento_dias
+        evento, carga_horaria_evento, len(asistidos_programados), duracion_programada,
+        dias_programados_asistidos=len(
+            dias_asistidos_programados(fechas_asistidas, programados))
     )
+    rango_mostrar = rango_programado or ff_formateada
 
     # Lógica mejorada para manejar asistencia parcial vs completa
     if not prorrateado:
         # Actividad de un solo día, sin registros de asistencia o con LMS:
         # se informa la carga horaria total de la actividad.
-        if duracion_evento_dias == 1:
+        if duracion_programada == 1:
             texto_constancia += (
                 f"en el evento <b>'{titulo_evento}'</b>, realizado en modalidad "
                 f"<b>{modalidad_evento.lower()}</b> y organizado por la unidad ejecutora <b>'{ue_evento}'</b>, "
-                f"el {ff_formateada} con una duración de {horas_asistencia} horas académicas."
+                f"el {rango_mostrar} con una duración de {horas_asistencia} horas académicas."
             )
         else:
             texto_constancia += (
                 f"en el evento <b>'{titulo_evento}'</b>, realizado en modalidad "
                 f"<b>{modalidad_evento.lower()}</b> y organizado por la unidad ejecutora <b>'{ue_evento}'</b>, "
-                f"del {ff_formateada} con una duración de {horas_asistencia} horas académicas."
+                f"del {rango_mostrar} con una duración de {horas_asistencia} horas académicas."
             )
-    elif len(registros_validos) == 1:
-        # Solo un registro de asistencia válido en evento de múltiples días
-        fecha_asistencia = datetime.strptime(registros_validos[0]['indice_registro'], '%Y%m%d')
-        fecha_asistencia_formateada = fecha_asistencia.strftime('%d de %B de %Y')
+    elif len(asistidos_programados) == 1:
+        # Solo asistió a un día programado
+        fecha_asistencia_formateada = asistidos_programados[0].strftime('%d de %B de %Y')
 
         texto_constancia += (
             f"por su participación el día <b>{fecha_asistencia_formateada}</b> "
             f"en el evento <b>'{titulo_evento}'</b>, realizado en modalidad "
             f"<b>{modalidad_evento.lower()}</b> y organizado por la unidad ejecutora <b>'{ue_evento}'</b>, "
-            f"programado del {ff_formateada}. "
+            f"programado del {rango_mostrar}. "
             f"Horas de asistencia: <b>{horas_asistencia} horas académicas</b>."
         )
     else:
-        # Múltiples registros de asistencia válidos
-        dias_asistencia = []
-        for registro in registros_validos:
-            if registro.get('indice_registro'):
-                fecha = datetime.strptime(registro['indice_registro'], '%Y%m%d')
-                dias_asistencia.append(fecha.strftime('%d de %B de %Y'))
+        # Múltiples días programados asistidos (sin fines de semana ni
+        # feriados sin actividad, que no cuentan como ausencias)
+        dias_asistencia = [d.strftime('%d de %B de %Y') for d in asistidos_programados]
 
-        # Ordenar las fechas cronológicamente
-        dias_asistencia.sort(key=lambda x: datetime.strptime(x, '%d de %B de %Y'))
-
-        if len(registros_validos) == duracion_evento_dias:
-            # Asistió todos los días del evento
+        if asistencia_completa(programados, fechas_asistidas):
+            # Asistió a todos los días programados del evento
             texto_constancia += (
                 f"por su participación completa "
                 f"en el evento <b>'{titulo_evento}'</b>, realizado en modalidad "
                 f"<b>{modalidad_evento.lower()}</b> y organizado por la unidad ejecutora <b>'{ue_evento}'</b>, "
-                f"del {ff_formateada} con una duración de {horas_asistencia} horas académicas."
+                f"del {rango_mostrar} con una duración de {horas_asistencia} horas académicas."
             )
         else:
             # Asistió parcialmente
@@ -8753,7 +8783,7 @@ def generar_constancia_asistencia(participante, afiche_path):
                 f"por su participación los días <b>{dias_texto}</b> "
                 f"en el evento <b>'{titulo_evento}'</b>, realizado en modalidad "
                 f"<b>{modalidad_evento.lower()}</b> y organizado por la unidad ejecutora <b>'{ue_evento}'</b>, "
-                f"programado del {ff_formateada}. "
+                f"programado del {rango_mostrar}. "
                 f"Horas de asistencia: <b>{horas_asistencia} horas académicas</b>."
             )
 

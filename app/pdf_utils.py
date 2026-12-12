@@ -16,6 +16,9 @@ import qrcode
 from app import (collection_eventos, collection_posters, collection_participantes,
                   collection_exam_results, collection_tarea_entregas, collection_eva)
 from app.helpers import detectar_tipo_documento, etiqueta_rol
+from app.dias_evento import (obtener_dias_programados, dias_efectivos_asistencia,
+                             dias_asistidos_programados, asistencia_completa,
+                             formatear_rango_programado)
 
 
 # Roles que se registran para un día concreto del evento y guardan esa fecha en
@@ -181,28 +184,58 @@ def _a_int(valor, defecto=0):
         return defecto
 
 
-def calcular_horas_certificado(evento, carga_horaria, dias_asistidos, duracion_evento_dias):
+def calcular_horas_certificado(evento, carga_horaria, dias_asistidos, dias_programados,
+                               dias_programados_asistidos=None):
     """Horas que se imprimen en el certificado/constancia.
 
+    `dias_asistidos` y `dias_programados` cuentan días de actividad
+    programados (ver app/dias_evento.py), no días calendario: un evento de
+    tres semanas sin actividad el fin de semana se prorratea sobre sus
+    ~15 días programados, no sobre 21.
+
+    `dias_programados_asistidos` son los días programados efectivamente
+    asistidos (sin el fallback a días reales no programados de
+    `dias_efectivos_asistencia`): la carga total solo corresponde a quien
+    asistió a todos los programados. Sin ese dato se asume igual a
+    `dias_asistidos` (comportamiento legado).
+
     Devuelve (horas, prorrateado):
-    - `horas`: entero con las horas a imprimir.
+    - `horas`: entero con las horas a imprimir; nunca supera la carga total.
     - `prorrateado`: True si el valor proviene del prorrateo por asistencia.
     """
     total = _a_int(carga_horaria)
+    if dias_programados_asistidos is None:
+        dias_programados_asistidos = dias_asistidos
 
     # Eventos con LMS: carga horaria total de la actividad.
     if es_evento_lms(evento):
         return total, False
 
-    # Evento de un solo día o sin registros de asistencia: carga total.
-    if duracion_evento_dias <= 1 or not dias_asistidos:
+    # Sin asistencia registrada o sin días programados: carga total legada.
+    # Con un solo día programado solo hay carga total legada si asistió a él;
+    # si los registros son de días no programados, el prorrateo de abajo
+    # aplica con el tope bajo el total.
+    if dias_programados <= 0 or not dias_asistidos:
+        return total, False
+    if dias_programados == 1 and dias_programados_asistidos >= 1:
         return total, False
 
-    horas_por_dia = total / duracion_evento_dias
+    # Asistió a todos los días programados: carga total, sin excederla.
+    # Los días efectivos pueden superar a los programados por el fallback a
+    # días reales no programados; eso no es asistencia completa.
+    if dias_programados_asistidos >= dias_programados:
+        return total, True
+
+    horas_por_dia = total / dias_programados
     if dias_asistidos == 1:
         horas = round(horas_por_dia)
     else:
         horas = round(horas_por_dia * dias_asistidos)
+
+    # Sin asistencia completa el prorrateo nunca iguala la carga total: los
+    # textos muestran asistencia parcial y no deben anunciar el total.
+    if horas >= total and total > 1:
+        horas = total - 1
 
     # Nunca "0 horas": si el prorrateo redondea a 0 se reporta 1 hora.
     if horas <= 0 and total > 0:
@@ -430,13 +463,27 @@ def generar_pdf_participante(participante, afiche_path, lugar=None):
                 except (ValueError, TypeError):
                     continue
 
-        duracion_evento_dias = (fecha_fin_evento.date() - fecha_inicio_evento.date()).days + 1
+        # Días de actividad programados del evento: el rango calendario
+        # (con fines de semana o feriados sin actividad) no es el denominador.
+        programados = obtener_dias_programados(evento, fecha_inicio_evento, fecha_fin_evento)
+        fechas_asistidas = sorted({
+            datetime.strptime(registro['indice_registro'], '%Y%m%d').date()
+            for registro in registros_validos
+        })
+        # Efectivos: programados asistidos; si hay registros pero ninguno
+        # programado, los días reales asistidos (nunca "sin registros").
+        asistidos_programados = dias_efectivos_asistencia(fechas_asistidas, programados)
+        duracion_programada = len(programados)
+        rango_programado = formatear_rango_programado(programados)
         tipo_actividad = "Actividad académica virtual" if evento.get('registro_abierto') is True else "Actividad académica"
 
         # Horas del certificado: en eventos con LMS se refleja la carga horaria
-        # total de la actividad; en el resto se prorratea por días de asistencia.
+        # total de la actividad; en el resto se prorratea por días de asistencia
+        # sobre los días programados.
         horas_certificado, prorrateado = calcular_horas_certificado(
-            evento, carga_horaria_evento, len(registros_validos), duracion_evento_dias
+            evento, carga_horaria_evento, len(asistidos_programados), duracion_programada,
+            dias_programados_asistidos=len(
+                dias_asistidos_programados(fechas_asistidas, programados))
         )
         carga_horaria_impresa = str(horas_certificado)
         texto_horas = "hora" if horas_certificado == 1 else "horas"
@@ -449,10 +496,10 @@ def generar_pdf_participante(participante, afiche_path, lugar=None):
             actividad_y = draw_centered_text(base_y, f"{tipo_actividad} con una duración de {carga_horaria_impresa} {texto_horas}")
             fecha_y = actividad_y
             if mostrar_asistencia:
-                fecha_y = draw_centered_text(actividad_y - 0.3 * inch, f"Asistencia: {fecha_fin_formateada}")
+                fecha_y = draw_centered_text(actividad_y - 0.3 * inch, f"Asistencia: {rango_programado or fecha_fin_formateada}")
             next_y = fecha_y - 0.3 * inch
-        elif len(registros_validos) == 1:
-            fecha_asistencia = datetime.strptime(registros_validos[0]['indice_registro'], '%Y%m%d')
+        elif len(asistidos_programados) == 1:
+            fecha_asistencia = datetime.combine(asistidos_programados[0], datetime.min.time())
             horas_asistencia = horas_certificado
             horas_texto = "hora" if horas_asistencia == 1 else "horas"
 
@@ -463,22 +510,20 @@ def generar_pdf_participante(participante, afiche_path, lugar=None):
                 fecha_y = draw_centered_text(actividad_y - 0.3 * inch, f"Asistencia: {fecha_asistencia_formateada}")
             next_y = fecha_y - 0.3 * inch
         else:
-            fechas_asistencia = []
-            for registro in registros_validos:
-                if registro.get('indice_registro'):
-                    fecha = datetime.strptime(registro['indice_registro'], '%Y%m%d')
-                    fechas_asistencia.append(fecha)
-
-            fechas_asistencia.sort()
+            # Solo los días programados asistidos: un fin de semana sin
+            # actividad ya no aparece como ausencia en la enumeración.
+            fechas_asistencia = [
+                datetime.combine(d, datetime.min.time()) for d in asistidos_programados
+            ]
 
             horas_asistencia = horas_certificado
             horas_texto = "hora" if horas_asistencia == 1 else "horas"
 
-            if len(registros_validos) == duracion_evento_dias:
+            if asistencia_completa(programados, fechas_asistidas):
                 actividad_y = draw_centered_text(base_y, f"{tipo_actividad} con una duración de {carga_horaria_impresa} {texto_horas}")
                 fecha_y = actividad_y
                 if mostrar_asistencia:
-                    fecha_y = draw_centered_text(actividad_y - 0.3 * inch, f"Asistencia: {fecha_fin_formateada}")
+                    fecha_y = draw_centered_text(actividad_y - 0.3 * inch, f"Asistencia: {rango_programado or fecha_fin_formateada}")
             else:
                 actividad_y = draw_centered_text(base_y, f"{tipo_actividad} con una duración de {horas_asistencia} {horas_texto}")
 

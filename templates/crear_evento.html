@@ -355,6 +355,26 @@
                         <!-- End Col -->
 
                         <div class="sm:col-span-3">
+                            <label for="dias_programados"
+                                class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">
+                                Días de actividad
+                            </label>
+                        </div>
+                        <!-- End Col -->
+
+                        <div class="sm:col-span-9">
+                            <textarea id="dias_programados" name="dias_programados" rows="3"
+                                placeholder="2026-11-09, 2026-11-10, 2026-11-11"
+                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400 dark:placeholder-neutral-500 dark:focus:ring-neutral-600">{{ prefill.dias_programados | default('') }}</textarea>
+                            <p class="text-sm text-gray-500 mt-1">
+                                Días en que habrá actividad (AAAA-MM-DD), separados por coma o uno por línea.
+                                Déjelo vacío para usar lunes a viernes; agregue un sábado laborable o quite un
+                                feriado cuando corresponda.
+                            </p>
+                        </div>
+                        <!-- End Col -->
+
+                        <div class="sm:col-span-3">
                             <label for="descripcion"
                                 class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">
                                 Descripción
