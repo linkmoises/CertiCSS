@@ -6,6 +6,8 @@
     <title>Educación continua y eventos académicos de la Caja de Seguro Social - DENADOI CertiCSS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <!-- Roboto: tipografía del encabezado/pie de css.gob.pa -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- favicons -->
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
@@ -31,6 +33,33 @@
 </head>
 
 <body>
+
+    <!--====== NAVBAR (estilo css.gob.pa; enlaces vacíos pendientes de configurar) ======-->
+    <header id="navbar-principal" class="css-navbar">
+        <div class="css-navbar__inner">
+            <a class="css-navbar__brand" href="#" aria-label="Caja de Seguro Social">
+                <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
+                    alt="Logo Caja de Seguro Social" class="css-navbar__logo">
+                <span>Caja de Seguro Social</span>
+            </a>
+            <button type="button" class="css-navbar__toggle" aria-expanded="false"
+                aria-controls="css-navbar-menu" aria-label="Abrir menú">
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="css-navbar__nav" aria-label="Principal">
+                <ul id="css-navbar-menu" class="css-navbar__menu">
+                    <li><a href="#">Inicio</a></li>
+                    <li><a href="#">Nosotros</a></li>
+                    <li><a href="#">Servicios</a></li>
+                    <li><a href="#">Trámites</a></li>
+                    <li><a href="#">Descargas</a></li>
+                    <li><a href="#">Prensa</a></li>
+                    <li><a href="#">Transparencia</a></li>
+                    <li><a href="#">Contacto</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
 
     <!--====== HERO ======-->
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
@@ -550,12 +579,42 @@
         <!-- End Grid -->
     </footer>
 
+    <!--====== FOOTER OSCURO CSS (estilo css.gob.pa, debajo del footer actual) ======-->
+    <footer id="footer-oscuro-css" class="css-footer-oscuro">
+        <div class="css-footer-oscuro__inner">
+            <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
+                alt="Logo Caja de Seguro Social" class="css-footer-oscuro__logo">
+            <p>
+                Caja de Seguro Social<br>
+                Edificio 519, Clayton, Panamá<br>
+                Centro de Contactos: 199
+            </p>
+        </div>
+    </footer>
+
     <script>
         // Limpia campos dinámicos al cargar la página
         document.addEventListener("DOMContentLoaded", function () {
             const hiddenInputs = document.querySelectorAll("#buscadorForm input[type='hidden']");
             hiddenInputs.forEach((input) => input.remove());
         });
+        // Menú móvil del navbar (mismo breakpoint que css.gob.pa: 768px)
+        const navbarToggle = document.querySelector(".css-navbar__toggle");
+        const navbarMenu = document.getElementById("css-navbar-menu");
+        if (navbarToggle && navbarMenu) {
+            navbarToggle.addEventListener("click", function () {
+                const abierto = navbarMenu.classList.toggle("is-open");
+                navbarToggle.setAttribute("aria-expanded", abierto ? "true" : "false");
+                navbarToggle.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+            });
+            navbarMenu.querySelectorAll("a").forEach((enlace) => {
+                enlace.addEventListener("click", function () {
+                    navbarMenu.classList.remove("is-open");
+                    navbarToggle.setAttribute("aria-expanded", "false");
+                    navbarToggle.setAttribute("aria-label", "Abrir menú");
+                });
+            });
+        }
         document.getElementById("buscadorForm").addEventListener("submit", function (event) {
             event.preventDefault(); // Prevenir envío estándar del formulario
 

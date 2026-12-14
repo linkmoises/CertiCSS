@@ -173,3 +173,153 @@ pre#log-content {
 .dark .editor-rico-boton:hover {
     background-color: #404040;
 }
+
+/* Barra institucional de la landing, espejo del encabezado de css.gob.pa:
+   fondo #002e63, enlaces Roboto 17px en #afafaf con hover #25a3e8. Hoy los
+   enlaces del menú son marcadores (href="#") mientras se configuran en beta;
+   el menú móvil se pliega bajo los 768px, igual que en css.gob.pa. */
+.css-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: #002e63;
+    font-family: 'Roboto', Arial, sans-serif;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.css-navbar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 0.5rem 1rem;
+    position: relative;
+}
+
+.css-navbar__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.15;
+}
+
+.css-navbar__logo {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+}
+
+.css-navbar__toggle {
+    display: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 0.5rem;
+}
+
+.css-navbar__toggle span {
+    display: block;
+    width: 26px;
+    height: 2px;
+    margin: 5px 0;
+    border-radius: 2px;
+    background-color: #ffffff;
+}
+
+.css-navbar__menu {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.css-navbar__menu a {
+    display: block;
+    padding: 0.6rem 0.5rem;
+    color: #afafaf;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
+    text-transform: capitalize;
+}
+
+.css-navbar__menu a:hover,
+.css-navbar__menu a:focus {
+    color: #25a3e8;
+    text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+    .css-navbar__toggle {
+        display: block;
+    }
+
+    .css-navbar__menu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        background-color: #002e63;
+        padding: 0.5rem 1rem 1rem;
+        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .css-navbar__menu.is-open {
+        display: flex;
+    }
+
+    .css-navbar__menu li {
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+    }
+}
+
+/* Franja oscura bajo el footer actual de la landing, espejo del pie de
+   css.gob.pa: fondo #242424, logo blanco de la CSS y datos de contacto. */
+.css-footer-oscuro {
+    background-color: #242424;
+    color: #dbdbdb;
+    font-family: 'Roboto', Arial, sans-serif;
+}
+
+.css-footer-oscuro__inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    max-width: 85rem;
+    margin: 0 auto;
+    padding: 1.75rem 1rem;
+}
+
+.css-footer-oscuro__logo {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: contain;
+    flex: none;
+}
+
+.css-footer-oscuro p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #dbdbdb;
+}
+
+@media (max-width: 639px) {
+    .css-footer-oscuro__inner {
+        flex-direction: column;
+        text-align: center;
+    }
+}
