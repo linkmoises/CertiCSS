@@ -180,6 +180,28 @@ pre#log-content {
     inset: 0;
 }
 
+/* Capa oscura sutil: más densa del lado del texto (izquierda) para que
+   las letras blancas se lean sobre ambas fotos, y más ligera a la derecha
+   para no apagar la imagen. */
+.hero-fondo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.55) 0%,
+        rgba(0, 0, 0, 0.42) 50%,
+        rgba(0, 0, 0, 0.28) 100%
+    );
+}
+
+@media (max-width: 767px) {
+    .hero-fondo::after {
+        background: rgba(0, 0, 0, 0.45);
+    }
+}
+
 .hero-fondo__capa {
     position: absolute;
     inset: 0;
