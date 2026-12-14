@@ -87,8 +87,13 @@
 
     <!--====== HERO ======-->
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
-        <div class="absolute inset-0 bg-cover bg-center"
-            style="background-image: url('{{ url_for('static', filename='assets/auditorio-cidelas-dark.jpg') }}');">
+        <div class="hero-fondo" aria-hidden="true">
+            <div class="hero-fondo__capa hero-fondo__capa--activa"
+                style="background-image: url('{{ url_for('static', filename='assets/auditorio-cidelas-dark.jpg') }}');">
+            </div>
+            <div class="hero-fondo__capa"
+                style="background-image: url('{{ url_for('static', filename='assets/denadoi-4a.jpg') }}');">
+            </div>
         </div>
 
         <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-24 relative z-10">
@@ -609,7 +614,7 @@
             <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
                 alt="Logo Caja de Seguro Social" class="css-footer-oscuro__logo">
             <p>
-                Departamento Nacional de Docencia e Investigación, Caja de Seguro Social<br>
+                Departamento Nacional de Docencia e Investigación<br>
                 Ciudad de la Salud, Edificio 4-A. Ancón, Panamá<br>
                 Recepción: <a href="tel:+5075139746">+507-513-9746</a>
             </p>
@@ -622,6 +627,17 @@
             const hiddenInputs = document.querySelectorAll("#buscadorForm input[type='hidden']");
             hiddenInputs.forEach((input) => input.remove());
         });
+        // Rotación del fondo del hero: actual -> denadoi-4a -> actual...
+        const capasHero = document.querySelectorAll(".hero-fondo__capa");
+        if (capasHero.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            const INTERVALO_HERO_MS = 7000;
+            let capaActiva = 0;
+            setInterval(function () {
+                capasHero[capaActiva].classList.remove("hero-fondo__capa--activa");
+                capaActiva = (capaActiva + 1) % capasHero.length;
+                capasHero[capaActiva].classList.add("hero-fondo__capa--activa");
+            }, INTERVALO_HERO_MS);
+        }
         // Menú móvil del navbar (se pliega bajo 1100px: la marca y 7 items no caben)
         const navbarToggle = document.querySelector(".css-navbar__toggle");
         const navbarNav = document.getElementById("css-navbar-nav");

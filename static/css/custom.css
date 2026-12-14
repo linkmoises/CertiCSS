@@ -174,6 +174,31 @@ pre#log-content {
     background-color: #404040;
 }
 
+/* Fondo del hero: dos capas que se alternan con fundido cruzado. */
+.hero-fondo {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-fondo__capa {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transition: opacity 1.2s ease-in-out;
+}
+
+.hero-fondo__capa--activa {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-fondo__capa {
+        transition: none;
+    }
+}
+
 /* Barra institucional de la landing, espejo del encabezado de css.gob.pa:
    fondo #002e63, enlaces Roboto 17px en #afafaf con hover #25a3e8. Hoy los
    enlaces del menú son marcadores (href="#") mientras se configuran en beta;
