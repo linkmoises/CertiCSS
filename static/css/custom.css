@@ -177,7 +177,8 @@ pre#log-content {
 /* Barra institucional de la landing, espejo del encabezado de css.gob.pa:
    fondo #002e63, enlaces Roboto 17px en #afafaf con hover #25a3e8. Hoy los
    enlaces del menú son marcadores (href="#") mientras se configuran en beta;
-   el menú móvil se pliega bajo los 768px, igual que en css.gob.pa. */
+   el menú móvil se pliega bajo los 1100px: con la marca en dos
+   líneas y 7 items, por debajo de ese ancho el texto se partiría. */
 .css-navbar {
     position: sticky;
     top: 0;
@@ -207,6 +208,38 @@ pre#log-content {
     font-weight: 700;
     font-size: 1.05rem;
     line-height: 1.15;
+    min-width: 0;
+}
+
+/* Marca en dos líneas: departamento arriba, CSS debajo. La línea superior
+   se reduce para que quepa en móvil sin empujar el hamburguer. */
+.css-navbar__brand-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.css-navbar__brand-top {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.css-navbar__brand-bottom {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+@media (max-width: 479px) {
+    .css-navbar__brand-top {
+        font-size: 0.62rem;
+    }
+
+    .css-navbar__brand-bottom {
+        font-size: 0.9rem;
+    }
 }
 
 .css-navbar__logo {
@@ -251,6 +284,7 @@ pre#log-content {
     line-height: 1.5;
     text-decoration: none;
     text-transform: capitalize;
+    white-space: nowrap;
 }
 
 .css-navbar__menu a:hover,
@@ -282,7 +316,7 @@ pre#log-content {
     padding: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1100px) {
     .css-navbar__submenu {
         display: none;
         position: absolute;
@@ -325,7 +359,7 @@ pre#log-content {
     }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1099px) {
     .css-navbar__toggle {
         display: block;
         /* Refuerzo: el botón siempre pegado al borde derecho. */

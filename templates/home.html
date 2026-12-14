@@ -37,10 +37,14 @@
     <!--====== NAVBAR (estilo css.gob.pa; enlaces vacíos pendientes de configurar) ======-->
     <header id="navbar-principal" class="css-navbar">
         <div class="css-navbar__inner">
-            <a class="css-navbar__brand" href="#" aria-label="Caja de Seguro Social">
+            <a class="css-navbar__brand" href="#"
+                aria-label="Departamento Nacional de Docencia e Investigación - Caja de Seguro Social">
                 <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
                     alt="Logo Caja de Seguro Social" class="css-navbar__logo">
-                <span>Caja de Seguro Social</span>
+                <span class="css-navbar__brand-text">
+                    <span class="css-navbar__brand-top">Departamento Nacional de Docencia e Investigación</span>
+                    <span class="css-navbar__brand-bottom">Caja de Seguro Social</span>
+                </span>
             </a>
             <button type="button" class="css-navbar__toggle" aria-expanded="false"
                 aria-controls="css-navbar-nav" aria-label="Abrir menú">
@@ -618,7 +622,7 @@
             const hiddenInputs = document.querySelectorAll("#buscadorForm input[type='hidden']");
             hiddenInputs.forEach((input) => input.remove());
         });
-        // Menú móvil del navbar (mismo breakpoint que css.gob.pa: 768px)
+        // Menú móvil del navbar (se pliega bajo 1100px: la marca y 7 items no caben)
         const navbarToggle = document.querySelector(".css-navbar__toggle");
         const navbarNav = document.getElementById("css-navbar-nav");
         if (navbarToggle && navbarNav) {
@@ -640,7 +644,7 @@
             navbarNav.querySelectorAll(".css-navbar__item--desplegable > a").forEach((trigger) => {
                 trigger.addEventListener("click", function (event) {
                     event.preventDefault();
-                    if (window.matchMedia("(min-width: 768px)").matches) {
+                    if (window.matchMedia("(min-width: 1100px)").matches) {
                         return;
                     }
                     const item = trigger.parentElement;
