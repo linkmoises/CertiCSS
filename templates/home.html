@@ -49,12 +49,32 @@
             <nav id="css-navbar-nav" class="css-navbar__nav" aria-label="Principal">
                 <ul id="css-navbar-menu" class="css-navbar__menu">
                     <li><a href="#">Inicio</a></li>
-                    <li><a href="#">Nosotros</a></li>
-                    <li><a href="#">Servicios</a></li>
-                    <li><a href="#">Trámites</a></li>
-                    <li><a href="#">Descargas</a></li>
+                    <li class="css-navbar__item--desplegable">
+                        <a href="#" aria-haspopup="true" aria-expanded="false"
+                            aria-controls="submenu-nosotros">Nosotros</a>
+                        <ul id="submenu-nosotros" class="css-navbar__submenu">
+                            <li><a href="#">Elemento 1</a></li>
+                            <li><a href="#">Elemento 2</a></li>
+                        </ul>
+                    </li>
+                    <li class="css-navbar__item--desplegable">
+                        <a href="#" aria-haspopup="true" aria-expanded="false"
+                            aria-controls="submenu-docencia">Docencia</a>
+                        <ul id="submenu-docencia" class="css-navbar__submenu">
+                            <li><a href="#">Elemento 1</a></li>
+                            <li><a href="#">Elemento 2</a></li>
+                        </ul>
+                    </li>
+                    <li class="css-navbar__item--desplegable">
+                        <a href="#" aria-haspopup="true" aria-expanded="false"
+                            aria-controls="submenu-investigacion">Investigación</a>
+                        <ul id="submenu-investigacion" class="css-navbar__submenu">
+                            <li><a href="#">Elemento 1</a></li>
+                            <li><a href="#">Elemento 2</a></li>
+                        </ul>
+                    </li>
                     <li><a href="#">Prensa</a></li>
-                    <li><a href="#">Transparencia</a></li>
+                    <li><a href="#">Revista</a></li>
                     <li><a href="#">Contacto</a></li>
                 </ul>
             </nav>
@@ -606,8 +626,33 @@
                 const abierto = navbarNav.classList.toggle("is-open");
                 navbarToggle.setAttribute("aria-expanded", abierto ? "true" : "false");
                 navbarToggle.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+                if (!abierto) {
+                    // Al cerrar el menú, plegar también los submenús.
+                    navbarNav.querySelectorAll(".css-navbar__item--desplegable").forEach((item) => {
+                        item.classList.remove("is-open");
+                        item.querySelector("a").setAttribute("aria-expanded", "false");
+                    });
+                }
             });
+
+            // En móvil los items con submenú se abren al tocarlos; en
+            // escritorio el despliegue lo resuelve el CSS (:hover/:focus-within).
+            navbarNav.querySelectorAll(".css-navbar__item--desplegable > a").forEach((trigger) => {
+                trigger.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    if (window.matchMedia("(min-width: 768px)").matches) {
+                        return;
+                    }
+                    const item = trigger.parentElement;
+                    const abierto = item.classList.toggle("is-open");
+                    trigger.setAttribute("aria-expanded", abierto ? "true" : "false");
+                });
+            });
+
             navbarNav.querySelectorAll("a").forEach((enlace) => {
+                if (enlace.parentElement.classList.contains("css-navbar__item--desplegable")) {
+                    return; // ese enlace abre/cierra su submenú, no navega
+                }
                 enlace.addEventListener("click", function () {
                     navbarNav.classList.remove("is-open");
                     navbarToggle.setAttribute("aria-expanded", "false");
