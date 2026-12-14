@@ -194,7 +194,7 @@ pre#log-content {
     gap: 1rem;
     max-width: 85rem;
     margin: 0 auto;
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
     position: relative;
 }
 
@@ -259,6 +259,22 @@ pre#log-content {
     text-decoration: underline;
 }
 
+/* Mismo padding lateral que las secciones del landing
+   (px-4 sm:px-6 lg:px-8 sobre max-w-[85rem]). */
+@media (min-width: 640px) {
+    .css-navbar__inner {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .css-navbar__inner {
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+}
+
 @media (max-width: 767px) {
     .css-navbar__toggle {
         display: block;
@@ -298,7 +314,7 @@ pre#log-content {
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
+    text-align: left;
     gap: 1.5rem;
     max-width: 85rem;
     margin: 0 auto;
