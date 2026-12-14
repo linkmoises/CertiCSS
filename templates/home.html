@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Educación continua y eventos académicos de la Caja de Seguro Social - DENADOI CertiCSS</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
     <!-- Roboto: tipografía del encabezado/pie de css.gob.pa -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -67,7 +67,7 @@
             style="background-image: url('{{ url_for('static', filename='assets/auditorio-cidelas-dark.jpg') }}');">
         </div>
 
-        <div class="container mx-auto px-4 py-24 md:py-24 relative z-10">
+        <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-24 relative z-10">
             <div class="flex flex-col md:flex-row items-center justify-between">
 
                 <div class="w-full md:w-1/2 mb-12 md:mb-0">
