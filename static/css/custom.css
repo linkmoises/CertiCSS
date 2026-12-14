@@ -278,23 +278,31 @@ pre#log-content {
 @media (max-width: 767px) {
     .css-navbar__toggle {
         display: block;
+        /* Refuerzo: el botón siempre pegado al borde derecho. */
+        margin-left: auto;
     }
 
-    .css-navbar__menu {
-        display: none;
+    /* El nav sale del flujo: si quedara como hijo flex vacío, el
+       space-between empujaría el hamburguer hacia el centro. */
+    .css-navbar__nav {
         position: absolute;
         top: 100%;
         left: 0;
         right: 0;
-        flex-direction: column;
-        align-items: stretch;
+        display: none;
         background-color: #002e63;
         padding: 0.5rem 1rem 1rem;
         box-shadow: 0 12px 20px rgba(0, 0, 0, 0.25);
     }
 
-    .css-navbar__menu.is-open {
-        display: flex;
+    .css-navbar__nav.is-open {
+        display: block;
+    }
+
+    .css-navbar__menu {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
     }
 
     .css-navbar__menu li {

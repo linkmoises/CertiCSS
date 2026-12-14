@@ -43,10 +43,10 @@
                 <span>Caja de Seguro Social</span>
             </a>
             <button type="button" class="css-navbar__toggle" aria-expanded="false"
-                aria-controls="css-navbar-menu" aria-label="Abrir menú">
+                aria-controls="css-navbar-nav" aria-label="Abrir menú">
                 <span></span><span></span><span></span>
             </button>
-            <nav class="css-navbar__nav" aria-label="Principal">
+            <nav id="css-navbar-nav" class="css-navbar__nav" aria-label="Principal">
                 <ul id="css-navbar-menu" class="css-navbar__menu">
                     <li><a href="#">Inicio</a></li>
                     <li><a href="#">Nosotros</a></li>
@@ -600,16 +600,16 @@
         });
         // Menú móvil del navbar (mismo breakpoint que css.gob.pa: 768px)
         const navbarToggle = document.querySelector(".css-navbar__toggle");
-        const navbarMenu = document.getElementById("css-navbar-menu");
-        if (navbarToggle && navbarMenu) {
+        const navbarNav = document.getElementById("css-navbar-nav");
+        if (navbarToggle && navbarNav) {
             navbarToggle.addEventListener("click", function () {
-                const abierto = navbarMenu.classList.toggle("is-open");
+                const abierto = navbarNav.classList.toggle("is-open");
                 navbarToggle.setAttribute("aria-expanded", abierto ? "true" : "false");
                 navbarToggle.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
             });
-            navbarMenu.querySelectorAll("a").forEach((enlace) => {
+            navbarNav.querySelectorAll("a").forEach((enlace) => {
                 enlace.addEventListener("click", function () {
-                    navbarMenu.classList.remove("is-open");
+                    navbarNav.classList.remove("is-open");
                     navbarToggle.setAttribute("aria-expanded", "false");
                     navbarToggle.setAttribute("aria-label", "Abrir menú");
                 });
