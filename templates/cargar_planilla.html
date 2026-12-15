@@ -143,6 +143,8 @@
                     </div>
                 </form>
             </div>
+
+            {% include 'tablero-footer.html' %}
         </div>
     </div>
 </div>
@@ -200,5 +202,6 @@ function updateFileName(name) {
     label.textContent = name;
 }
 </script>
-
-{% include 'tablero-footer.html' %}
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+</body>
+</html>

@@ -131,10 +131,9 @@
             </div>
             <!-- End Table Section -->
 
+        {% include 'tablero-footer.html' %}
         </div>
     </div>
-
-{% include 'tablero-footer.html' %}
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -182,3 +181,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+</body>
+</html>

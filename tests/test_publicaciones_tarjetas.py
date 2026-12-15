@@ -69,5 +69,20 @@ class TestTarjetasFormularios(unittest.TestCase):
                 self.assertNotIn(TARJETA_INTERNA_VIEJA, texto)
 
 
+class TestFooterDelContenido(unittest.TestCase):
+    def test_footer_dentro_del_contenedor_con_offset(self):
+        # Como en eventos.html: el include del footer va dentro del
+        # contenedor con lg:ps-64 (tras la tarjeta), no a todo ancho
+        # después de cerrarlo; si va fuera, el © y la versión se
+        # desalanean respecto a la tarjeta.
+        import re
+        nombres = LISTAS + [n for n, _ in FORMULARIOS]
+        patron = re.compile(
+            r"tablero-footer\.html' %\}\s*\n\s*</div>\s*\n\s*</div>")
+        for nombre in nombres:
+            with self.subTest(plantilla=nombre):
+                self.assertRegex(leer(nombre), patron)
+
+
 if __name__ == '__main__':
     unittest.main()
