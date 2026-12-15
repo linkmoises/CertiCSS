@@ -329,6 +329,15 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
     assert 'eyebrow-institucional' not in hero
 
 
+def test_post_legado_con_saltos_planos_se_muestra_con_pre_wrap(cliente):
+    _insertar_post(slug='legado-saltos', titulo='Legado',
+                   contenido='Texto uno.\n\nTexto dos.')
+    respuesta = cliente.get('/p/legado-saltos')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'whitespace-pre-wrap' in cuerpo
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',

@@ -236,6 +236,18 @@ class _LimpiadorHTML(HTMLParser):
             atributos = _atributos_img(attrs)
             if atributos is None:
                 return
+            # La imagen se enlaza a sí misma (nueva pestaña) para poder
+            # verla en tamaño completo; si ya está dentro de un enlace
+            # del autor, se respeta ese destino sin anidar otro <a>.
+            if 'a' not in self._en_pila:
+                src = _src_img_seguro(
+                    next((v for k, v in attrs if k.lower() == 'src'), None))
+                if src:
+                    self._salida.append(
+                        f'<a href="{escape(src, quote=True)}" target="_blank" '
+                        'rel="noopener noreferrer">')
+                    self._salida.append(f'<img{atributos}></a>')
+                    return
         self._salida.append(f'<{tag}{atributos}>')
         if tag not in _TAGS_SIN_CIERRE:
             self._pila.append(tag)

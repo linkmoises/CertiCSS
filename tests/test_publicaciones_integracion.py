@@ -170,6 +170,10 @@ def _crear_app():
         return {'mes_de_la_patria': False, 'version': 'test',
                 'BASE_URL': 'http://test', 'UMAMI_URL': ''}
 
+    @app.route('/')
+    def home():
+        return 'inicio'
+
     login = LoginManager(app)
 
     @login.user_loader

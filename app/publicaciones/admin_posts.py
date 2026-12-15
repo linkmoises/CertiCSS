@@ -119,7 +119,8 @@ def _procesar_guardado_post(post_existente):
         or request.form.get('contenido')
         or ''
     )
-    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
+    contenido = sanitizar_html(
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ESTADOS_POST:
@@ -200,10 +201,17 @@ def listar_posts():
             for cid in (post.get('categoria_ids') or [])
             if str(cid) in nombres_por_id
         ]
+        post['es_publico'] = services.es_post_publico(post)
+
+    pagina_items, total_entidades, total_paginas, pagina_actual = services.paginar_lista(
+        todas, request.args.get('page', type=int) or 1)
 
     return render_template(
         'publicaciones_posts.html',
-        posts=todas,
+        posts=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_entidades=total_entidades,
         categorias=categorias,
         estado_filtro=estado_filtro if estado_filtro in ESTADOS_POST else '',
         categoria_filtro=categoria_filtro,

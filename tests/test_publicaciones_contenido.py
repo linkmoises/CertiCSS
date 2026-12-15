@@ -157,6 +157,36 @@ def test_publicar_sin_fecha_asigna_la_fecha_actual(cliente):
 
 # --- Editor e imagen a ancho completo ---
 
+def test_normalizar_linea_en_blanco_separa_parrafos():
+    assert pub_services.normalizar_parrafos('Texto uno.\n\nTexto dos.') == \
+        '<p>Texto uno.</p><p>Texto dos.</p>'
+    assert pub_services.normalizar_parrafos('Texto uno.<br><br>Texto dos.') == \
+        '<p>Texto uno.</p><p>Texto dos.</p>'
+    assert pub_services.normalizar_parrafos(
+        '<p>Texto uno.</p><p></p><p>Texto dos.</p>') == \
+        '<p>Texto uno.</p><p>Texto dos.</p>'
+
+
+def test_normalizar_salto_simple_queda_dentro_del_parrafo():
+    assert pub_services.normalizar_parrafos('Linea uno.\nLinea dos.') == \
+        '<p>Linea uno.<br>Linea dos.</p>'
+
+
+def test_normalizar_no_toca_bloques_ni_pre():
+    assert pub_services.normalizar_parrafos('<p>Ya es parrafo.</p>') == \
+        '<p>Ya es parrafo.</p>'
+    con_pre = '<pre>linea 1\n\nlinea 2</pre>'
+    assert pub_services.normalizar_parrafos(con_pre) == con_pre
+
+
+def test_guardar_post_saltos_de_linea_como_parrafos(cliente):
+    respuesta = _guardar_post(cliente, cuerpo_html='Texto uno.\n\nTexto dos.')
+    assert respuesta.status_code == 302
+    contenido = pub_services.posts.docs[0]['contenido']
+    assert '<p>Texto uno.</p>' in contenido
+    assert '<p>Texto dos.</p>' in contenido
+
+
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'cargar_como_html' in editor
@@ -170,6 +200,21 @@ def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
         ruta = RAIZ / 'templates' / nombre
         if ruta.exists():
             assert 'cargar_como_html' not in ruta.read_text(encoding='utf-8'), nombre
+
+
+def test_imagen_enlazada_a_si_misma_para_verla_grande():
+    salida = sanitizar_html(
+        '<p>Antes</p><p><img src="/static/uploads/imagenes/x.png" alt="Foto"></p>')
+    assert ('<a href="/static/uploads/imagenes/x.png" target="_blank" '
+            'rel="noopener noreferrer"><img src="/static/uploads/imagenes/x.png"') in salida
+    assert '</a>' in salida
+
+
+def test_imagen_ya_enlazada_no_se_envuelve_dos_veces():
+    salida = sanitizar_html(
+        '<p><a href="https://example.com/foto"><img src="/x.png"></a></p>')
+    assert salida.count('<a href=') == 1
+    assert 'https://example.com/foto' in salida
 
 
 def test_imagen_ocupa_el_ancho_en_su_ubicacion():

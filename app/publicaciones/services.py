@@ -51,6 +51,65 @@ def reparar_html_codificado(texto):
     return actual
 
 
+def normalizar_parrafos(texto):
+    """Convierte los saltos de línea del editor en párrafos reales.
+
+    Una línea en blanco (dos o más saltos seguidos, `<br>` repetidos o un
+    bloque vacío `<p></p>`/`<div><br></div>`) separa párrafos; un solo
+    salto queda como `<br>` dentro del párrafo. El contenido que ya trae
+    bloques (`<p>`, listas, citas, `<pre>`) se respeta tal cual. Debe
+    aplicarse antes de `sanitizar_html` en el guardado de publicaciones.
+    """
+    if not texto:
+        return texto or ''
+    guardados = []
+
+    def _proteger(m):
+        guardados.append(m.group(0))
+        return f'\x00PRE{len(guardados) - 1}\x00'
+
+    actual = re.sub(r'<pre\b.*?</pre>', _proteger, str(texto), flags=re.I | re.S)
+    actual = re.sub(r'<(?:p|div)>\s*(?:<br\s*/?>)?\s*</(?:p|div)>', '\n\n', actual, flags=re.I)
+    actual = re.sub(r'(?:<br\s*/?>\s*){2,}', '\n\n', actual, flags=re.I)
+    actual = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)*', '\n\n', actual)
+    salida = []
+    for parte in actual.split('\n\n'):
+        parte = parte.strip()
+        if not parte:
+            continue
+        es_bloque = (
+            '\x00PRE' in parte
+            or re.match(r'<(?:p|div|ul|ol|blockquote|h[1-4]|table|img|iframe)\b', parte, re.I)
+            or re.search(r'<(?:p|div|ul|ol|blockquote|h[1-4])\b', parte, re.I)
+        )
+        if es_bloque:
+            salida.append(parte)
+        else:
+            salida.append(f"<p>{parte.replace(chr(10), '<br>')}</p>")
+    actual = ''.join(salida)
+    return re.sub(r'\x00PRE(\d+)\x00', lambda m: guardados[int(m.group(1))], actual)
+
+
+POR_PAGINA_LISTADOS = 20
+
+
+def paginar_lista(items, pagina=1, por_pagina=POR_PAGINA_LISTADOS):
+    """Pagina una lista ya ordenada/filtrada (20 por página, como eventos).
+
+    Devuelve (items_de_la_pagina, total, total_paginas, pagina_actual) con
+    la página siempre acotada entre 1 y total_paginas.
+    """
+    total = len(items)
+    total_paginas = max(1, (total + por_pagina - 1) // por_pagina)
+    try:
+        pagina = int(pagina)
+    except (TypeError, ValueError):
+        pagina = 1
+    pagina = min(max(1, pagina), total_paginas)
+    inicio = (pagina - 1) * por_pagina
+    return items[inicio:inicio + por_pagina], total, total_paginas, pagina
+
+
 def init_publicaciones_services(db):
     global paginas, posts, categorias, convocatorias
     paginas = db['paginas']

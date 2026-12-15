@@ -50,7 +50,7 @@
                 {% if post.resumen %}
                 <p class="mt-4 text-lg text-gray-500">{{ post.resumen }}</p>
                 {% endif %}
-                <div class="mensaje-rico mt-6 space-y-5 text-[1.0625rem] leading-relaxed text-gray-700">{{ post.contenido | rich_text | safe }}</div>
+                <div class="mensaje-rico mt-6 space-y-5 whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-gray-700">{{ post.contenido | rich_text | safe }}</div>
             </article>
         </div>
     </section>

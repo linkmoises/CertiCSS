@@ -59,7 +59,7 @@
                                         <span class="block text-sm font-medium text-gray-800 dark:text-neutral-200">{{ p.titulo }}</span>
                                         <span class="block text-xs text-gray-400">/{{ p.slug }}</span>
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{{ p.url_publica }}</td>
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{% if p.estado == 'publicada' %}<a href="{{ p.url_publica }}" target="_blank" class="text-blue-600 hover:underline">{{ p.url_publica }}</a>{% else %}{{ p.url_publica }}{% endif %}</td>
                                     <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{{ p.padre_etiqueta }}</td>
                                     <td class="px-4 py-3 text-sm text-center text-gray-600 dark:text-neutral-400">{{ p.orden or 0 }}</td>
                                     <td class="px-4 py-3 text-center">
@@ -90,6 +90,35 @@
                             </tbody>
                         </table>
                     </div>
+
+                    <!-- Footer -->
+                    <div class="px-6 py-4 grid gap-3 md:flex md:justify-between md:items-center border-t border-gray-200 dark:border-neutral-700">
+                        <div>
+                            <p class="text-sm text-gray-600 dark:text-neutral-400">
+                            <span class="font-semibold text-gray-800 dark:text-neutral-200">{{ total_entidades }}</span> {{ 'página en total' if total_entidades == 1 else 'páginas en total' }}
+                            </p>
+                        </div>
+                        <div>
+                            <div class="inline-flex gap-x-2">
+                            {% if pagina > 1 %}
+                                <a href="{{ url_for('publicaciones.listar_paginas', page=pagina-1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700 dark:focus:bg-neutral-700">
+                                    <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                                    Anterior
+                                </a>
+                            {% endif %}
+                                <p class="px-3 py-2 text-sm text-gray-600 dark:text-neutral-400">
+                                    Página {{ pagina }} de {{ total_paginas }}
+                                </p>
+                            {% if pagina < total_paginas %}
+                                <a href="{{ url_for('publicaciones.listar_paginas', page=pagina+1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700 dark:focus:bg-neutral-700">
+                                    Siguiente
+                                    <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                                </a>
+                            {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <!-- End Footer -->
                     {% else %}
                     <div class="text-center py-12">
                         <svg class="mx-auto size-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>

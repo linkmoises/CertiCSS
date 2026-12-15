@@ -155,7 +155,8 @@ def _procesar_guardado(pagina_existente):
         or request.form.get('contenido')
         or ''
     )
-    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
+    contenido = sanitizar_html(
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ('borrador', 'publicada'):
@@ -210,9 +211,14 @@ def listar_paginas():
     for pagina in todas:
         pagina['url_publica'] = construir_url_pagina(pagina)
         pagina['padre_etiqueta'] = _etiqueta_padre(pagina)
+    pagina_items, total_entidades, total_paginas, pagina_actual = services.paginar_lista(
+        todas, request.args.get('page', type=int) or 1)
     return render_template(
         'publicaciones_paginas.html',
-        paginas=todas,
+        paginas=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_entidades=total_entidades,
         active_section='publicaciones-paginas',
     )
 

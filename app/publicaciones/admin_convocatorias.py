@@ -138,7 +138,8 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
     resumen = (request.form.get('resumen') or '').strip()
 
     contenido_crudo = request.form.get('cuerpo_html') or request.form.get('cuerpo') or ''
-    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
+    contenido = sanitizar_html(
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
 
     documentos = _parsear_documentos(request.form.get('documentos') or '')
 
@@ -184,9 +185,15 @@ def listar_convocatorias():
 
     todas.sort(key=_clave_cierre)
 
+    pagina_items, total_entidades, total_paginas, pagina_actual = services.paginar_lista(
+        todas, request.args.get('page', type=int) or 1)
+
     return render_template(
         'publicaciones_convocatorias.html',
-        convocatorias=todas,
+        convocatorias=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_entidades=total_entidades,
         active_section='publicaciones-convocatorias',
     )
 
