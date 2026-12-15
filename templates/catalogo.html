@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <title>Catálogo de Eventos Académicos - DENADOI CertiCSS</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
+    <!-- Roboto: tipografía del encabezado/pie de css.gob.pa -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- favicons -->
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
@@ -18,11 +20,13 @@
 </head>
 <body>
 
+    {% include '_navbar_publico.html' %}
+
     <!--====== HERO ======-->
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
-        <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ url_for('static', filename='assets/auditorio-cidelas-dark.jpg') }}');"></div>
+        {% include '_hero_fondo.html' %}
         
-        <div class="container mx-auto px-4 py-24 md:py-24 relative z-10">
+        <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-24 relative z-10">
             <div class="flex flex-col md:flex-row items-center justify-between">
 
                 <div class="w-full md:w-1/2 mb-12 md:mb-0">
@@ -281,6 +285,8 @@
         <!-- End Grid -->
     </footer>
 
+    {% include '_footer_oscuro.html' %}
+
 <script>
 // Limpia campos dinámicos al cargar la página
 document.addEventListener("DOMContentLoaded", function () {
@@ -330,4 +336,5 @@ document.getElementById("buscadorForm").addEventListener("submit", function (eve
     form.submit();
 });
 </script>
+    <script src="{{ url_for('static', filename='js/site-publico.js') }}?v={{ version }}" defer></script>
 </html>

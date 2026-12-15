@@ -34,67 +34,11 @@
 
 <body>
 
-    <!--====== NAVBAR (estilo css.gob.pa; enlaces vacíos pendientes de configurar) ======-->
-    <header id="navbar-principal" class="css-navbar">
-        <div class="css-navbar__inner">
-            <a class="css-navbar__brand" href="#"
-                aria-label="Departamento Nacional de Docencia e Investigación - Caja de Seguro Social">
-                <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
-                    alt="Logo Caja de Seguro Social" class="css-navbar__logo">
-                <span class="css-navbar__brand-text">
-                    <span class="css-navbar__brand-top">Departamento Nacional de Docencia e Investigación</span>
-                    <span class="css-navbar__brand-bottom">Caja de Seguro Social</span>
-                </span>
-            </a>
-            <button type="button" class="css-navbar__toggle" aria-expanded="false"
-                aria-controls="css-navbar-nav" aria-label="Abrir menú">
-                <span></span><span></span><span></span>
-            </button>
-            <nav id="css-navbar-nav" class="css-navbar__nav" aria-label="Principal">
-                <ul id="css-navbar-menu" class="css-navbar__menu">
-                    <li><a href="#">Inicio</a></li>
-                    <li class="css-navbar__item--desplegable">
-                        <a href="#" aria-haspopup="true" aria-expanded="false"
-                            aria-controls="submenu-nosotros">Nosotros</a>
-                        <ul id="submenu-nosotros" class="css-navbar__submenu">
-                            <li><a href="#">Elemento 1</a></li>
-                            <li><a href="#">Elemento 2</a></li>
-                        </ul>
-                    </li>
-                    <li class="css-navbar__item--desplegable">
-                        <a href="#" aria-haspopup="true" aria-expanded="false"
-                            aria-controls="submenu-docencia">Docencia</a>
-                        <ul id="submenu-docencia" class="css-navbar__submenu">
-                            <li><a href="#">Elemento 1</a></li>
-                            <li><a href="#">Elemento 2</a></li>
-                        </ul>
-                    </li>
-                    <li class="css-navbar__item--desplegable">
-                        <a href="#" aria-haspopup="true" aria-expanded="false"
-                            aria-controls="submenu-investigacion">Investigación</a>
-                        <ul id="submenu-investigacion" class="css-navbar__submenu">
-                            <li><a href="#">Elemento 1</a></li>
-                            <li><a href="#">Elemento 2</a></li>
-                        </ul>
-                    </li>
-                    <li><a href="#">Prensa</a></li>
-                    <li><a href="#">Revista</a></li>
-                    <li><a href="#">Contacto</a></li>
-                </ul>
-            </nav>
-        </div>
-    </header>
+    {% include '_navbar_publico.html' %}
 
     <!--====== HERO ======-->
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
-        <div class="hero-fondo" aria-hidden="true">
-            <div class="hero-fondo__capa hero-fondo__capa--activa"
-                style="background-image: url('{{ url_for('static', filename='assets/auditorio-cidelas-dark.jpg') }}');">
-            </div>
-            <div class="hero-fondo__capa"
-                style="background-image: url('{{ url_for('static', filename='assets/denadoi-4a.jpg') }}');">
-            </div>
-        </div>
+        {% include '_hero_fondo.html' %}
 
         <div class="max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-24 relative z-10">
             <div class="flex flex-col md:flex-row items-center justify-between">
@@ -608,18 +552,7 @@
         <!-- End Grid -->
     </footer>
 
-    <!--====== FOOTER OSCURO CSS (estilo css.gob.pa, debajo del footer actual) ======-->
-    <footer id="footer-oscuro-css" class="css-footer-oscuro">
-        <div class="css-footer-oscuro__inner">
-            <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
-                alt="Logo Caja de Seguro Social" class="css-footer-oscuro__logo">
-            <p>
-                Departamento Nacional de Docencia e Investigación<br>
-                Ciudad de la Salud, Edificio 4-A. Ancón, Panamá<br>
-                Recepción: <a href="tel:+5075139746">+507-513-9746</a>
-            </p>
-        </div>
-    </footer>
+    {% include '_footer_oscuro.html' %}
 
     <script>
         // Limpia campos dinámicos al cargar la página
@@ -627,59 +560,6 @@
             const hiddenInputs = document.querySelectorAll("#buscadorForm input[type='hidden']");
             hiddenInputs.forEach((input) => input.remove());
         });
-        // Rotación del fondo del hero: actual -> denadoi-4a -> actual...
-        const capasHero = document.querySelectorAll(".hero-fondo__capa");
-        if (capasHero.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            const INTERVALO_HERO_MS = 7000;
-            let capaActiva = 0;
-            setInterval(function () {
-                capasHero[capaActiva].classList.remove("hero-fondo__capa--activa");
-                capaActiva = (capaActiva + 1) % capasHero.length;
-                capasHero[capaActiva].classList.add("hero-fondo__capa--activa");
-            }, INTERVALO_HERO_MS);
-        }
-        // Menú móvil del navbar (se pliega bajo 1100px: la marca y 7 items no caben)
-        const navbarToggle = document.querySelector(".css-navbar__toggle");
-        const navbarNav = document.getElementById("css-navbar-nav");
-        if (navbarToggle && navbarNav) {
-            navbarToggle.addEventListener("click", function () {
-                const abierto = navbarNav.classList.toggle("is-open");
-                navbarToggle.setAttribute("aria-expanded", abierto ? "true" : "false");
-                navbarToggle.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
-                if (!abierto) {
-                    // Al cerrar el menú, plegar también los submenús.
-                    navbarNav.querySelectorAll(".css-navbar__item--desplegable").forEach((item) => {
-                        item.classList.remove("is-open");
-                        item.querySelector("a").setAttribute("aria-expanded", "false");
-                    });
-                }
-            });
-
-            // En móvil los items con submenú se abren al tocarlos; en
-            // escritorio el despliegue lo resuelve el CSS (:hover/:focus-within).
-            navbarNav.querySelectorAll(".css-navbar__item--desplegable > a").forEach((trigger) => {
-                trigger.addEventListener("click", function (event) {
-                    event.preventDefault();
-                    if (window.matchMedia("(min-width: 1100px)").matches) {
-                        return;
-                    }
-                    const item = trigger.parentElement;
-                    const abierto = item.classList.toggle("is-open");
-                    trigger.setAttribute("aria-expanded", abierto ? "true" : "false");
-                });
-            });
-
-            navbarNav.querySelectorAll("a").forEach((enlace) => {
-                if (enlace.parentElement.classList.contains("css-navbar__item--desplegable")) {
-                    return; // ese enlace abre/cierra su submenú, no navega
-                }
-                enlace.addEventListener("click", function () {
-                    navbarNav.classList.remove("is-open");
-                    navbarToggle.setAttribute("aria-expanded", "false");
-                    navbarToggle.setAttribute("aria-label", "Abrir menú");
-                });
-            });
-        }
         document.getElementById("buscadorForm").addEventListener("submit", function (event) {
             event.preventDefault(); // Prevenir envío estándar del formulario
 
@@ -728,4 +608,5 @@
         });
     </script>
 
+    <script src="{{ url_for('static', filename='js/site-publico.js') }}?v={{ version }}" defer></script>
 </html>

@@ -1,26 +1,29 @@
-{#- Curva inferior del hero. La ola blanca se pinta todo el año; encima de
-    ella se agrega la cinta tricolor (azul #005293 / blanco / rojo #da121a)
-    solo durante noviembre, el mes de la patria. Las tres bandas se trazan con
-    desplazamientos verticales de la misma curva y se dibujan antes de la ola
-    blanca, que cubre el solape inferior. La variante movil usa bandas mas
-    gruesas porque el SVG escalado las dejaria casi invisibles en pantallas
-    pequenas. El viewBox de noviembre llega hasta -50 para que la cinta no se
-    recorte en la cresta de la curva; fuera de noviembre se usa el viewBox
-    original de la ola. -#}
+{#- Curva inferior del hero. Es un arco simetrico y discreto con convexidad
+    hacia abajo: los bordes quedan en y=46 y el centro baja hasta y=68
+    (22 px de caida sobre 1440 de ancho). La ola blanca se pinta todo el ano;
+    encima de ella se agrega la cinta tricolor (azul #005293 / blanco /
+    rojo #da121a) solo durante noviembre, el mes de la patria. Las tres
+    bandas son la misma curva desplazada verticalmente (12 px cada una en
+    escritorio, 24 px en movil) y se dibujan antes de la ola blanca, que
+    cubre el solape inferior. La variante movil usa bandas mas gruesas
+    porque el SVG escalado las dejaria casi invisibles en pantallas
+    pequenas. El viewBox de noviembre llega hasta -50 para que la cinta no
+    se recorte en la cresta de la curva; fuera de noviembre se usa el
+    viewBox original de la ola. -#}
 <div class="absolute custom-bottom-y left-0 right-0 pointer-events-none" aria-hidden="true">
     <svg viewBox="{% if mes_de_la_patria %}0 -50 1440 170{% else %}0 0 1440 120{% endif %}" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
         {% if mes_de_la_patria %}
         <g class="hero-cinta--escritorio">
-            <path fill="#005293" d="M0 96 L60 81 C120 66 240 36 360 21 C480 6 600 6 720 13.5 C840 21 960 36 1080 43.5 C1200 51 1320 51 1380 51 L1440 51 L1440 39 L1380 39 C1320 39 1200 39 1080 31.5 C960 24 840 9 720 1.5 C600 -6 480 -6 360 9 C240 24 120 54 60 69 L0 84 Z" />
-            <path fill="#ffffff" d="M0 108 L60 93 C120 78 240 48 360 33 C480 18 600 18 720 25.5 C840 33 960 48 1080 55.5 C1200 63 1320 63 1380 63 L1440 63 L1440 51 L1380 51 C1320 51 1200 51 1080 43.5 C960 36 840 21 720 13.5 C600 6 480 6 360 21 C240 36 120 66 60 81 L0 96 Z" />
-            <path fill="#da121a" d="M0 121.5 L60 106.5 C120 91.5 240 61.5 360 46.5 C480 31.5 600 31.5 720 39 C840 46.5 960 61.5 1080 69 C1200 76.5 1320 76.5 1380 76.5 L1440 76.5 L1440 63 L1380 63 C1320 63 1200 63 1080 55.5 C960 48 840 33 720 25.5 C600 18 480 18 360 33 C240 48 120 78 60 93 L0 108 Z" />
+            <path fill="#005293" d="M0 10C240 10 480 32 720 32C960 32 1200 10 1440 10L1440 22C1200 22 960 44 720 44C480 44 240 22 0 22Z" />
+            <path fill="#ffffff" d="M0 22C240 22 480 44 720 44C960 44 1200 22 1440 22L1440 34C1200 34 960 56 720 56C480 56 240 34 0 34Z" />
+            <path fill="#da121a" d="M0 34C240 34 480 56 720 56C960 56 1200 34 1440 34L1440 48C1200 48 960 70 720 70C480 70 240 48 0 48Z" />
         </g>
         <g class="hero-cinta--movil">
-            <path fill="#005293" d="M0 72 L60 57 C120 42 240 12 360 -3 C480 -18 600 -18 720 -10.5 C840 -3 960 12 1080 19.5 C1200 27 1320 27 1380 27 L1440 27 L1440 3 L1380 3 C1320 3 1200 3 1080 -4.5 C960 -12 840 -27 720 -34.5 C600 -42 480 -42 360 -27 C240 -12 120 18 60 33 L0 48 Z" />
-            <path fill="#ffffff" d="M0 96 L60 81 C120 66 240 36 360 21 C480 6 600 6 720 13.5 C840 21 960 36 1080 43.5 C1200 51 1320 51 1380 51 L1440 51 L1440 27 L1380 27 C1320 27 1200 27 1080 19.5 C960 12 840 -3 720 -10.5 C600 -18 480 -18 360 -3 C240 12 120 42 60 57 L0 72 Z" />
-            <path fill="#da121a" d="M0 121.5 L60 106.5 C120 91.5 240 61.5 360 46.5 C480 31.5 600 31.5 720 39 C840 46.5 960 61.5 1080 69 C1200 76.5 1320 76.5 1380 76.5 L1440 76.5 L1440 51 L1380 51 C1320 51 1200 51 1080 43.5 C960 36 840 21 720 13.5 C600 6 480 6 360 21 C240 36 120 66 60 81 L0 96 Z" />
+            <path fill="#005293" d="M0 -26C240 -26 480 -4 720 -4C960 -4 1200 -26 1440 -26L1440 -2C1200 -2 960 20 720 20C480 20 240 -2 0 -2Z" />
+            <path fill="#ffffff" d="M0 -2C240 -2 480 20 720 20C960 20 1200 -2 1440 -2L1440 22C1200 22 960 44 720 44C480 44 240 22 0 22Z" />
+            <path fill="#da121a" d="M0 22C240 22 480 44 720 44C960 44 1200 22 1440 22L1440 48C1200 48 960 70 720 70C480 70 240 48 0 48Z" />
         </g>
         {% endif %}
-        <path fill="white" d="M0 120L60 105C120 90 240 60 360 45C480 30 600 30 720 37.5C840 45 960 60 1080 67.5C1200 75 1320 75 1380 75L1440 75V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z" />
+        <path fill="white" d="M0 46C240 46 480 68 720 68C960 68 1200 46 1440 46L1440 120L0 120Z" />
     </svg>
 </div>

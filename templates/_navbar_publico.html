@@ -1,0 +1,52 @@
+<!--====== NAVBAR (estilo css.gob.pa; enlaces reales disponibles en producción) ======-->
+<header id="navbar-principal" class="css-navbar">
+    <div class="css-navbar__inner">
+        <a class="css-navbar__brand" href="#"
+            aria-label="Departamento Nacional de Docencia e Investigación - Caja de Seguro Social">
+            <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}"
+                alt="Logo Caja de Seguro Social" class="css-navbar__logo">
+            <span class="css-navbar__brand-text">
+                <span class="css-navbar__brand-top">Departamento Nacional de Docencia e Investigación</span>
+                <span class="css-navbar__brand-bottom">Caja de Seguro Social</span>
+            </span>
+        </a>
+        <button type="button" class="css-navbar__toggle" aria-expanded="false"
+            aria-controls="css-navbar-nav" aria-label="Abrir menú">
+            <span></span><span></span><span></span>
+        </button>
+        <nav id="css-navbar-nav" class="css-navbar__nav" aria-label="Principal">
+            <ul id="css-navbar-menu" class="css-navbar__menu">
+                <li><a href="{{ url_for('home') }}">Inicio</a></li>
+                <li class="css-navbar__item--desplegable">
+                    <a href="{{ url_for('nosotros') }}" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="submenu-nosotros">Nosotros</a>
+                    <ul id="submenu-nosotros" class="css-navbar__submenu">
+                        <li><a href="{{ url_for('docentes') }}">Coordinadores Docentes</a></li>
+                    </ul>
+                </li>
+                <li><a href="https://revistamedicacss.edu.pa" target="_blank"
+                    rel="noopener noreferrer">Revista</a></li>
+                {# Items ocultos hasta tener sus enlaces de producción:
+                <li class="css-navbar__item--desplegable">
+                    <a href="#" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="submenu-docencia">Docencia</a>
+                    <ul id="submenu-docencia" class="css-navbar__submenu">
+                        <li><a href="#">Elemento 1</a></li>
+                        <li><a href="#">Elemento 2</a></li>
+                    </ul>
+                </li>
+                <li class="css-navbar__item--desplegable">
+                    <a href="#" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="submenu-investigacion">Investigación</a>
+                    <ul id="submenu-investigacion" class="css-navbar__submenu">
+                        <li><a href="#">Elemento 1</a></li>
+                        <li><a href="#">Elemento 2</a></li>
+                    </ul>
+                </li>
+                <li><a href="#">Prensa</a></li>
+                <li><a href="#">Contacto</a></li>
+                #}
+            </ul>
+        </nav>
+    </div>
+</header>
