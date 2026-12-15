@@ -134,7 +134,7 @@
                 <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Directorio</p>
                 <h1 class="mt-2 text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Directorio de Coordinadores
                     de Docencia</h1>
-                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">Red nacional de coordinación académica en las
+                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">Red nacional de coordinación académica de las
                     unidades ejecutoras de la CSS</p>
             </div>
             <!-- End Title -->
@@ -148,8 +148,9 @@
                             de salud, tienen la responsabilidad de organizar, supervisar y fortalecer las actividades
                             docentes que se desarrollan en cada nivel de atención.</p>
 
-                        <p>Este directorio reúne a los coordinadores locales y regionales responsables de la formación de
-                            médicos internos, médicos residentes o ambos, según el perfil docente de cada unidad. Su labor
+                        <p>Este directorio reúne a los coordinadores regionales y locales responsables de la formación de
+                            médicos internos, médicos residentes o ambos, según el perfil docente de cada unidad y de los 
+                            programas de formación profesional continua de cada unidad ejecutora. Su labor
                             garantiza que los procesos formativos se desarrollen con calidad, pertinencia y alineados a
                             las necesidades del sistema de salud y de la población.</p>
 
@@ -165,6 +166,14 @@
                         <ol class="mt-3 space-y-2 text-sm">
                             <li><a class="text-blue-600 hover:underline" href="#directorio">Directorio</a></li>
                             <li><a class="text-blue-600 hover:underline" href="#coordinadores">Coordinadores Docentes</a>
+                                <ol class="mt-2 space-y-2 pl-4">
+                                    {% if coordinadores_regionales %}
+                                    <li><a class="text-blue-600 hover:underline" href="#coordinadores-regionales">Coordinadores Regionales</a></li>
+                                    {% endif %}
+                                    {% if coordinadores_resto %}
+                                    <li><a class="text-blue-600 hover:underline" href="#subdirectores-y-coordinadores-locales">Subdirectores y Coordinadores Locales</a></li>
+                                    {% endif %}
+                                </ol>
                             </li>
                         </ol>
                     </nav>
@@ -174,8 +183,8 @@
             <!-- Title -->
             <div class="mt-14">
                 <h2 class="text-2xl font-bold text-gray-800 sm:text-3xl dark:text-white">Coordinadores Docentes</h2>
-                <p class="mt-1 text-gray-600 dark:text-neutral-400">Fortaleciendo la Educación Continua en el Territorio
-                    Nacional</p>
+                <p class="mt-1 max-w-prose text-gray-600 dark:text-neutral-400">Los referentes regionales y locales de la docencia en las unidades
+                    ejecutoras de todo el país, reunidos por nivel de coordinación.</p>
             </div>
             <!-- End Title -->
 
@@ -185,9 +194,9 @@
                         <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ coordinador.foto_url }}"
                             alt="{{ coordinador.nombres }} {{ coordinador.apellidos }}">
                         <div class="px-4 mt-2 sm:mt-4">
-                            <h3 class="text-sm font-semibold text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                            <h4 class="text-sm font-semibold text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
                                 {{ coordinador.nombres }} {{ coordinador.apellidos }}
-                            </h3>
+                            </h4>
                             <p class="text-sm text-gray-600 font-medium sm:text-sm dark:text-blue-400">
                                 {{ coordinador.rol_legible }}
                             </p>
@@ -201,7 +210,9 @@
 
             <div id="coordinadores">
                 {% if coordinadores_regionales %}
-                <h3 class="mt-8 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Coordinadores Regionales</h3>
+                <h3 id="coordinadores-regionales" class="mt-8 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Coordinadores Regionales</h3>
+                <p class="mt-1 text-gray-600 dark:text-neutral-400">Coordinadores Regionales de Docencia e Investigación,
+                    responsables de la coordinación académica en cada región.</p>
                 <div class="mt-6 justify-center grid grid-cols-2 md:grid-cols-3 max-md:gap-x-4">
                     {% for coordinador in coordinadores_regionales %}
                     {{ tarjeta_coordinador(coordinador) }}
@@ -210,7 +221,9 @@
                 {% endif %}
 
                 {% if coordinadores_resto %}
-                <h3 class="mt-12 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Subdirectores y Coordinadores Locales</h3>
+                <h3 id="subdirectores-y-coordinadores-locales" class="mt-12 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Subdirectores y Coordinadores Locales</h3>
+                <p class="mt-1 text-gray-600 dark:text-neutral-400">Subdirectores de Docencia e Investigación y Coordinadores Locales
+                    de Docencia e Investigación de cada unidad ejecutora.</p>
                 <div class="mt-6 justify-center grid grid-cols-2 md:grid-cols-4 max-md:gap-x-4">
                     {% for coordinador in coordinadores_resto %}
                     {{ tarjeta_coordinador(coordinador) }}
