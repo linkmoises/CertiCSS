@@ -18,6 +18,46 @@
     background-color: #efb93f;
 }
 
+/* Tarjetas institucionales de acceso (p. ej. Normativa y Convocatorias en
+   /docencia): toda la superficie es el enlace, con hover y foco visibles
+   para teclado. */
+.tarjeta-institucional {
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tarjeta-institucional:hover {
+    transform: translateY(-2px);
+    border-color: #002e63;
+    box-shadow: 0 10px 25px rgba(0, 46, 99, 0.12);
+}
+
+.tarjeta-institucional:focus-visible {
+    outline: 3px solid #efb93f;
+    outline-offset: 3px;
+}
+
+.tarjeta-institucional-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.75rem;
+    background-color: #002e63;
+    color: #efb93f;
+    flex-shrink: 0;
+}
+
+.tarjeta-flecha {
+    color: #002e63;
+    transition: transform 0.2s ease;
+}
+
+.tarjeta-institucional:hover .tarjeta-flecha,
+.tarjeta-institucional:focus-visible .tarjeta-flecha {
+    transform: translateX(4px);
+}
+
 /* Cinta tricolor del hero: en pantallas pequenas el SVG escalado deja las
    bandas casi invisibles, asi que se usa la variante de bandas gruesas. */
 .hero-cinta--movil {
