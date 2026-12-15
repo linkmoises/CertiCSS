@@ -5532,6 +5532,13 @@ def vision_mision_odontologo():
     return render_template('vision_mision_odontologo.html')
 
 ###
+### Docencia (sección principal)
+###
+@app.route('/docencia')
+def docencia():
+    return render_template('docencia.html')
+
+###
 ### Nosotros
 ###
 @app.route('/nosotros')
