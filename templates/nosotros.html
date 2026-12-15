@@ -130,135 +130,156 @@
         <!-- Team -->
         <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
             <!-- Title -->
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Departamento Nacional de
+            <div class="max-w-prose">
+                <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Institucional</p>
+                <h1 class="mt-2 text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Departamento Nacional de
                     Docencia e Investigación</h1>
-                <p class="mt-1 text-gray-600 dark:text-neutral-400">Educación, Formación e Investigación para el
+                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">Educación, Formación e Investigación para el
                     Fortalecimiento del Sistema de Salud</p>
             </div>
             <!-- End Title -->
 
-            <div class="max-w-3xl px-4 pt-6 lg:pt-10 pb-12 sm:px-6 lg:px-8 mx-auto">
-                <p class="mb-4">El <strong>Departamento Nacional de Docencia e Investigación (DENADOI)</strong> de la
-                    <strong>Caja de Seguro Social (CSS)</strong> forma parte de la <strong>Dirección Nacional de
-                        Servicios y Prestaciones Médicas</strong> y actúa como el ente rector en la planificación,
-                    estructuración e implementación de estrategias de educación y capacitación para el personal de salud
-                    que labora en la institución.
-                </p>
+            <div class="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
+                <div class="lg:col-span-8">
+                    <p class="max-w-prose text-lg leading-relaxed text-gray-700 dark:text-neutral-300">
+                        El <strong>Departamento Nacional de Docencia e Investigación (DENADOI)</strong> de la
+                        <strong>Caja de Seguro Social (CSS)</strong> forma parte de la <strong>Dirección Nacional de
+                            Servicios y Prestaciones Médicas</strong> y actúa como el ente rector en la planificación,
+                        estructuración e implementación de estrategias de educación y capacitación para el personal de
+                        salud que labora en la institución.
+                    </p>
+                    <div class="mt-6 max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-gray-700 dark:text-neutral-300">
+                        <p>En lo que respecta a la formación médica, el departamento tiene la responsabilidad de
+                            establecer y gestionar las plazas de <strong>internado rotatorio</strong> para médicos
+                            internos, con una duración de dos años, así como las plazas de <strong>formación de médicos
+                                especialistas</strong>. Además, coordina la formación de <strong>médicos
+                                subespecialistas</strong>, en función de las necesidades del país.</p>
 
-                <p class="mb-4">En lo que respecta a la formación médica, el departamento tiene la responsabilidad de
-                    establecer y gestionar las plazas de <strong>internado rotatorio</strong> para médicos internos, con
-                    una duración de dos años, así como las plazas de <strong>formación de médicos
-                        especialistas</strong>. Además, coordina la formación de <strong>médicos
-                        subespecialistas</strong>, en función de las necesidades del país.</p>
+                        <p>Asimismo, es el órgano responsable de la <strong>Educación Médica Continua</strong> para
+                            médicos generales y especialistas que prestan servicio en la distintas unidades ejecutoras de
+                            la CSS. Su ámbito de acción también abarca la actualización y supervisión permanente del nivel
+                            educativo del personal de <strong>enfermería, tecnología médica, farmacia y personal auxiliar
+                                del equipo de salud</strong>.</p>
 
-                <p class="mb-4">Asimismo, es el órgano responsable de la <strong>Educación Médica Continua</strong> para
-                    médicos generales y especialistas que prestan servicio en la distintas unidades ejecutoras de la
-                    CSS. Su ámbito de acción también abarca la actualización y supervisión permanente del nivel
-                    educativo del personal de <strong>enfermería, tecnología médica, farmacia y personal auxiliar del
-                        equipo de salud</strong>.</p>
-
-                <p class="mb-4">En el ámbito de la investigación, el departamento tiene la responsabilidad de
-                    <strong>promover, dirigir y supervisar</strong> las investigaciones en salud dentro de la CSS, así
-                    como la divulgación de sus resultados a nivel nacional e internacional. Una de las estrategias clave
-                    para el cumplimiento de este objetivo es la <strong>Revista Médica de la CSS</strong>, una
-                    publicación periódica elaborada en este departamento y orientada a la difusión del conocimiento
-                    científico.
-                </p>
-
-                <!-- Title -->
-                <div class="text-center mt-10 mb-8">
-                    <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Jefatura</h1>
-                    <p class="mt-1 text-gray-600 dark:text-neutral-400">Liderazgo y Gestión Académica</p>
-                </div>
-                <!-- End Title -->
-
-                <!-- Grid -->
-                <div id="denadoi-jefes" class="justify-center grid grid-cols-2 max-md:gap-x-4">
-                    {% if jefe %}
-                    <div class="text-center">
-                        <div>
-                            <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ jefe_foto_url }}" alt="Jefe">
-                            <div class="mt-2 sm:mt-4">
-                                <h3
-                                    class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
-                                    {{ jefe.nombres }} {{ jefe.apellidos }}
-                                </h3>
-                                <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
-                                    {{ jefe.cargo }}
-                                </p>
-                            </div>
-                        </div>
+                        <p>En el ámbito de la investigación, el departamento tiene la responsabilidad de
+                            <strong>promover, dirigir y supervisar</strong> las investigaciones en salud dentro de la CSS,
+                            así como la divulgación de sus resultados a nivel nacional e internacional. Una de las
+                            estrategias clave para el cumplimiento de este objetivo es la <strong>Revista Médica de la
+                                CSS</strong>, una publicación periódica elaborada en este departamento y orientada a la
+                            difusión del conocimiento científico.</p>
                     </div>
-                    {% endif %}
-
-                    {% if subjefe %}
-                    <div class="text-center">
-                        <div>
-                            <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ subjefe_foto_url }}"
-                                alt="Subjefe">
-                            <div class="mt-2 sm:mt-4">
-                                <h3
-                                    class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
-                                    {{ subjefe.nombres }} {{ subjefe.apellidos }}
-                                </h3>
-                                <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
-                                    {{ subjefe.cargo }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    {% endif %}
                 </div>
 
+                <aside class="lg:col-span-4">
+                    <div class="lg:sticky lg:top-24 rounded-xl border border-gray-200 bg-gray-50 p-6 dark:border-neutral-700 dark:bg-neutral-800">
+                        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">
+                            Datos rápidos</h2>
+                        <dl class="mt-4 space-y-3 text-sm text-gray-700 dark:text-neutral-300">
+                            <div>
+                                <dt class="font-semibold">Dependencia</dt>
+                                <dd>Dirección Nacional de Servicios y Prestaciones Médicas</dd>
+                            </div>
+                            <div>
+                                <dt class="font-semibold">Sede</dt>
+                                <dd>Ciudad de la Salud, Edificio 4-A, Ancón, Panamá</dd>
+                            </div>
+                            <div>
+                                <dt class="font-semibold">Recepción</dt>
+                                <dd><a class="text-blue-600 hover:underline" href="tel:+5075139746">+507-513-9746</a></dd>
+                            </div>
+                            <div>
+                                <dt class="font-semibold">Revista</dt>
+                                <dd><a class="text-blue-600 hover:underline" href="https://revistamedicacss.edu.pa"
+                                        target="_blank" rel="noopener noreferrer">Revista Médica de la CSS</a></dd>
+                            </div>
+                        </dl>
+                    </div>
+                </aside>
             </div>
-            <div class="px-4 pt-6 lg:pt-10 pb-12 sm:px-6 lg:px-8 mx-auto">
 
-                <!-- Title -->
-                <div class="text-center mt-10 mb-8">
-                    <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Equipo DENADOI</h1>
-                    <p class="mt-1 text-gray-600 dark:text-neutral-400">Fortaleciendo la Educación Continua en el Territorio Nacional</p>
-                </div>
-                <!-- End Title -->
-
-                <div id="denadoi" class="justify-center grid grid-cols-2 md:grid-cols-3 max-md:gap-x-4">
-                    {% for usuario in denadoi_users %}
-                    <div class="text-center mb-6">
-                        <div>
-                            <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ usuario.foto_url }}"
-                                alt="Subjefe">
-                            <div class="px-4 mt-2 sm:mt-4">
-                                <h3 class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
-                                    {{ usuario.nombres }} {{ usuario.apellidos }}
-                                </h3>
-                                <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
-                                    {{ usuario.cargo }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-
-                <div class="px-4 pt-6 lg:pt-10 pb-12 sm:px-6 lg:px-8 mx-auto">
-                    <div class="text-center">
-                        <div>
-                            <img class="rounded-xl mx-auto" src="{{ url_for('static', filename='assets/equipo-administrativo.jpg') }}" alt="Equipo administrativo">
-                            <div class="mt-2 sm:mt-4">
-                                <h3
-                                    class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
-                                    Annybel Alvarado, Aixa Samaniego, Gisela Ariza, Xenia Calderón, Juana Martinez, Jackeline Alonso, Lineth Vásquez
-                                </h3>
-                                <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
-                                    Equipo administrativo
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
+            <!-- Title -->
+            <div class="mt-14">
+                <h2 class="text-2xl font-bold text-gray-800 sm:text-3xl dark:text-white">Jefatura</h2>
+                <p class="mt-1 text-gray-600 dark:text-neutral-400">Liderazgo y Gestión Académica</p>
             </div>
-            <!-- End Grid -->
+            <!-- End Title -->
+
+            <!-- Grid -->
+            <div id="denadoi-jefes" class="mt-8 justify-center grid grid-cols-2 max-md:gap-x-4">
+                {% if jefe %}
+                <div class="text-center">
+                    <div>
+                        <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ jefe_foto_url }}" alt="Jefe">
+                        <div class="mt-2 sm:mt-4">
+                            <h3 class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                                {{ jefe.nombres }} {{ jefe.apellidos }}
+                            </h3>
+                            <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
+                                {{ jefe.cargo }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if subjefe %}
+                <div class="text-center">
+                    <div>
+                        <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ subjefe_foto_url }}"
+                            alt="Subjefe">
+                        <div class="mt-2 sm:mt-4">
+                            <h3 class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                                {{ subjefe.nombres }} {{ subjefe.apellidos }}
+                            </h3>
+                            <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
+                                {{ subjefe.cargo }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Title -->
+            <div class="mt-14">
+                <h2 class="text-2xl font-bold text-gray-800 sm:text-3xl dark:text-white">Equipo DENADOI</h2>
+                <p class="mt-1 text-gray-600 dark:text-neutral-400">Fortaleciendo la Educación Continua en el Territorio
+                    Nacional</p>
+            </div>
+            <!-- End Title -->
+
+            <div id="denadoi" class="mt-8 justify-center grid grid-cols-2 md:grid-cols-3 max-md:gap-x-4">
+                {% for usuario in denadoi_users %}
+                <div class="text-center mb-6">
+                    <div>
+                        <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ usuario.foto_url }}"
+                            alt="Subjefe">
+                        <div class="px-4 mt-2 sm:mt-4">
+                            <h3 class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                                {{ usuario.nombres }} {{ usuario.apellidos }}
+                            </h3>
+                            <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
+                                {{ usuario.cargo }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="mt-12 text-center">
+                <img class="rounded-xl mx-auto" src="{{ url_for('static', filename='assets/equipo-administrativo.jpg') }}"
+                    alt="Equipo administrativo">
+                <div class="mt-2 sm:mt-4">
+                    <h3 class="text-sm font-medium text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                        Annybel Alvarado, Aixa Samaniego, Gisela Ariza, Xenia Calderón, Juana Martinez, Jackeline Alonso,
+                        Lineth Vásquez
+                    </h3>
+                    <p class="text-xs text-gray-600 sm:text-sm lg:text-base dark:text-neutral-400">
+                        Equipo administrativo
+                    </p>
+                </div>
+            </div>
 
         </div>
         <!-- End Team -->
