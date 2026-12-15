@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ pagina.titulo }} - DENADOI CertiCSS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+</head>
+<body class="sitio-publico">
+
+    {% include '_navbar_publico.html' %}
+
+    <!--====== HERO ======-->
+    <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
+        {% include '_hero_fondo.html' %}
+
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20 relative z-10">
+            <nav aria-label="Miga de pan" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-300">
+                <a href="/" class="hover:text-white">Inicio</a>
+                {% set ns = namespace(ruta='') %}
+                {% for ancestro in ancestros %}
+                {% set ns.ruta = ns.ruta + '/' + ancestro.slug %}
+                <span aria-hidden="true">/</span>
+                <a href="{{ ns.ruta }}" class="hover:text-white">{{ ancestro.titulo }}</a>
+                {% endfor %}
+                <span aria-hidden="true">/</span>
+                <a href="{{ url_publica }}" aria-current="page" class="text-white">{{ pagina.titulo }}</a>
+            </nav>
+            <p class="mt-6 text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h1 class="mt-2 text-4xl md:text-5xl font-bold leading-tight">{{ pagina.titulo }}</h1>
+        </div>
+
+        {% include '_hero_curva_patria.html' %}
+    </section>
+
+    <!--====== CONTENIDO ======-->
+    <section class="bg-white">
+        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+            <article class="max-w-prose">
+                <div class="mensaje-rico space-y-5 text-[1.0625rem] leading-relaxed text-gray-700">{{ pagina.contenido | rich_text | safe }}</div>
+            </article>
+        </div>
+    </section>
+
+    {% include '_footer_oscuro.html' %}
+</body>
+</html>
