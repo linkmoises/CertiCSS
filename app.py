@@ -9045,6 +9045,12 @@ from app.votacion.services import init_votacion_services
 init_votacion_services(db)
 app.register_blueprint(votacion_bp)
 
+### Publicaciones
+from app.publicaciones import publicaciones_bp
+from app.publicaciones.services import init_publicaciones_services
+init_publicaciones_services(db)
+app.register_blueprint(publicaciones_bp)
+
 import matplotlib
 matplotlib.use('Agg')  # Configurar matplotlib para usar backend no interactivo
 import matplotlib.pyplot as plt

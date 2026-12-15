@@ -1,0 +1,146 @@
+{% include 'tablero-header.html' %}
+{% include 'tablero-sidebar.html' %}
+
+    <!-- Content -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <section>
+                    <div class="mb-5 pb-5 flex justify-between items-center border-b border-gray-200 dark:border-neutral-700">
+                        <div>
+                            <h2 class="text-2xl font-semibold text-gray-800 dark:text-neutral-200">
+                                {% if editando %}Editar página{% else %}Nueva página{% endif %}
+                            </h2>
+                        </div>
+                        <a href="{{ url_for('publicaciones.listar_paginas') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700">
+                            <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                            Volver
+                        </a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <div class="bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800 p-6">
+                        <form method="POST" id="form-pagina">
+                            <div class="space-y-6">
+                                <!-- Título -->
+                                <div>
+                                    <label for="titulo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Título de la página *</label>
+                                    <input type="text" id="titulo" name="titulo" required maxlength="200"
+                                           value="{{ pagina.titulo if pagina else '' }}"
+                                           placeholder="Ej: Historia de DENADOI"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                </div>
+
+                                <!-- Slug -->
+                                <div>
+                                    <label for="slug" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Slug</label>
+                                    <input type="text" id="slug" name="slug" maxlength="120"
+                                           value="{{ pagina.slug if pagina else '' }}"
+                                           placeholder="Vacío = se genera desde el título"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                    <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: mi-pagina). Único dentro del mismo padre.</p>
+                                </div>
+
+                                <!-- Estado -->
+                                <div>
+                                    <label for="estado" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Estado</label>
+                                    <select id="estado" name="estado"
+                                            class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                        <option value="borrador" {{ 'selected' if pagina and pagina.estado == 'borrador' }}>Borrador</option>
+                                        <option value="publicada" {{ 'selected' if pagina and pagina.estado == 'publicada' }}>Publicada</option>
+                                    </select>
+                                </div>
+
+                                <!-- Padre -->
+                                <div class="grid sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="padre_tipo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Tipo de padre</label>
+                                        <select id="padre_tipo" name="padre_tipo" onchange="togglePadre()"
+                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                            <option value="" {{ 'selected' if not pagina or not pagina.padre_tipo }}>Sin padre (raíz)</option>
+                                            <option value="pagina" {{ 'selected' if pagina and pagina.padre_tipo == 'pagina' }}>Otra página</option>
+                                            <option value="seccion" {{ 'selected' if pagina and pagina.padre_tipo == 'seccion' }}>Sección virtual</option>
+                                        </select>
+                                    </div>
+                                    <div id="seccion-padre-pagina">
+                                        <label for="padre_id" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Página padre</label>
+                                        <select id="padre_id" name="padre_id"
+                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                            <option value="">Sin página padre</option>
+                                            {% for pp in paginas_padre %}
+                                            <option value="{{ pp._id }}" {{ 'selected' if pagina and pagina.padre_id|string == pp._id|string }}>{{ pp.titulo }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div id="seccion-padre-seccion">
+                                        <label for="padre_seccion" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Sección virtual</label>
+                                        <select id="padre_seccion" name="padre_seccion"
+                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                            <option value="">Sin sección</option>
+                                            {% for seccion in secciones_virtuales %}
+                                            <option value="{{ seccion }}" {{ 'selected' if pagina and pagina.padre_seccion == seccion }}>{{ seccion|capitalize }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Orden -->
+                                <div>
+                                    <label for="orden" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Orden entre hermanos</label>
+                                    <input type="number" id="orden" name="orden" step="1"
+                                           value="{{ pagina.orden if pagina and pagina.orden is not none else 0 }}"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                </div>
+
+                                <!-- Contenido -->
+                                <div>
+                                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</p>
+                                    {% set editor_id = 'editorContenidoPagina' %}
+                                    {% set campo_html = 'cuerpo_html' %}
+                                    {% set placeholder = 'Escribe el contenido de la página...' %}
+                                    {% set contenido_inicial = pagina.contenido if pagina else '' %}
+                                    {% include '_editor_rico.html' %}
+                                    <p class="text-xs text-gray-400 mt-1.5">
+                                        Puedes usar negrita, cursiva, listas, citas y enlaces. El contenido se sanea al guardar.
+                                    </p>
+                                </div>
+
+                                <!-- Submit -->
+                                <div class="flex items-center gap-x-3 pt-4 border-t border-gray-200 dark:border-neutral-700">
+                                    <button type="submit" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                        <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        {% if editando %}Guardar cambios{% else %}Crear página{% endif %}
+                                    </button>
+                                    <a href="{{ url_for('publicaciones.listar_paginas') }}" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-700 dark:hover:bg-neutral-700">
+                                        Cancelar
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+{% include 'tablero-footer.html' %}
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+<script>
+function togglePadre() {
+    const tipo = document.getElementById('padre_tipo').value;
+    document.getElementById('seccion-padre-pagina').style.display = tipo === 'pagina' ? 'block' : 'none';
+    document.getElementById('seccion-padre-seccion').style.display = tipo === 'seccion' ? 'block' : 'none';
+}
+togglePadre();
+</script>
+</body>
+</html>
