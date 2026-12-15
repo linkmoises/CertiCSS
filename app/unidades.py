@@ -488,20 +488,18 @@ def eliminar_unidad(unidad_id):
 ###
 ### Catálogo de unidades ejecutoras
 ###
-@unidades_bp.route('/catalogo/unidades')
-def catalogo_unidades():
-    # Obtener todas las unidades activas (excluye unidades administrativas)
-    unidades = list(collection_unidades.find({"activo": True, "categoria": {"$ne": "administrativa"}}).sort([
-        ("nivel_asistencial", -1),    # Nivel asistencial descendente (5,4,3,2,1)
-        ("nivel_complejidad", -1),    # Nivel complejidad descendente (9,8,7,6...)
-        ("nombre", 1)                 # Nombre alfabético ascendente (A-Z)
-    ]))
-    
-    # Obtener provincias y tipos únicos para los filtros
-    provincias = sorted(set(u.get('provincia', '') for u in unidades if u.get('provincia')))
-    tipos = sorted(set(u.get('tipo', '') for u in unidades if u.get('tipo')))
-    
-    # Agregar URL de foto y coordinador para cada unidad
+# Orden del catálogo de unidades: nivel y complejidad descendentes, nombre A-Z.
+_ORDEN_CATALOGO_UNIDADES = [
+    ("nivel_asistencial", -1),    # Nivel asistencial descendente (5,4,3,2,1)
+    ("nivel_complejidad", -1),    # Nivel complejidad descendente (9,8,7,6...)
+    ("nombre", 1)                 # Nombre alfabético ascendente (A-Z)
+]
+
+
+def _enriquecer_unidades(unidades):
+    """Agrega a cada unidad su URL de foto y quién es su coordinador o
+    subdirector de docencia (local, luego subdirector, luego regional).
+    Compartido por el catálogo de unidades y los hospitales formadores."""
     for unidad in unidades:
         # Agregar URL de foto
         if unidad.get('foto'):
@@ -569,7 +567,47 @@ def catalogo_unidades():
             unidad['coordinador_nombre'] = 'Designación/asociación pendiente'
             unidad['coordinador_rol'] = 'Coordinador Local'
     
+    return unidades
+
+
+@unidades_bp.route('/catalogo/unidades')
+def catalogo_unidades():
+    # Obtener todas las unidades activas (excluye unidades administrativas)
+    unidades = list(collection_unidades.find({"activo": True, "categoria": {"$ne": "administrativa"}}).sort(_ORDEN_CATALOGO_UNIDADES))
+
+    # Obtener provincias y tipos únicos para los filtros
+    provincias = sorted(set(u.get('provincia', '') for u in unidades if u.get('provincia')))
+    tipos = sorted(set(u.get('tipo', '') for u in unidades if u.get('tipo')))
+
+    _enriquecer_unidades(unidades)
+
     return render_template('catalogo_unidades.html', unidades=unidades, provincias=provincias, tipos=tipos)
+
+
+###
+### Hospitales formadores de internos / residentes (submenú de Nosotros)
+### Mismo catálogo de unidades, sin filtros: son pocos.
+###
+@unidades_bp.route('/nosotros/hospitales-formadores-de-internos')
+def hospitales_formadores_internos():
+    unidades = list(collection_unidades.find(
+        {"activo": True, "categoria": {"$ne": "administrativa"}, "formador_internos": True}
+    ).sort(_ORDEN_CATALOGO_UNIDADES))
+    _enriquecer_unidades(unidades)
+    return render_template('hospitales_formadores.html', unidades=unidades,
+                           titulo='Hospitales formadores de internos',
+                           descripcion='Unidades ejecutoras que forman médicos internos.')
+
+
+@unidades_bp.route('/nosotros/hospitales-formadores-de-residentes')
+def hospitales_formadores_residentes():
+    unidades = list(collection_unidades.find(
+        {"activo": True, "categoria": {"$ne": "administrativa"}, "formador_residente": True}
+    ).sort(_ORDEN_CATALOGO_UNIDADES))
+    _enriquecer_unidades(unidades)
+    return render_template('hospitales_formadores.html', unidades=unidades,
+                           titulo='Hospitales formadores de residentes',
+                           descripcion='Unidades ejecutoras que forman médicos residentes.')
 
 
 ###
