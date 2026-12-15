@@ -119,13 +119,16 @@
     <section class="bg-white">
 
         <!-- Header -->
-        <div class="text-center mb-14">
-            <h2 class="text-3xl font-bold text-gray-800 sm:text-4xl">
-                Catálogo de Unidades Ejecutoras
-            </h2>
-            <p class="mt-2 text-gray-600">
-                Explora las unidades por provincia y conoce cómo organizan sus eventos y sesiones docentes.
-            </p>
+        <div class="max-w-[85rem] mx-auto px-4 pt-10 pb-10 sm:px-6 lg:px-8">
+            <div class="max-w-prose">
+                <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Unidades ejecutoras</p>
+                <h1 class="mt-2 text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">
+                    Catálogo de Unidades Ejecutoras
+                </h1>
+                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">
+                    Explora las unidades por provincia y conoce cómo organizan sus eventos y sesiones docentes.
+                </p>
+            </div>
             {% if current_user.is_authenticated and current_user.rol == 'administrador' %}
             <div class="mt-4">
                 <a href="{{ url_for('unidades.tablero_unidades') }}"

@@ -87,13 +87,16 @@
     <section class="bg-white">
         
         <!-- Header -->
-        <div class="text-center">
-            <h2 class="text-3xl font-bold text-gray-800 sm:text-4xl">
-                {{ unidad.nombre }}
-            </h2>
-            <p class="mt-2 text-gray-600">
-                Catálogo docente de la unidad
-            </p>
+        <div class="max-w-[85rem] mx-auto px-4 pt-10 sm:px-6 lg:px-8">
+            <div class="max-w-prose">
+                <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Unidad ejecutora</p>
+                <h1 class="mt-2 text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">
+                    {{ unidad.nombre }}
+                </h1>
+                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">
+                    Catálogo docente de la unidad
+                </p>
+            </div>
         </div>
 
         {% if eventos and total_eventos > 0 %}

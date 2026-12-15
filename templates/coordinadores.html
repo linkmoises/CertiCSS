@@ -130,52 +130,76 @@
         <!-- Team -->
         <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
             <!-- Title -->
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Directorio de Coordinadores de Docencia</h1>
-                <p class="mt-1 text-gray-600 dark:text-neutral-400">Red nacional de coordinación académica en las unidades ejecutoras de la CSS</p>
+            <div class="max-w-prose">
+                <p class="text-sm font-semibold uppercase tracking-wide text-blue-600">Directorio</p>
+                <h1 class="mt-2 text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Directorio de Coordinadores
+                    de Docencia</h1>
+                <p class="mt-2 text-lg text-gray-600 dark:text-neutral-400">Red nacional de coordinación académica en las
+                    unidades ejecutoras de la CSS</p>
             </div>
             <!-- End Title -->
 
-            <div class="max-w-3xl px-4 sm:px-6 lg:px-8 mx-auto">
-                <p class="mb-4">Los Coordinadores de Docencia son el eje articulador de la formación médica en las unidades ejecutoras de la Caja de Seguro Social. Desde hospitales, policlínicas y otras instalaciones de salud, tienen la responsabilidad de organizar, supervisar y fortalecer las actividades docentes que se desarrollan en cada nivel de atención.</p>
+            <div class="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
+                <div class="lg:col-span-8">
+                    <div id="directorio"
+                        class="max-w-prose space-y-4 text-[1.0625rem] leading-relaxed text-gray-700 dark:text-neutral-300">
+                        <p>Los Coordinadores de Docencia son el eje articulador de la formación médica en las unidades
+                            ejecutoras de la Caja de Seguro Social. Desde hospitales, policlínicas y otras instalaciones
+                            de salud, tienen la responsabilidad de organizar, supervisar y fortalecer las actividades
+                            docentes que se desarrollan en cada nivel de atención.</p>
 
-                <p class="mb-4">Este directorio reúne a los coordinadores locales y regionales responsables de la formación de médicos internos, médicos residentes o ambos, según el perfil docente de cada unidad. Su labor garantiza que los procesos formativos se desarrollen con calidad, pertinencia y alineados a las necesidades del sistema de salud y de la población.</p>
+                        <p>Este directorio reúne a los coordinadores locales y regionales responsables de la formación de
+                            médicos internos, médicos residentes o ambos, según el perfil docente de cada unidad. Su labor
+                            garantiza que los procesos formativos se desarrollen con calidad, pertinencia y alineados a
+                            las necesidades del sistema de salud y de la población.</p>
 
-                <p class="mb-4">Aquí podrás identificar a los referentes docentes de cada unidad ejecutora y conocer la estructura de coordinación académica a nivel nacional.</p>
-            </div>
-            <div class="px-4 pb-12 sm:px-6 lg:px-8 mx-auto">
-
-                <!-- Title -->
-                <div class="text-center mt-10 mb-10">
-                    <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Coordinadores Docentes</h1>
-                    <p class="mt-1 text-gray-600 dark:text-neutral-400">Fortaleciendo la Educación Continua en el Territorio Nacional</p>
+                        <p>Aquí podrás identificar a los referentes docentes de cada unidad ejecutora y conocer la
+                            estructura de coordinación académica a nivel nacional.</p>
+                    </div>
                 </div>
-                <!-- End Title -->
 
-                <div id="coordinadores" class="justify-center grid grid-cols-2 md:grid-cols-4 max-md:gap-x-4">
-                    {% for coordinador in coordinadores %}
-                    <div class="text-center mb-6">
-                        <div>
-                            <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ coordinador.foto_url }}"
-                                alt="{{ coordinador.nombres }} {{ coordinador.apellidos }}">
-                            <div class="px-4 mt-2 sm:mt-4">
-                                <h3 class="text-sm font-semibold text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
-                                    {{ coordinador.nombres }} {{ coordinador.apellidos }}
-                                </h3>
-                                <p class="text-sm text-gray-600 font-medium sm:text-sm dark:text-blue-400">
-                                    {{ coordinador.rol_legible }}
-                                </p>
-                                <p class="text-xs text-gray-400 sm:text-sm dark:text-neutral-400">
-                                    {{ coordinador.unidad_ejecutora if coordinador.unidad_ejecutora else 'Unidad no asignada' }}
-                                </p>
-                            </div>
+                <aside class="lg:col-span-4">
+                    <nav class="lg:sticky lg:top-24 rounded-xl border border-gray-200 bg-gray-50 p-6 dark:border-neutral-700 dark:bg-neutral-800"
+                        aria-label="Contenido del directorio">
+                        <p class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">En esta página</p>
+                        <ol class="mt-3 space-y-2 text-sm">
+                            <li><a class="text-blue-600 hover:underline" href="#directorio">Directorio</a></li>
+                            <li><a class="text-blue-600 hover:underline" href="#coordinadores">Coordinadores Docentes</a>
+                            </li>
+                        </ol>
+                    </nav>
+                </aside>
+            </div>
+
+            <!-- Title -->
+            <div class="mt-14">
+                <h2 class="text-2xl font-bold text-gray-800 sm:text-3xl dark:text-white">Coordinadores Docentes</h2>
+                <p class="mt-1 text-gray-600 dark:text-neutral-400">Fortaleciendo la Educación Continua en el Territorio
+                    Nacional</p>
+            </div>
+            <!-- End Title -->
+
+            <div id="coordinadores" class="mt-8 justify-center grid grid-cols-2 md:grid-cols-4 max-md:gap-x-4">
+                {% for coordinador in coordinadores %}
+                <div class="text-center mb-6">
+                    <div>
+                        <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ coordinador.foto_url }}"
+                            alt="{{ coordinador.nombres }} {{ coordinador.apellidos }}">
+                        <div class="px-4 mt-2 sm:mt-4">
+                            <h3 class="text-sm font-semibold text-gray-800 sm:text-base lg:text-lg dark:text-neutral-200">
+                                {{ coordinador.nombres }} {{ coordinador.apellidos }}
+                            </h3>
+                            <p class="text-sm text-gray-600 font-medium sm:text-sm dark:text-blue-400">
+                                {{ coordinador.rol_legible }}
+                            </p>
+                            <p class="text-xs text-gray-400 sm:text-sm dark:text-neutral-400">
+                                {{ coordinador.unidad_ejecutora if coordinador.unidad_ejecutora else 'Unidad no asignada' }}
+                            </p>
                         </div>
                     </div>
-                    {% endfor %}
                 </div>
-
+                {% endfor %}
             </div>
-            <!-- End Grid -->
 
         </div>
         <!-- End Team -->
