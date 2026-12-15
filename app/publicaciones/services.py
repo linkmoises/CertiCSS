@@ -292,7 +292,9 @@ def estado_convocatoria(conv, hoy=None):
     elif isinstance(hoy, datetime):
         referencia = hoy.date()
     else:
-        referencia = hoy
+        # Acepta date y str ISO (mismo criterio que los campos de la
+        # convocatoria); si no se puede interpretar, se usa la fecha actual.
+        referencia = _a_fecha(hoy) or ahora_panama().date()
     apertura = _a_fecha(conv.get('fecha_apertura'))
     cierre = _a_fecha(conv.get('fecha_cierre'))
     if apertura and referencia < apertura:
