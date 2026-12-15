@@ -348,10 +348,21 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     hero = cuerpo[cuerpo.index('<!--====== HERO ======-->'):cuerpo.index('<!--====== CONTENIDO ======-->')]
+    # Fondo fijo denadoi-4a.jpg (sin el fondo rotativo general).
+    assert 'denadoi-4a.jpg' in hero
+    assert 'auditorio-cidelas-dark.jpg' not in hero
+    # Breadcrumb en el hero, con tamaño destacado.
     assert 'Inicio' in hero
     assert '/p/categoria/docencia-salud' in hero
     assert 'Docencia salud' in hero
-    assert '25 de septiembre de 2026' in hero
+    assert 'text-base' in hero and 'font-semibold' in hero
+    assert 'items-center' in hero
+    # La fecha va debajo del título, en el cuerpo (fuera del hero).
+    assert '25 de septiembre de 2026' not in hero
+    pos_titulo = cuerpo.index('<h1')
+    pos_fecha = cuerpo.index('25 de septiembre de 2026')
+    pos_cuerpo = cuerpo.index('Cuerpo')
+    assert pos_titulo < pos_fecha < pos_cuerpo
 
 
 def test_post_borrador_404(cliente):
@@ -521,6 +532,11 @@ def test_plantillas_publicas_incluyen_chrome():
                       'publico_convocatoria.html'):
         contenido = _leer(f'templates/{plantilla}')
         for parcial in parciales:
+            # El post usa su propio fondo fijo denadoi-4a (mismas clases
+            # .hero-fondo) en lugar del parcial rotativo compartido.
+            if plantilla == 'publico_post.html' and parcial == '_hero_fondo.html':
+                assert 'denadoi-4a.jpg' in contenido
+                continue
             assert parcial in contenido, f'{plantilla} no incluye {parcial}'
         assert 'rich_text' in contenido or 'convocatoria' in plantilla or 'categoria' in plantilla
 

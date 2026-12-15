@@ -16,19 +16,19 @@
 
     <!--====== HERO ======-->
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
-        {% include '_hero_fondo.html' %}
+        <div class="hero-fondo" aria-hidden="true">
+            <div class="hero-fondo__capa hero-fondo__capa--activa"
+                style="background-image: url('{{ url_for('static', filename='assets/denadoi-4a.jpg') }}');"></div>
+        </div>
 
-        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6 relative z-10 flex flex-wrap justify-between items-center gap-3">
-            <nav aria-label="Ruta de navegación" class="text-sm text-blue-100">
-                <a class="hover:text-white hover:underline" href="{{ url_for('home') }}">Inicio</a>
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 relative z-10 flex flex-wrap items-center gap-3 min-h-36 md:min-h-44">
+            <nav aria-label="Ruta de navegación" class="w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('home') }}">Inicio</a>
                 {% for categoria in categorias %}
-                <span aria-hidden="true" class="mx-1">›</span>
-                <a class="hover:text-white hover:underline" href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}">{{ categoria.nombre }}</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
+                <a class="text-white hover:underline underline-offset-4" href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}">{{ categoria.nombre }}</a>
                 {% endfor %}
             </nav>
-            {% if fecha_post_texto %}
-            <p class="text-sm text-blue-100/90">{{ fecha_post_texto }}</p>
-            {% endif %}
         </div>
 
         {% include '_hero_curva_patria.html' %}
@@ -47,6 +47,9 @@
                 <span class="rayita-institucional" aria-hidden="true"></span>
                 {% endif %}
                 <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ post.titulo }}</h1>
+                {% if fecha_post_texto %}
+                <p class="mt-2 text-sm text-gray-500">Publicado el {{ fecha_post_texto }}</p>
+                {% endif %}
                 {% if post.resumen %}
                 <p class="mt-4 text-lg text-gray-500">{{ post.resumen }}</p>
                 {% endif %}
