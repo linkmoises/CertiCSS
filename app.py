@@ -5518,6 +5518,13 @@ def politica_privacidad():
     return render_template('politica_privacidad.html')
 
 ###
+### La imagen del médico (submenú de Nosotros)
+###
+@app.route('/nosotros/imagen-del-medico', methods=['GET'])
+def imagen_del_medico():
+    return render_template('imagen_del_medico.html')
+
+###
 ### Nosotros
 ###
 @app.route('/nosotros')
