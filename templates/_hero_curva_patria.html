@@ -1,6 +1,7 @@
-{#- Curva inferior del hero. Es un arco simetrico y discreto con convexidad
+{#- Curva inferior del hero. Es un arco continuo y discreto con convexidad
     hacia abajo: los bordes quedan en y=46 y el centro baja hasta y=68
-    (22 px de caida sobre 1440 de ancho). La ola blanca se pinta todo el ano;
+    (22 px de caida sobre 1440 de ancho), sin tangentes planas en los
+    extremos para que se vea redondeada. La ola blanca se pinta todo el ano;
     encima de ella se agrega la cinta tricolor (azul #005293 / blanco /
     rojo #da121a) solo durante noviembre, el mes de la patria. Las tres
     bandas son la misma curva desplazada verticalmente (12 px cada una en
@@ -14,16 +15,16 @@
     <svg viewBox="{% if mes_de_la_patria %}0 -50 1440 170{% else %}0 0 1440 120{% endif %}" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
         {% if mes_de_la_patria %}
         <g class="hero-cinta--escritorio">
-            <path fill="#005293" d="M0 10C240 10 480 32 720 32C960 32 1200 10 1440 10L1440 22C1200 22 960 44 720 44C480 44 240 22 0 22Z" />
-            <path fill="#ffffff" d="M0 22C240 22 480 44 720 44C960 44 1200 22 1440 22L1440 34C1200 34 960 56 720 56C480 56 240 34 0 34Z" />
-            <path fill="#da121a" d="M0 34C240 34 480 56 720 56C960 56 1200 34 1440 34L1440 48C1200 48 960 70 720 70C480 70 240 48 0 48Z" />
+            <path fill="#005293" d="M0 10Q720 54 1440 10L1440 22Q720 66 0 22Z" />
+            <path fill="#ffffff" d="M0 22Q720 66 1440 22L1440 34Q720 78 0 34Z" />
+            <path fill="#da121a" d="M0 34Q720 78 1440 34L1440 48Q720 92 0 48Z" />
         </g>
         <g class="hero-cinta--movil">
-            <path fill="#005293" d="M0 -26C240 -26 480 -4 720 -4C960 -4 1200 -26 1440 -26L1440 -2C1200 -2 960 20 720 20C480 20 240 -2 0 -2Z" />
-            <path fill="#ffffff" d="M0 -2C240 -2 480 20 720 20C960 20 1200 -2 1440 -2L1440 22C1200 22 960 44 720 44C480 44 240 22 0 22Z" />
-            <path fill="#da121a" d="M0 22C240 22 480 44 720 44C960 44 1200 22 1440 22L1440 48C1200 48 960 70 720 70C480 70 240 48 0 48Z" />
+            <path fill="#005293" d="M0 -26Q720 18 1440 -26L1440 -2Q720 42 0 -2Z" />
+            <path fill="#ffffff" d="M0 -2Q720 42 1440 -2L1440 22Q720 66 0 22Z" />
+            <path fill="#da121a" d="M0 22Q720 66 1440 22L1440 48Q720 92 0 48Z" />
         </g>
         {% endif %}
-        <path fill="white" d="M0 46C240 46 480 68 720 68C960 68 1200 46 1440 46L1440 120L0 120Z" />
+        <path fill="white" d="M0 46Q720 90 1440 46L1440 120L0 120Z" />
     </svg>
 </div>
