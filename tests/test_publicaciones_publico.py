@@ -138,6 +138,10 @@ def _crear_app():
         return {'mes_de_la_patria': False, 'version': 'test',
                 'BASE_URL': 'http://test', 'UMAMI_URL': ''}
 
+    @app.route('/')
+    def home():
+        return 'inicio'
+
     app.register_blueprint(publicaciones_bp)
     return app
 
@@ -302,6 +306,43 @@ def test_post_publicado_200_con_categoria(cliente):
     assert 'Resumen hola' in cuerpo
     assert 'Cuerpo hola mundo' in cuerpo
     assert '/p/categoria/docencia-salud' in cuerpo
+
+
+def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
+    categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
+    _insertar_post(slug='con-eyebrow', titulo='Titulo visible',
+                   contenido='<p>Cuerpo visible</p>',
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta = cliente.get('/p/con-eyebrow')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    # El eyebrow es la categoría como enlace al archivo, y va con el
+    # título dentro del cuerpo, antes del contenido.
+    pos_eyebrow = cuerpo.index('/p/categoria/docencia-salud')
+    pos_titulo = cuerpo.index('<h1')
+    pos_cuerpo = cuerpo.index('Cuerpo visible')
+    assert pos_eyebrow < pos_titulo < pos_cuerpo
+    assert 'eyebrow-institucional' in cuerpo[pos_titulo - 500:pos_titulo]
+    # El hero ya no contiene el título ni el eyebrow.
+    hero = cuerpo[cuerpo.index('<!--====== HERO ======-->'):cuerpo.index('<!--====== CONTENIDO ======-->')]
+    assert '<h1' not in hero
+    assert 'eyebrow-institucional' not in hero
+
+
+def test_post_hero_breadcrumb_y_fecha(cliente):
+    categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
+    _insertar_post(slug='con-hero', titulo='Post hero',
+                   contenido='<p>Cuerpo</p>',
+                   fecha_programada=datetime(2026, 9, 25, 10, 30),
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta = cliente.get('/p/con-hero')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    hero = cuerpo[cuerpo.index('<!--====== HERO ======-->'):cuerpo.index('<!--====== CONTENIDO ======-->')]
+    assert 'Inicio' in hero
+    assert '/p/categoria/docencia-salud' in hero
+    assert 'Docencia salud' in hero
+    assert '25 de septiembre de 2026' in hero
 
 
 def test_post_borrador_404(cliente):

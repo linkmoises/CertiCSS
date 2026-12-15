@@ -18,10 +18,17 @@
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
         {% include '_hero_fondo.html' %}
 
-        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20 relative z-10">
-            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
-            <span class="rayita-institucional" aria-hidden="true"></span>
-            <h1 class="mt-2 text-4xl md:text-5xl font-bold leading-tight">{{ post.titulo }}</h1>
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-5 md:py-6 relative z-10 flex flex-wrap justify-between items-center gap-3">
+            <nav aria-label="Ruta de navegación" class="text-sm text-blue-100">
+                <a class="hover:text-white hover:underline" href="{{ url_for('home') }}">Inicio</a>
+                {% for categoria in categorias %}
+                <span aria-hidden="true" class="mx-1">›</span>
+                <a class="hover:text-white hover:underline" href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}">{{ categoria.nombre }}</a>
+                {% endfor %}
+            </nav>
+            {% if fecha_post_texto %}
+            <p class="text-sm text-blue-100/90">{{ fecha_post_texto }}</p>
+            {% endif %}
         </div>
 
         {% include '_hero_curva_patria.html' %}
@@ -31,16 +38,17 @@
     <section class="bg-white">
         <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
             <article class="max-w-prose">
-                {% if post.resumen %}
-                <p class="text-lg text-gray-500">{{ post.resumen }}</p>
-                {% endif %}
                 {% if categorias %}
-                <p class="mt-4 text-sm text-gray-500">
-                    Categorías:
+                <p class="eyebrow-institucional text-sm font-semibold uppercase tracking-wide">
                     {% for categoria in categorias %}
-                    <a class="text-blue-700 hover:underline" href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}">{{ categoria.nombre }}</a>{% if not loop.last %}, {% endif %}
+                    <a class="hover:underline" href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}">{{ categoria.nombre }}</a>{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}
                     {% endfor %}
                 </p>
+                <span class="rayita-institucional" aria-hidden="true"></span>
+                {% endif %}
+                <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ post.titulo }}</h1>
+                {% if post.resumen %}
+                <p class="mt-4 text-lg text-gray-500">{{ post.resumen }}</p>
                 {% endif %}
                 <div class="mensaje-rico mt-6 space-y-5 text-[1.0625rem] leading-relaxed text-gray-700">{{ post.contenido | rich_text | safe }}</div>
             </article>

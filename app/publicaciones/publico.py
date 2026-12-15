@@ -97,7 +97,15 @@ def ver_post(slug):
         c for c in services.categorias.find({})
         if str(c.get('_id')) in ids_categorias
     ]
-    return render_template('publico_post.html', post=post, categorias=categorias)
+    fecha_post = post.get('fecha_programada') or post.get('creado_en')
+    fecha_post_texto = ''
+    if isinstance(fecha_post, datetime):
+        fecha_post_texto = (
+            f'{fecha_post.day} de {MESES_ES[fecha_post.month - 1].lower()} '
+            f'de {fecha_post.year}'
+        )
+    return render_template('publico_post.html', post=post, categorias=categorias,
+                           fecha_post_texto=fecha_post_texto)
 
 
 @publicaciones_bp.route('/p/categoria/<slug>', endpoint='ver_post_categoria', methods=['GET'])
