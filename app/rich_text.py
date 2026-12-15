@@ -5,6 +5,7 @@ seguro de etiquetas antes de guardarlo y mostrarlo. También se deriva una
 versión en texto plano para las vistas previas de las bandejas.
 """
 
+import re
 from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
@@ -14,10 +15,11 @@ from urllib.parse import urlsplit
 _TAGS_PERMITIDOS = {
     'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
     'ul', 'ol', 'li', 'blockquote', 'a', 'code', 'pre', 'hr',
-    'h1', 'h2', 'h3', 'h4',
+    'h1', 'h2', 'h3', 'h4', 'img', 'iframe',
 }
 
-# Etiquetas cuyo contenido se descarta por completo.
+# Etiquetas cuyo contenido se descarta por completo. `iframe` solo es válido
+# como embed de YouTube (ver _src_youtube_seguro); el resto siempre se descarta.
 _TAGS_DESCARTADOS = {
     'script', 'style', 'iframe', 'object', 'embed', 'svg', 'math',
 }
@@ -25,9 +27,23 @@ _TAGS_DESCARTADOS = {
 # Etiquetas transparentes: se elimina la etiqueta pero se conserva el texto.
 _TAGS_TRANSPARENTES = {'span', 'font'}
 
-_TAGS_SIN_CIERRE = {'br', 'hr'}
+_TAGS_SIN_CIERRE = {'br', 'hr', 'img'}
 
 _HREF_ESQUEMAS_PERMITIDOS = {'http', 'https', 'mailto', 'tel'}
+
+_HOSTS_YOUTUBE = {
+    'www.youtube.com', 'youtube.com',
+    'www.youtube-nocookie.com', 'youtube-nocookie.com',
+}
+_RE_EMBED_YOUTUBE = re.compile(r'^/embed/([A-Za-z0-9_-]{6,20})/?$')
+_RE_DIMENSION_IMG = re.compile(r'^\d+%?$')
+_RE_DIMENSION_IFRAME = re.compile(r'^\d+$')
+_ALLOW_YOUTUBE = {
+    'accelerometer', 'autoplay', 'clipboard-write', 'encrypted-media',
+    'gyroscope', 'picture-in-picture', 'web-share',
+}
+_REFERRERPOLICY_YOUTUBE = {'strict-origin-when-cross-origin', 'no-referrer'}
+_LOADING_PERMITIDO = {'lazy', 'eager'}
 
 _BLOQUES_TEXTO = {
     'p', 'div', 'li', 'h1', 'h2', 'h3', 'h4',
@@ -59,6 +75,120 @@ def _href_seguro(valor):
     return valor
 
 
+def _src_img_seguro(valor):
+    """Devuelve el src de una imagen si es seguro; si no, None.
+
+    Solo URL absolutas http/https o rutas absolutas del propio sitio
+    (empiezan por `/` pero no por `//`). data:/javascript:/etc. se rechazan.
+    """
+    if not valor:
+        return None
+    valor = valor.strip()
+    if not valor or any(c.isspace() for c in valor):
+        return None
+    partes = urlsplit(valor)
+    esquema = (partes.scheme or '').lower()
+    if esquema:
+        if esquema in ('http', 'https') and partes.netloc:
+            return valor
+        return None
+    if valor.startswith('/') and not valor.startswith('//') and not valor.startswith('/\\'):
+        return valor
+    return None
+
+
+def _src_youtube_seguro(valor):
+    """Normaliza un src de iframe a embed de YouTube; si no aplica, None."""
+    if not valor:
+        return None
+    valor = valor.strip()
+    if not valor or any(c.isspace() for c in valor):
+        return None
+    try:
+        partes = urlsplit(valor)
+        puerto = partes.port
+    except ValueError:
+        return None
+    esquema = (partes.scheme or '').lower()
+    if esquema not in ('http', 'https'):
+        return None
+    host = (partes.hostname or '').lower()
+    if host not in _HOSTS_YOUTUBE:
+        return None
+    if partes.username or partes.password or puerto is not None:
+        return None
+    coincidencia = _RE_EMBED_YOUTUBE.match(partes.path or '')
+    if not coincidencia:
+        return None
+    return f'https://{host}/embed/{coincidencia.group(1)}'
+
+
+def _atributos_dict(attrs):
+    resultado = {}
+    for clave, valor in attrs:
+        clave = (clave or '').lower()
+        if clave not in resultado:
+            resultado[clave] = valor
+    return resultado
+
+
+def _atributo_escapado(nombre, valor):
+    return f' {nombre}="{escape(valor, quote=True)}"'
+
+
+def _atributos_img(attrs):
+    """Atributos seguros para <img>, o None si el src no es seguro."""
+    datos = _atributos_dict(attrs)
+    src = _src_img_seguro(datos.get('src'))
+    if src is None:
+        return None
+    salida = _atributo_escapado('src', src)
+    for nombre in ('alt', 'title'):
+        if datos.get(nombre) is not None:
+            salida += _atributo_escapado(nombre, datos[nombre])
+    for nombre in ('width', 'height'):
+        valor = datos.get(nombre)
+        if valor is not None and _RE_DIMENSION_IMG.match(valor.strip()):
+            salida += _atributo_escapado(nombre, valor.strip())
+    if 'loading' not in datos:
+        salida += ' loading="lazy"'
+    elif (datos.get('loading') or '').strip().lower() in _LOADING_PERMITIDO:
+        salida += _atributo_escapado('loading', datos['loading'].strip().lower())
+    return salida
+
+
+def _atributos_iframe(attrs):
+    """Atributos seguros para <iframe> de YouTube, o None si no es válido."""
+    datos = _atributos_dict(attrs)
+    src = _src_youtube_seguro(datos.get('src'))
+    if src is None:
+        return None
+    salida = _atributo_escapado('src', src)
+    for nombre in ('width', 'height'):
+        valor = datos.get(nombre)
+        if valor is not None and _RE_DIMENSION_IFRAME.match(valor.strip()):
+            salida += _atributo_escapado(nombre, valor.strip())
+    if datos.get('title') is not None:
+        salida += _atributo_escapado('title', datos['title'])
+    if datos.get('allow') is not None:
+        tokens = [t.lower() for t in re.split(r'[\s;]+', datos['allow'].strip()) if t]
+        permitidos = []
+        for token in tokens:
+            if token in _ALLOW_YOUTUBE and token not in permitidos:
+                permitidos.append(token)
+        if permitidos:
+            salida += _atributo_escapado('allow', '; '.join(permitidos))
+    if 'allowfullscreen' in datos:
+        salida += ' allowfullscreen'
+    loading = (datos.get('loading') or '').strip().lower()
+    if loading in _LOADING_PERMITIDO:
+        salida += _atributo_escapado('loading', loading)
+    referrerpolicy = (datos.get('referrerpolicy') or '').strip().lower()
+    if referrerpolicy in _REFERRERPOLICY_YOUTUBE:
+        salida += _atributo_escapado('referrerpolicy', referrerpolicy)
+    return salida
+
+
 class _LimpiadorHTML(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -69,6 +199,20 @@ class _LimpiadorHTML(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
+        if tag == 'iframe':
+            # Solo se conserva un embed válido de YouTube; cualquier otro
+            # iframe se descarta con su contenido, como antes.
+            if self._saltar:
+                self._saltar += 1
+                return
+            atributos = _atributos_iframe(attrs)
+            if atributos is None:
+                self._saltar += 1
+                return
+            self._salida.append(f'<iframe{atributos}>')
+            self._pila.append('iframe')
+            self._en_pila.add('iframe')
+            return
         if tag in _TAGS_DESCARTADOS:
             self._saltar += 1
             return
@@ -88,21 +232,38 @@ class _LimpiadorHTML(HTMLParser):
             if seguro is not None:
                 atributos = (f' href="{escape(seguro, quote=True)}"'
                              ' rel="noopener noreferrer"')
+        elif tag == 'img':
+            atributos = _atributos_img(attrs)
+            if atributos is None:
+                return
         self._salida.append(f'<{tag}{atributos}>')
         if tag not in _TAGS_SIN_CIERRE:
             self._pila.append(tag)
             self._en_pila.add(tag)
 
     def handle_startendtag(self, tag, attrs):
+        tag = tag.lower()
+        if tag == 'iframe':
+            if self._saltar:
+                return
+            atributos = _atributos_iframe(attrs)
+            if atributos is not None:
+                self._salida.append(f'<iframe{atributos}></iframe>')
+            return
         # Una etiqueta descartada autocerrada no abre un bloque que haya que
         # saltar: si se incrementara el contador, se perdería el texto siguiente.
-        if tag.lower() in _TAGS_DESCARTADOS:
+        if tag in _TAGS_DESCARTADOS:
             return
         self.handle_starttag(tag, attrs)
 
     def handle_endtag(self, tag):
         tag = tag.lower()
-        if tag in _TAGS_DESCARTADOS:
+        if tag == 'iframe' and self._saltar:
+            # Cierre de un iframe descartado (inválido o anidado en un bloque
+            # descartado); el iframe válido en pila no pasa por aquí.
+            self._saltar -= 1
+            return
+        if tag != 'iframe' and tag in _TAGS_DESCARTADOS:
             if self._saltar:
                 self._saltar -= 1
             return

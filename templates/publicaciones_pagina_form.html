@@ -108,6 +108,8 @@
                                     {% set campo_html = 'cuerpo_html' %}
                                     {% set placeholder = 'Escribe el contenido de la página...' %}
                                     {% set contenido_inicial = pagina.contenido if pagina else '' %}
+                                    {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
+                                    {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
                                     {% include '_editor_rico.html' %}
                                     <p class="text-xs text-gray-400 mt-1.5">
                                         Puedes usar negrita, cursiva, listas, citas y enlaces. El contenido se sanea al guardar.

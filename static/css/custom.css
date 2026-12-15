@@ -168,6 +168,18 @@ pre#log-content {
     text-decoration: underline;
 }
 
+.mensaje-rico img {
+    max-width: 100%;
+    height: auto;
+}
+
+.mensaje-rico iframe {
+    max-width: 100%;
+    aspect-ratio: 16/9;
+    width: 100%;
+    height: auto;
+}
+
 .mensaje-rico code,
 .mensaje-rico pre {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

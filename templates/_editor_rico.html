@@ -2,6 +2,8 @@
 {% set campo_html = campo_html | default('cuerpo_html') %}
 {% set contenido_inicial = contenido_inicial | default('') %}
 {% set placeholder = placeholder | default('Escribe tu mensaje...') %}
+{% set subir_imagen_url = subir_imagen_url | default('') %}
+{% set subir_documento_url = subir_documento_url | default('') %}
 <div class="editor-rico" data-editor-rico="{{ editor_id }}">
     <div class="editor-rico-js">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border border-b-0 border-gray-200 rounded-t-lg bg-gray-50 dark:bg-neutral-700 dark:border-neutral-600">
@@ -21,9 +23,26 @@
         <span class="w-px h-5 bg-gray-300 dark:bg-neutral-500 mx-0.5"></span>
         <button type="button" data-comando="enlace" title="Insertar enlace" aria-label="Insertar enlace"
             class="editor-rico-boton">Enlace</button>
+        {% if subir_imagen_url %}
+        <button type="button" data-comando="imagen" title="Insertar imagen" aria-label="Insertar imagen"
+            class="editor-rico-boton">Imagen</button>
+        {% endif %}
+        {% if subir_documento_url %}
+        <button type="button" data-comando="documento" title="Insertar documento" aria-label="Insertar documento"
+            class="editor-rico-boton">Documento</button>
+        {% endif %}
+        <button type="button" data-comando="youtube" title="Insertar video de YouTube" aria-label="Insertar video de YouTube"
+            class="editor-rico-boton">YouTube</button>
         <button type="button" data-comando="quitar" title="Quitar formato" aria-label="Quitar formato"
             class="editor-rico-boton">Quitar formato</button>
     </div>
+    {% if subir_imagen_url %}
+    <input type="file" id="{{ editor_id }}_archivo_imagen" accept="image/png,image/jpeg,image/jpg" hidden>
+    {% endif %}
+    {% if subir_documento_url %}
+    <input type="file" id="{{ editor_id }}_archivo_documento"
+        accept=".pdf,.ppt,.pptx,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    {% endif %}
     <div id="{{ editor_id }}" contenteditable="true" role="textbox" aria-multiline="true"
         data-placeholder="{{ placeholder }}"
         class="mensaje-rico whitespace-pre-wrap min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
@@ -46,6 +65,8 @@
     var editor = document.getElementById('{{ editor_id }}');
     var oculto = document.getElementById('{{ editor_id }}_html');
     var inicial = {{ contenido_inicial | tojson }};
+    var subirImagenUrl = {{ subir_imagen_url | tojson }};
+    var subirDocumentoUrl = {{ subir_documento_url | tojson }};
     var formulario = editor.closest('form');
 
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
@@ -59,6 +80,77 @@
         oculto.value = editor.innerHTML;
     }
 
+    function escaparHtml(texto) {
+        return String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function extraerIdYoutube(url) {
+        try {
+            var destino = new URL(url.trim());
+            var host = destino.hostname.toLowerCase();
+            var id = null;
+            if (host === 'youtu.be') {
+                id = destino.pathname.split('/').filter(Boolean)[0] || null;
+            } else if (['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com',
+                        'youtube-nocookie.com'].indexOf(host) !== -1) {
+                var partes = destino.pathname.split('/').filter(Boolean);
+                if (partes[0] === 'embed' || partes[0] === 'shorts') {
+                    id = partes[1] || null;
+                } else if (destino.pathname === '/watch') {
+                    id = destino.searchParams.get('v');
+                }
+            }
+            return (id && /^[A-Za-z0-9_-]{6,20}$/.test(id)) ? id : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function subirArchivoMultimedia(entrada, url, esImagen) {
+        var archivo = entrada.files && entrada.files[0];
+        if (!archivo || !url) { return; }
+        var datos = new FormData();
+        datos.append('archivo', archivo);
+        fetch(url, { method: 'POST', body: datos })
+            .then(function (respuesta) {
+                return respuesta.json().catch(function () { return {}; }).then(function (cuerpo) {
+                    if (!respuesta.ok) {
+                        throw new Error((cuerpo && cuerpo.error) || 'No se pudo subir el archivo.');
+                    }
+                    return cuerpo;
+                });
+            })
+            .then(function (cuerpo) {
+                editor.focus();
+                if (esImagen) {
+                    document.execCommand('insertHTML', false,
+                        '<img src="' + escaparHtml(cuerpo.url) + '" alt="">');
+                } else {
+                    document.execCommand('insertHTML', false,
+                        '<a href="' + escaparHtml(cuerpo.url) + '">' + escaparHtml(cuerpo.nombre) + '</a>');
+                }
+                sincronizar();
+            })
+            .catch(function (error) {
+                window.alert(error.message || 'No se pudo subir el archivo.');
+            })
+            .then(function () { entrada.value = ''; });
+    }
+
+    var entradaImagen = document.getElementById('{{ editor_id }}_archivo_imagen');
+    if (entradaImagen) {
+        entradaImagen.addEventListener('change', function () {
+            subirArchivoMultimedia(entradaImagen, subirImagenUrl, true);
+        });
+    }
+    var entradaDocumento = document.getElementById('{{ editor_id }}_archivo_documento');
+    if (entradaDocumento) {
+        entradaDocumento.addEventListener('change', function () {
+            subirArchivoMultimedia(entradaDocumento, subirDocumentoUrl, false);
+        });
+    }
+
     raiz.querySelectorAll('[data-comando]').forEach(function (boton) {
         boton.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
         boton.addEventListener('click', function () {
@@ -67,6 +159,23 @@
             if (comando === 'enlace') {
                 var url = window.prompt('Dirección del enlace (https://...)');
                 if (url) { document.execCommand('createLink', false, url); }
+            } else if (comando === 'imagen') {
+                if (entradaImagen) { entradaImagen.click(); }
+            } else if (comando === 'documento') {
+                if (entradaDocumento) { entradaDocumento.click(); }
+            } else if (comando === 'youtube') {
+                var urlYoutube = window.prompt('Dirección del video de YouTube (https://...)');
+                if (urlYoutube) {
+                    var idYoutube = extraerIdYoutube(urlYoutube);
+                    if (idYoutube) {
+                        document.execCommand('insertHTML', false,
+                            '<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/' + idYoutube + '" ' +
+                            'title="Video de YouTube" loading="lazy" ' +
+                            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><p></p>');
+                    } else {
+                        window.alert('Dirección de YouTube no válida.');
+                    }
+                }
             } else if (comando === 'quitar') {
                 document.execCommand('removeFormat');
             } else if (comando === 'formatBlock') {
