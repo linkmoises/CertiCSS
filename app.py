@@ -1064,7 +1064,15 @@ def registrar_abierto(codigo_evento):
 ###
 @app.route('/<codigo_evento>')
 def redirigir_ruta_corta(codigo_evento):
-    return redirect(url_for('registrar_participante', codigo_evento=codigo_evento))
+    # Si el codigo es un evento existente, se conserva la redireccion corta
+    # de registro (mismo destino y argumentos que antes).
+    evento = collection_eventos.find_one({"codigo": codigo_evento})
+    if evento:
+        return redirect(url_for('registrar_participante', codigo_evento=codigo_evento))
+    # Sin evento: puede ser una pagina raiz publicada del sistema de
+    # publicaciones; si tampoco existe, render_pagina_publica aborta 404.
+    from app.publicaciones.publico import render_pagina_publica
+    return render_pagina_publica([codigo_evento])
 
 ###
 ### Check-in system for large events (100+ people)
@@ -9044,6 +9052,12 @@ from app.votacion import votacion_bp
 from app.votacion.services import init_votacion_services
 init_votacion_services(db)
 app.register_blueprint(votacion_bp)
+
+### Publicaciones
+from app.publicaciones import publicaciones_bp
+from app.publicaciones.services import init_publicaciones_services
+init_publicaciones_services(db)
+app.register_blueprint(publicaciones_bp)
 
 import matplotlib
 matplotlib.use('Agg')  # Configurar matplotlib para usar backend no interactivo

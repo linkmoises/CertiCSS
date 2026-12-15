@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ convocatoria.titulo }} - DENADOI CertiCSS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+</head>
+<body class="sitio-publico">
+
+    {% include '_navbar_publico.html' %}
+
+    <!--====== HERO ======-->
+    <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
+        {% include '_hero_fondo.html' %}
+
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20 relative z-10">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h1 class="mt-2 text-4xl md:text-5xl font-bold leading-tight">{{ convocatoria.titulo }}</h1>
+            <p class="mt-4">
+                <span class="inline-block rounded-full bg-white text-blue-900 px-3 py-1 text-xs font-semibold">{{ estado_derivado }}</span>
+            </p>
+        </div>
+
+        {% include '_hero_curva_patria.html' %}
+    </section>
+
+    <!--====== CONTENIDO ======-->
+    <section class="bg-white">
+        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+            <article class="max-w-prose">
+                <dl class="space-y-2 text-gray-700">
+                    {% if convocatoria.fecha_apertura %}
+                    <div><dt class="font-semibold">Apertura</dt><dd>{{ convocatoria.fecha_apertura }}</dd></div>
+                    {% endif %}
+                    {% if convocatoria.fecha_cierre %}
+                    <div><dt class="font-semibold">Cierre</dt><dd>{{ convocatoria.fecha_cierre }}</dd></div>
+                    {% endif %}
+                    {% if convocatoria.fecha_examen %}
+                    <div><dt class="font-semibold">Examen</dt><dd>{{ convocatoria.fecha_examen }}</dd></div>
+                    {% endif %}
+                </dl>
+
+                <p class="mt-6">
+                    <a class="inline-block bg-blue-900 text-white font-semibold px-6 py-3 rounded-full hover:bg-blue-800 transition duration-300" href="{{ url_for('publicaciones.descargar_convocatoria_ics', slug=convocatoria.slug) }}">Añadir al calendario</a>
+                </p>
+
+                {% if convocatoria.resumen %}
+                <p class="mt-6 text-lg text-gray-500">{{ convocatoria.resumen }}</p>
+                {% endif %}
+
+                <div class="mensaje-rico mt-6 space-y-5 text-[1.0625rem] leading-relaxed text-gray-700">{{ convocatoria.contenido | rich_text | safe }}</div>
+
+                {% if documentos %}
+                <h2 class="mt-10 text-2xl font-bold text-gray-800">Documentos</h2>
+                <ul class="mt-4 space-y-2">
+                    {% for documento in documentos %}
+                    {% if documento is mapping %}
+                    <li><a class="text-blue-700 hover:underline" href="{{ documento.url or documento.href or '#' }}">{{ documento.nombre or documento.titulo or documento.url }}</a></li>
+                    {% else %}
+                    <li><a class="text-blue-700 hover:underline" href="{{ documento }}">{{ documento }}</a></li>
+                    {% endif %}
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </article>
+        </div>
+    </section>
+
+    {% include '_footer_oscuro.html' %}
+</body>
+</html>

@@ -1,0 +1,490 @@
+"""Tests de las rutas publicas de publicaciones (C5: T5+T10).
+
+Sin Mongo real: colecciones falsas inyectadas en servicios y app Flask
+minima con el blueprint registrado. El chrome publico (navbar/hero/footer)
+se sustituye por stubs vacios via ChoiceLoader porque los parciales reales
+referencian endpoints de toda la app principal.
+"""
+
+import os
+import sys
+from datetime import date, datetime, timedelta
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+import pytest
+from bson import ObjectId
+from flask import Flask
+from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
+
+from app.publicaciones import publicaciones_bp
+from app.publicaciones import services as pub_services
+from app.rich_text import sanitizar_html
+
+
+# --- Coleccion falsa (misma forma que test_publicaciones_servicios) ---
+
+class _ResultadoInsert:
+    def __init__(self, inserted_id):
+        self.inserted_id = inserted_id
+
+
+class _ResultadoUpdate:
+    def __init__(self, matched=0, modified=0):
+        self.matched_count = matched
+        self.modified_count = modified
+
+
+def _coincide(doc, filtro):
+    for clave, esperado in (filtro or {}).items():
+        valor = doc.get(clave)
+        if isinstance(esperado, dict) and any(str(k).startswith('$') for k in esperado):
+            for operacion, operando in esperado.items():
+                if operacion == '$ne' and valor == operando:
+                    return False
+                if operacion == '$in' and valor not in operando:
+                    return False
+            continue
+        if isinstance(valor, list):
+            if any(str(v) == str(esperado) for v in valor):
+                continue
+            return False
+        if valor != esperado:
+            if isinstance(valor, (str, ObjectId)) and isinstance(esperado, (str, ObjectId)):
+                if str(valor) != str(esperado):
+                    return False
+                continue
+            return False
+    return True
+
+
+class FakeCursor:
+    def __init__(self, docs):
+        self._docs = list(docs)
+
+    def sort(self, clave, direccion=1):
+        self._docs.sort(key=lambda d: (d.get(clave) is None, d.get(clave)), reverse=direccion < 0)
+        return self
+
+    def __iter__(self):
+        return iter(self._docs)
+
+    def __len__(self):
+        return len(self._docs)
+
+
+class FakeCollection:
+    def __init__(self):
+        self.docs = []
+
+    def insert_one(self, doc):
+        nuevo = dict(doc)
+        if '_id' not in nuevo:
+            nuevo['_id'] = ObjectId()
+        self.docs.append(nuevo)
+        return _ResultadoInsert(nuevo['_id'])
+
+    def find_one(self, filtro=None):
+        for doc in self.docs:
+            if _coincide(doc, filtro):
+                return doc
+        return None
+
+    def find(self, filtro=None):
+        return FakeCursor([d for d in self.docs if _coincide(d, filtro)])
+
+    def update_one(self, filtro, actualizacion):
+        for doc in self.docs:
+            if _coincide(doc, filtro):
+                cambios = actualizacion.get('$set', actualizacion) if isinstance(actualizacion, dict) else {}
+                doc.update(cambios)
+                return _ResultadoUpdate(1, 1)
+        return _ResultadoUpdate(0, 0)
+
+    def delete_one(self, filtro):
+        for i, doc in enumerate(self.docs):
+            if _coincide(doc, filtro):
+                del self.docs[i]
+                return _ResultadoUpdate(1, 1)
+        return _ResultadoUpdate(0, 0)
+
+    def delete_many(self, filtro):
+        antes = len(self.docs)
+        self.docs = [d for d in self.docs if not _coincide(d, filtro)]
+        return _ResultadoUpdate(antes - len(self.docs), antes - len(self.docs))
+
+    def create_index(self, claves, **kwargs):
+        return 'indice_falso'
+
+
+def _crear_app():
+    raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    app = Flask(__name__, template_folder=os.path.join(raiz, 'templates'),
+                static_folder=os.path.join(raiz, 'static'))
+    app.secret_key = 'secreto-pruebas'
+    app.testing = True
+    app.jinja_env.filters['rich_text'] = sanitizar_html
+
+    stubs = DictLoader({
+        '_navbar_publico.html': '<!-- stub navbar -->',
+        '_hero_fondo.html': '<!-- stub hero fondo -->',
+        '_hero_curva_patria.html': '<!-- stub hero curva -->',
+        '_footer_oscuro.html': '<!-- stub footer -->',
+    })
+    app.jinja_loader = ChoiceLoader([stubs, FileSystemLoader(os.path.join(raiz, 'templates'))])
+
+    @app.context_processor
+    def inyectar_contexto():
+        return {'mes_de_la_patria': False, 'version': 'test',
+                'BASE_URL': 'http://test', 'UMAMI_URL': ''}
+
+    app.register_blueprint(publicaciones_bp)
+    return app
+
+
+@pytest.fixture()
+def cliente():
+    pub_services.paginas = FakeCollection()
+    pub_services.posts = FakeCollection()
+    pub_services.categorias = FakeCollection()
+    pub_services.convocatorias = FakeCollection()
+    app = _crear_app()
+    with app.test_client() as client:
+        yield client
+    pub_services.paginas = pub_services.posts = None
+    pub_services.categorias = pub_services.convocatorias = None
+
+
+def _texto(respuesta):
+    return respuesta.get_data(as_text=True)
+
+
+def _insertar_pagina(**kwargs):
+    doc = {
+        'titulo': kwargs.get('titulo', 'Pagina'),
+        'slug': kwargs.get('slug', 'pagina'),
+        'estado': kwargs.get('estado', 'publicada'),
+        'padre_tipo': kwargs.get('padre_tipo', ''),
+        'padre_id': kwargs.get('padre_id', ''),
+        'padre_seccion': kwargs.get('padre_seccion', ''),
+        'padre_clave': kwargs.get('padre_clave', ''),
+        'orden': kwargs.get('orden', 0),
+        'contenido': kwargs.get('contenido', ''),
+    }
+    if '_id' in kwargs:
+        doc['_id'] = kwargs['_id']
+    resultado = pub_services.paginas.insert_one(doc)
+    doc['_id'] = resultado.inserted_id
+    return doc
+
+
+def _insertar_categoria(**kwargs):
+    doc = {
+        'nombre': kwargs.get('nombre', 'Categoria'),
+        'slug': kwargs.get('slug', 'categoria'),
+    }
+    resultado = pub_services.categorias.insert_one(doc)
+    doc['_id'] = resultado.inserted_id
+    return doc
+
+
+def _insertar_post(**kwargs):
+    doc = {
+        'titulo': kwargs.get('titulo', 'Post'),
+        'slug': kwargs.get('slug', 'post'),
+        'resumen': kwargs.get('resumen', ''),
+        'contenido': kwargs.get('contenido', ''),
+        'estado': kwargs.get('estado', 'publicado'),
+        'categoria_ids': kwargs.get('categoria_ids', []),
+        'fecha_programada': kwargs.get('fecha_programada'),
+    }
+    resultado = pub_services.posts.insert_one(doc)
+    doc['_id'] = resultado.inserted_id
+    return doc
+
+
+def _insertar_convocatoria(**kwargs):
+    hoy = pub_services.ahora_panama().date()
+    doc = {
+        'titulo': kwargs.get('titulo', 'Convocatoria'),
+        'slug': kwargs.get('slug', 'convocatoria'),
+        'resumen': kwargs.get('resumen', ''),
+        'contenido': kwargs.get('contenido', ''),
+        'estado': kwargs.get('estado', 'publicada'),
+        'fecha_apertura': kwargs.get('fecha_apertura', hoy - timedelta(days=5)),
+        'fecha_cierre': kwargs.get('fecha_cierre', hoy + timedelta(days=10)),
+        'fecha_examen': kwargs.get('fecha_examen'),
+        'documentos': kwargs.get('documentos', []),
+    }
+    resultado = pub_services.convocatorias.insert_one(doc)
+    doc['_id'] = resultado.inserted_id
+    return doc
+
+
+MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+
+# --- Paginas publicas ---
+
+def test_pagina_raiz_publicada_200(cliente):
+    _insertar_pagina(slug='historia', titulo='Historia DENADOI',
+                     contenido='<p>Contenido de la historia</p>')
+    respuesta = cliente.get('/historia')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Historia DENADOI' in cuerpo
+    assert 'Contenido de la historia' in cuerpo
+
+
+def test_pagina_hija_bajo_pagina_200(cliente):
+    padre = _insertar_pagina(slug='tema', titulo='Tema padre')
+    _insertar_pagina(slug='hija-tema', titulo='Pagina hija del tema',
+                     contenido='<p>Contenido hijo</p>', padre_tipo='pagina',
+                     padre_id=str(padre['_id']), padre_clave=f"pagina:{padre['_id']}")
+    respuesta = cliente.get('/tema/hija-tema')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Pagina hija del tema' in cuerpo
+    assert 'Contenido hijo' in cuerpo
+
+
+def test_pagina_hija_bajo_docencia_200(cliente):
+    _insertar_pagina(slug='programa-doc', titulo='Programa de docencia',
+                     contenido='<p>Contenido programa</p>', padre_tipo='seccion',
+                     padre_seccion='docencia', padre_clave='seccion:docencia')
+    respuesta = cliente.get('/docencia/programa-doc')
+    assert respuesta.status_code == 200
+    assert 'Programa de docencia' in _texto(respuesta)
+
+
+def test_pagina_hija_bajo_investigacion_200(cliente):
+    _insertar_pagina(slug='linea-investigacion', titulo='Linea de investigacion',
+                     padre_tipo='seccion', padre_seccion='investigacion',
+                     padre_clave='seccion:investigacion')
+    respuesta = cliente.get('/investigacion/linea-investigacion')
+    assert respuesta.status_code == 200
+    assert 'Linea de investigacion' in _texto(respuesta)
+
+
+def test_pagina_borrador_404_e_inexistente_404(cliente):
+    _insertar_pagina(slug='pagina-borrador', estado='borrador')
+    assert cliente.get('/pagina-borrador').status_code == 404
+    assert cliente.get('/no-existe-xyz').status_code == 404
+    # Sin la ruta estatica de app.py, /docencia exacto no es pagina del editor.
+    assert cliente.get('/docencia').status_code == 404
+
+
+def test_convocatorias_listado_gana_a_pagina_hija(cliente):
+    # Precedencia estatica: /docencia/convocatorias es el listado, no la pagina.
+    _insertar_pagina(slug='convocatorias', titulo='PAGINA QUE NO DEBE SALIR',
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_convocatoria(slug='conv-listado', titulo='Convocatoria del listado')
+    respuesta = cliente.get('/docencia/convocatorias')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Convocatoria del listado' in cuerpo
+    assert 'PAGINA QUE NO DEBE SALIR' not in cuerpo
+
+
+# --- Posts publicos ---
+
+def test_post_publicado_200_con_categoria(cliente):
+    categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
+    _insertar_post(slug='hola-mundo', titulo='Hola mundo', resumen='Resumen hola',
+                   contenido='<p>Cuerpo hola mundo</p>',
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta = cliente.get('/p/hola-mundo')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Hola mundo' in cuerpo
+    assert 'Resumen hola' in cuerpo
+    assert 'Cuerpo hola mundo' in cuerpo
+    assert '/p/categoria/docencia-salud' in cuerpo
+
+
+def test_post_borrador_404(cliente):
+    _insertar_post(slug='post-borrador', estado='borrador')
+    assert cliente.get('/p/post-borrador').status_code == 404
+
+
+def test_post_programado_futuro_404_y_pasado_200(cliente):
+    ahora = pub_services.ahora_panama()
+    _insertar_post(slug='post-futuro', titulo='Post futuro', estado='programado',
+                   fecha_programada=ahora + timedelta(days=1))
+    _insertar_post(slug='post-pasado', titulo='Post pasado', estado='programado',
+                   contenido='<p>Cuerpo pasado</p>',
+                   fecha_programada=ahora - timedelta(days=1))
+    assert cliente.get('/p/post-futuro').status_code == 404
+    respuesta = cliente.get('/p/post-pasado')
+    assert respuesta.status_code == 200
+    assert 'Post pasado' in _texto(respuesta)
+
+
+def test_categoria_inexistente_404(cliente):
+    assert cliente.get('/p/categoria/no-existe').status_code == 404
+
+
+def test_categoria_listado_filtra_no_publicos_y_ordena(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    otra = _insertar_categoria(nombre='Otra', slug='otra-cat')
+    id_cat = str(categoria['_id'])
+    ahora = pub_services.ahora_panama()
+    _insertar_post(slug='visible-z', titulo='Zeta visible', resumen='Resumen zeta',
+                   categoria_ids=[id_cat])
+    _insertar_post(slug='visible-a', titulo='Alfa visible', resumen='Resumen alfa',
+                   categoria_ids=[id_cat])
+    _insertar_post(slug='post-borrador-cat', titulo='Borrador oculto',
+                   estado='borrador', categoria_ids=[id_cat])
+    _insertar_post(slug='post-futuro-cat', titulo='Futuro oculto',
+                   estado='programado', fecha_programada=ahora + timedelta(days=2),
+                   categoria_ids=[id_cat])
+    _insertar_post(slug='post-otra-cat', titulo='De otra categoria',
+                   categoria_ids=[str(otra['_id'])])
+    respuesta = cliente.get('/p/categoria/salud')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Salud' in cuerpo
+    assert 'Alfa visible' in cuerpo
+    assert 'Zeta visible' in cuerpo
+    assert cuerpo.index('Alfa visible') < cuerpo.index('Zeta visible')
+    assert 'Borrador oculto' not in cuerpo
+    assert 'Futuro oculto' not in cuerpo
+    assert 'De otra categoria' not in cuerpo
+    assert '/p/visible-a' in cuerpo
+
+
+# --- Convocatorias publicas ---
+
+def test_convocatoria_borrador_detalle_e_ics_404(cliente):
+    _insertar_convocatoria(slug='conv-borrador', estado='borrador')
+    assert cliente.get('/docencia/convocatorias/conv-borrador').status_code == 404
+    assert cliente.get('/docencia/convocatorias/conv-borrador/calendario.ics').status_code == 404
+
+
+def test_convocatoria_detalle_publicada_200(cliente):
+    hoy = pub_services.ahora_panama().date()
+    cierre = hoy + timedelta(days=10)
+    _insertar_convocatoria(slug='conv-detalle', titulo='Convocatoria detalle',
+                           resumen='Resumen detalle', contenido='<p>Bases detalle</p>',
+                           fecha_apertura=hoy - timedelta(days=5), fecha_cierre=cierre,
+                           fecha_examen=hoy + timedelta(days=20),
+                           documentos=['https://example.com/bases.pdf',
+                                       '/static/uploads/documentos/x.pdf'])
+    respuesta = cliente.get('/docencia/convocatorias/conv-detalle')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Convocatoria detalle' in cuerpo
+    assert 'Vigente' in cuerpo
+    assert 'Resumen detalle' in cuerpo
+    assert 'Bases detalle' in cuerpo
+    assert cierre.isoformat() in cuerpo
+    assert 'Añadir al calendario' in cuerpo
+    assert '/docencia/convocatorias/conv-detalle/calendario.ics' in cuerpo
+    assert 'https://example.com/bases.pdf' in cuerpo
+    assert '/static/uploads/documentos/x.pdf' in cuerpo
+
+
+def test_convocatorias_listado_orden_grupos_y_cerradas(cliente):
+    hoy = pub_services.ahora_panama().date()
+    _insertar_convocatoria(slug='cierra-hoy', titulo='Convocatoria cierra hoy',
+                           fecha_apertura=hoy - timedelta(days=10), fecha_cierre=hoy)
+    _insertar_convocatoria(slug='cierre-medio', titulo='Convocatoria cierre medio',
+                           fecha_apertura=hoy - timedelta(days=10),
+                           fecha_cierre=hoy + timedelta(days=15))
+    _insertar_convocatoria(slug='cierre-lejano', titulo='Convocatoria cierre lejano',
+                           fecha_apertura=hoy - timedelta(days=10),
+                           fecha_cierre=hoy + timedelta(days=45))
+    _insertar_convocatoria(slug='cerrada-reciente', titulo='Convocatoria cerrada reciente',
+                           fecha_apertura=hoy - timedelta(days=40),
+                           fecha_cierre=hoy - timedelta(days=5))
+    _insertar_convocatoria(slug='cerrada-antigua', titulo='Convocatoria cerrada antigua',
+                           fecha_apertura=hoy - timedelta(days=80),
+                           fecha_cierre=hoy - timedelta(days=30))
+    _insertar_convocatoria(slug='conv-borrador-lista', titulo='Convocatoria borrador lista',
+                           estado='borrador', fecha_cierre=hoy + timedelta(days=3))
+    respuesta = cliente.get('/docencia/convocatorias')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    # Proxima a cerrar primero entre las abiertas.
+    assert (cuerpo.index('Convocatoria cierra hoy')
+            < cuerpo.index('Convocatoria cierre medio')
+            < cuerpo.index('Convocatoria cierre lejano'))
+    # Grupo del mes presente (cierra hoy cae en el mes actual).
+    assert f'{MESES_ES[hoy.month - 1]} {hoy.year}' in cuerpo
+    # Bloque de cerradas despues de todas las abiertas, reciente primero.
+    assert 'Convocatorias cerradas' in cuerpo
+    pos_bloque = cuerpo.index('Convocatorias cerradas')
+    assert cuerpo.index('Convocatoria cierre lejano') < pos_bloque
+    assert pos_bloque < cuerpo.index('Convocatoria cerrada reciente')
+    assert (cuerpo.index('Convocatoria cerrada reciente')
+            < cuerpo.index('Convocatoria cerrada antigua'))
+    # Borradores nunca aparecen.
+    assert 'Convocatoria borrador lista' not in cuerpo
+
+
+def test_convocatoria_ics(cliente):
+    hoy = pub_services.ahora_panama().date()
+    cierre = hoy + timedelta(days=7)
+    _insertar_convocatoria(slug='conv-ics', titulo='Convocatoria ics',
+                           fecha_cierre=cierre)
+    respuesta = cliente.get('/docencia/convocatorias/conv-ics/calendario.ics')
+    assert respuesta.status_code == 200
+    assert respuesta.content_type.startswith('text/calendar')
+    disposicion = respuesta.headers.get('Content-Disposition', '')
+    assert 'attachment' in disposicion
+    assert 'conv-ics.ics' in disposicion
+    cuerpo = _texto(respuesta)
+    assert 'BEGIN:VEVENT' in cuerpo
+    assert 'UID:conv-ics@certicss' in cuerpo
+    assert f"DTSTART;VALUE=DATE:{cierre.strftime('%Y%m%d')}" in cuerpo
+    assert 'BEGIN:VALARM' in cuerpo
+
+
+# --- Helper _fecha_date ---
+
+def test_fecha_date_normaliza():
+    from app.publicaciones.publico import _fecha_date
+    assert _fecha_date(date(2026, 12, 15)) == date(2026, 12, 15)
+    assert _fecha_date(datetime(2026, 12, 15, 10, 30)) == date(2026, 12, 15)
+    assert _fecha_date('2026-12-15') == date(2026, 12, 15)
+    assert _fecha_date('2026-12-15T10:30:00') == date(2026, 12, 15)
+    assert _fecha_date(None) is None
+    assert _fecha_date('no-es-fecha') is None
+    assert _fecha_date('') is None
+
+
+# --- Estilo fuente: chrome compartido y preservacion en app.py ---
+
+def _leer(relativo):
+    raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    with open(os.path.join(raiz, relativo), encoding='utf-8') as archivo:
+        return archivo.read()
+
+
+def test_plantillas_publicas_incluyen_chrome():
+    parciales = ['_navbar_publico.html', '_hero_fondo.html',
+                 '_hero_curva_patria.html', '_footer_oscuro.html']
+    for plantilla in ('publico_pagina.html', 'publico_post.html',
+                      'publico_post_categoria.html', 'publico_convocatorias.html',
+                      'publico_convocatoria.html'):
+        contenido = _leer(f'templates/{plantilla}')
+        for parcial in parciales:
+            assert parcial in contenido, f'{plantilla} no incluye {parcial}'
+        assert 'rich_text' in contenido or 'convocatoria' in plantilla or 'categoria' in plantilla
+
+
+def test_app_py_preserva_ruta_corta_y_docencia():
+    fuente = _leer('app.py')
+    inicio = fuente.index('def redirigir_ruta_corta')
+    tramo = fuente[inicio:inicio + 1200]
+    # La redireccion a registro de evento se conserva tal cual.
+    assert "redirect(url_for('registrar_participante', codigo_evento=codigo_evento))" in tramo
+    # El fallback a pagina publica vive dentro de la funcion (import perezoso).
+    assert 'from app.publicaciones.publico import render_pagina_publica' in tramo
+    assert 'render_pagina_publica([codigo_evento])' in tramo
+    # La ruta estatica /docencia sigue definida en app.py.
+    assert "@app.route('/docencia')" in fuente
+    pos_docencia = fuente.index("@app.route('/docencia')")
+    assert 'def docencia():' in fuente[pos_docencia:pos_docencia + 200]

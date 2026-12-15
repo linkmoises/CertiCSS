@@ -62,6 +62,10 @@ collection_evaluaciones_poster = db['evaluaciones_poster']
 collection_certificados_externos = db['certificados_externos']
 collection_mensajes = db['mensajes']
 collection_listas_mensajes = db['listas_mensajes']
+collection_paginas = db['paginas']
+collection_posts = db['posts']
+collection_categorias = db['categorias']
+collection_convocatorias = db['convocatorias']
 
 # Exportar variables necesarias
 BASE_URL = config.BASE_URL                      # importado de config.py

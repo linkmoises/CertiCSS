@@ -1,0 +1,371 @@
+"""Servicios del sistema de publicación: páginas, posts, categorías y convocatorias.
+
+Módulo de dominio compartido por la administración (tablero) y, en unidades
+posteriores, por las rutas públicas. Las colecciones se inyectan al arrancar
+con init_publicaciones_services(db), igual que en app/votacion/services.py.
+"""
+
+import re
+import unicodedata
+from datetime import date, datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+except Exception:  # pragma: no cover
+    ZoneInfo = None
+
+from pymongo import ASCENDING
+
+
+# Colecciones del sistema de publicación (se asignan en init_publicaciones_services).
+paginas = None
+posts = None
+categorias = None
+convocatorias = None
+
+
+def init_publicaciones_services(db):
+    global paginas, posts, categorias, convocatorias
+    paginas = db['paginas']
+    posts = db['posts']
+    categorias = db['categorias']
+    convocatorias = db['convocatorias']
+
+    # Índices: un fallo al crearlos no debe impedir el arranque (patrón votacion).
+    indices = [
+        (paginas, [('padre_clave', ASCENDING), ('slug', ASCENDING)], {'unique': True}),
+        (posts, [('slug', ASCENDING)], {'unique': True}),
+        (categorias, [('slug', ASCENDING)], {'unique': True}),
+        (convocatorias, [('slug', ASCENDING)], {'unique': True}),
+        (convocatorias, [('fecha_cierre', ASCENDING)], {}),
+    ]
+    for coleccion, claves, kwargs in indices:
+        try:
+            coleccion.create_index(claves, **kwargs)
+        except Exception:
+            pass
+
+
+# Secciones públicas existentes que actúan como raíz virtual del árbol de páginas.
+SECCIONES_VIRTUALES = ('docencia', 'investigacion')
+
+# Primer segmento de URL ya ocupado por rutas existentes (app.py y blueprints):
+# una página raíz no puede usar estos slugs porque colisionarían con ellas.
+SLUGS_RESERVADOS_RAIZ = {
+    'p', 'static', 'tablero', 'catalogo', 'nosotros', 'docencia',
+    'investigacion', 'api', 'iniciar_sesion', 'salir', 'registrar',
+    'inscripcion', 'votacion', 'nube', 'eventos', 'certificado',
+    'constancia', 'repositorio', 'encuesta', 'buscar_certificados',
+    'validar_certificado', 'descargar_archivo', 'get-otp', 'carrusel',
+    'temporizador', 'randomizer', 'musica-ambiental', 'logs',
+    'descargar_log', 'mockups', 'politica-privacidad',
+    'coordinadores-docentes', 'reservas',
+    # Resto de primeros segmentos existentes en app.py
+    'actualizar_campo_evaluacion', 'actualizar_campo_evento',
+    'actualizar_campo_participante', 'actualizar_campo_resultado_examen',
+    'cierre', 'editar_coorganizador', 'editar_participante', 'editar_ponente',
+    'eliminar_archivo', 'eliminar_archivo_evento', 'eliminar_encuesta_bd',
+    'eliminar_participante', 'eliminar_participante_bd', 'evento',
+    'preregistro', 'preview-certificado', 'preview-constancia',
+    'registrar_extemporaneo', 'registrar_organizador',
+    'registrar_participante', 'registrar_ponente', 'resumen',
+    # Primeros segmentos de blueprints registrados
+    'bases-de-datos', 'certificado-externo', 'concurso', 'concurso_login',
+    'concurso_logout', 'concurso_poster', 'concurso_investigacion',
+    'editar_poster', 'evaluar_poster', 'evaluar_posters', 'live',
+    'registrar_jurado', 'registrar_poster', 'jurado_login',
+    'ver_calificaciones', 'asistencia-controlada', 'eventos-padre',
+}
+
+
+def slugificar(texto):
+    """Convierte un texto en slug: minúsculas, sin tildes, guiones simples."""
+    if not texto:
+        return ''
+    descompuesto = unicodedata.normalize('NFKD', str(texto))
+    ascii_texto = descompuesto.encode('ascii', 'ignore').decode('ascii').lower()
+    con_guiones = re.sub(r'[\s_]+', '-', ascii_texto)
+    sin_simbolos = re.sub(r'[^a-z0-9-]', '', con_guiones)
+    colapsado = re.sub(r'-+', '-', sin_simbolos)
+    return colapsado.strip('-')
+
+
+def padre_clave(padre_tipo, padre_id='', padre_seccion=''):
+    """Clave del padre usada para unicidad y resolución: pagina:<id>,
+    seccion:<slug virtual> o '' para páginas raíz."""
+    if padre_tipo == 'pagina':
+        return f'pagina:{padre_id}'
+    if padre_tipo == 'seccion':
+        return f'seccion:{padre_seccion}'
+    return ''
+
+
+def validar_slug_pagina(slug, clave_padre):
+    """Valida formato y reserva de raíz de un slug de página. Lanza ValueError."""
+    if not slug or not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', slug or ''):
+        raise ValueError(
+            'El slug debe tener solo minúsculas, números y guiones simples (ej: mi-pagina).'
+        )
+    if clave_padre == '' and slug in SLUGS_RESERVADOS_RAIZ:
+        raise ValueError(
+            f'El slug «{slug}» está reservado porque colisiona con una ruta existente del sitio.'
+        )
+
+
+def _buscar_pagina_por_id(padre_id):
+    if paginas is None or not padre_id:
+        return None
+    try:
+        from bson import ObjectId
+        consulta = ObjectId(str(padre_id))
+    except Exception:
+        consulta = str(padre_id)
+    try:
+        return paginas.find_one({'_id': consulta})
+    except Exception:
+        return None
+
+
+def cadena_ancestros(pagina):
+    """Ancestros de una página, raíz primero. Si el padre raíz es una sección
+    virtual, el primer elemento es un pseudo-documento de esa sección."""
+    if not pagina:
+        return []
+    ancestros = []
+    seccion_virtual = ''
+    visitados = set()
+    actual = pagina
+    while actual:
+        id_actual = str(actual.get('_id') or '')
+        if id_actual:
+            if id_actual in visitados:
+                break
+            visitados.add(id_actual)
+        padre_tipo = actual.get('padre_tipo') or ''
+        if padre_tipo == 'seccion':
+            seccion_virtual = actual.get('padre_seccion') or ''
+            break
+        if padre_tipo == 'pagina' and actual.get('padre_id'):
+            padre = _buscar_pagina_por_id(actual.get('padre_id'))
+            if not padre:
+                break
+            ancestros.append(padre)
+            actual = padre
+            continue
+        break
+    ancestros.reverse()
+    resultado = []
+    if seccion_virtual:
+        resultado.append({
+            'titulo': seccion_virtual.capitalize(),
+            'es_seccion_virtual': True,
+            'slug': seccion_virtual,
+        })
+    resultado.extend(ancestros)
+    return resultado
+
+
+def construir_url_pagina(pagina):
+    """URL pública de una página a partir de la cadena de ancestros."""
+    segmentos = []
+    for ancestro in cadena_ancestros(pagina):
+        slug = ancestro.get('slug') or ''
+        if slug:
+            segmentos.append(slug)
+    slug_propio = (pagina or {}).get('slug') or ''
+    if slug_propio:
+        segmentos.append(slug_propio)
+    return '/' + '/'.join(segmentos)
+
+
+def resolver_pagina_publica(segmentos):
+    """Resuelve segmentos de URL a una página publicada caminando el árbol.
+
+    El primer segmento puede ser una sección virtual (docencia/investigacion),
+    que actúa como raíz; en caso contrario se busca desde la raíz ('').
+    Devuelve None si cualquier segmento falta o no está publicado."""
+    if paginas is None or not segmentos:
+        return None
+    segmentos = [s for s in segmentos if s]
+    if not segmentos:
+        return None
+    clave = ''
+    restantes = segmentos
+    if segmentos[0] in SECCIONES_VIRTUALES:
+        clave = f'seccion:{segmentos[0]}'
+        restantes = segmentos[1:]
+        if not restantes:
+            return None
+    documento = None
+    for segmento in restantes:
+        documento = paginas.find_one({
+            'padre_clave': clave,
+            'slug': segmento,
+            'estado': 'publicada',
+        })
+        if not documento:
+            return None
+        clave = f'pagina:{documento.get("_id")}'
+    return documento
+
+
+def _zona_panama():
+    if ZoneInfo is not None:
+        try:
+            return ZoneInfo('America/Panama')
+        except Exception:
+            pass
+    return timezone(timedelta(hours=-5))
+
+
+def ahora_panama():
+    """Ahora en America/Panama, naive (sin tzinfo), como el resto del sistema."""
+    return datetime.now(_zona_panama()).replace(tzinfo=None)
+
+
+def _a_fecha(valor):
+    """Normaliza date/datetime/str ISO a date (o None si no se puede)."""
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None
+        try:
+            return datetime.fromisoformat(texto.replace('Z', '+00:00')).date()
+        except ValueError:
+            try:
+                return date.fromisoformat(texto[:10])
+            except ValueError:
+                return None
+    return None
+
+
+def _a_datetime_naivo(valor):
+    """Normaliza un datetime/str a datetime naive en hora de Panamá."""
+    if valor is None:
+        return None
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None
+        try:
+            valor = datetime.fromisoformat(texto.replace('Z', '+00:00'))
+        except ValueError:
+            return None
+    if isinstance(valor, datetime):
+        if valor.tzinfo is not None:
+            return valor.astimezone(_zona_panama()).replace(tzinfo=None)
+        return valor
+    return None
+
+
+def es_post_publico(post, ahora=None):
+    """Un post es público si está publicado o si su fecha programada venció."""
+    if not post:
+        return False
+    estado = post.get('estado')
+    if estado == 'publicado':
+        return True
+    if estado == 'programado':
+        fecha = _a_datetime_naivo(post.get('fecha_programada'))
+        if fecha is None:
+            return False
+        referencia = ahora if ahora is not None else ahora_panama()
+        if isinstance(referencia, datetime) and referencia.tzinfo is not None:
+            referencia = referencia.astimezone(_zona_panama()).replace(tzinfo=None)
+        return fecha <= referencia
+    return False
+
+
+def estado_convocatoria(conv, hoy=None):
+    """Estado público derivado de las fechas: Borrador / Por abrir / Vigente
+    (cierre inclusivo) / Cerrada, en zona America/Panama."""
+    if not conv or conv.get('estado') == 'borrador':
+        return 'Borrador'
+    if hoy is None:
+        referencia = ahora_panama().date()
+    elif isinstance(hoy, datetime):
+        referencia = hoy.date()
+    else:
+        # Acepta date y str ISO (mismo criterio que los campos de la
+        # convocatoria); si no se puede interpretar, se usa la fecha actual.
+        referencia = _a_fecha(hoy) or ahora_panama().date()
+    apertura = _a_fecha(conv.get('fecha_apertura'))
+    cierre = _a_fecha(conv.get('fecha_cierre'))
+    if apertura and referencia < apertura:
+        return 'Por abrir'
+    if cierre and referencia > cierre:
+        return 'Cerrada'
+    return 'Vigente'
+
+
+def _escapar_ics(texto):
+    """Escapa un valor de texto iCalendar: \\, ; , y saltos de línea."""
+    if texto is None:
+        return ''
+    return (str(texto)
+            .replace('\\', '\\\\')
+            .replace(';', '\\;')
+            .replace(',', '\\,')
+            .replace('\r\n', '\\n')
+            .replace('\n', '\\n')
+            .replace('\r', '\\n'))
+
+
+def _fecha_ics(fecha):
+    d = _a_fecha(fecha)
+    return d.strftime('%Y%m%d') if d else ''
+
+
+def generar_ics(conv, url_publica):
+    """Genera el .ics (un VEVENT de todo el día en fecha_cierre, alarma -1D)."""
+    conv = conv or {}
+    slug = conv.get('slug') or 'convocatoria'
+    titulo = conv.get('titulo') or conv.get('nombre') or ''
+    resumen = conv.get('resumen') or ''
+    cierre = _a_fecha(conv.get('fecha_cierre'))
+    if cierre is None:
+        cierre = date.today()
+    fin = cierre + timedelta(days=1)
+    dtstamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+
+    descripcion_partes = []
+    if resumen:
+        descripcion_partes.append(str(resumen))
+    if conv.get('fecha_apertura'):
+        f_apertura = _a_fecha(conv.get('fecha_apertura'))
+        if f_apertura:
+            descripcion_partes.append(f'Apertura: {f_apertura.isoformat()}')
+    if conv.get('fecha_examen'):
+        f_examen = _a_fecha(conv.get('fecha_examen'))
+        if f_examen:
+            descripcion_partes.append(f'Examen: {f_examen.isoformat()}')
+    if url_publica:
+        descripcion_partes.append(str(url_publica))
+    descripcion = '\n'.join(descripcion_partes)
+
+    lineas = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//CertiCSS//Convocatorias//ES',
+        'BEGIN:VEVENT',
+        f'UID:{slug}@certicss',
+        f'DTSTAMP:{dtstamp}',
+        f'DTSTART;VALUE=DATE:{cierre.strftime("%Y%m%d")}',
+        f'DTEND;VALUE=DATE:{fin.strftime("%Y%m%d")}',
+        f'SUMMARY:{_escapar_ics(titulo)}',
+        f'DESCRIPTION:{_escapar_ics(descripcion)}',
+        'BEGIN:VALARM',
+        'TRIGGER:-P1D',
+        'ACTION:DISPLAY',
+        f'DESCRIPTION:{_escapar_ics(titulo)}',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ]
+    return '\r\n'.join(lineas) + '\r\n'

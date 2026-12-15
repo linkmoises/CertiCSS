@@ -1,0 +1,301 @@
+"""Tests de multimedia de publicaciones (C2: T4, S6/S7-part).
+
+Saneador de imágenes/iframe de YouTube en app.rich_text, endpoints de subida
+en app/publicaciones/multimedia.py y extensión del editor rico.
+Sin Mongo: app Flask mínima con el blueprint y static_folder temporal.
+"""
+
+import base64
+import io
+import os
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+import pytest
+from flask import Flask
+from flask_login import LoginManager, UserMixin, login_user
+from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
+
+from app import helpers as helpers_mod
+from app.publicaciones import publicaciones_bp
+from app.publicaciones import multimedia as pub_multimedia
+from app.rich_text import sanitizar_html
+
+
+_RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+
+_PNG_1X1 = base64.b64decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=')
+_PDF = b'%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<<>>\n%%EOF\n'
+_ID_YT = 'dQw4w9WgXcQ'
+
+
+# --- Saneador: imágenes ---
+
+def test_img_ruta_raiz_conservada_y_loading_lazy_por_defecto():
+    limpio = sanitizar_html('<p>x</p><img src="/static/uploads/imagenes/a.png" alt="Foto">')
+    assert 'src="/static/uploads/imagenes/a.png"' in limpio
+    assert 'alt="Foto"' in limpio
+    assert 'loading="lazy"' in limpio
+
+
+def test_img_https_conservada():
+    limpio = sanitizar_html('<img src="https://example.com/a.jpg" width="640" height="480" loading="eager">')
+    assert 'src="https://example.com/a.jpg"' in limpio
+    assert 'width="640"' in limpio
+    assert 'height="480"' in limpio
+    assert 'loading="eager"' in limpio
+
+
+def test_img_data_y_javascript_descartadas():
+    for src in ('data:image/png;base64,AAAA', 'javascript:alert(1)', 'vbscript:x'):
+        limpio = sanitizar_html(f'<img src="{src}" alt="x">')
+        assert '<img' not in limpio
+
+
+def test_img_protocol_relative_y_relativa_descartada():
+    assert '<img' not in sanitizar_html('<img src="//evil.test/a.png">')
+    assert '<img' not in sanitizar_html('<img src="imagen.png">')
+
+
+def test_img_atributos_peligrosos_eliminados():
+    limpio = sanitizar_html(
+        '<img src="/a.png" onerror="alert(1)" style="x" class="y" onclick="z()">')
+    assert 'onerror' not in limpio
+    assert 'alert' not in limpio
+    assert 'style' not in limpio
+    assert 'onclick' not in limpio
+    assert 'src="/a.png"' in limpio
+
+
+def test_img_ancho_porcentaje_y_basura():
+    limpio = sanitizar_html('<img src="/a.png" width="100%" height="10px;evil">')
+    assert 'width="100%"' in limpio
+    assert '10px' not in limpio
+    assert 'evil' not in limpio
+
+
+def test_img_loading_invalido_eliminado():
+    limpio = sanitizar_html('<img src="/a.png" loading="evil">')
+    assert 'evil' not in limpio
+    assert 'src="/a.png"' in limpio
+
+
+# --- Saneador: iframe de YouTube ---
+
+def test_iframe_youtube_embed_conservado():
+    limpio = sanitizar_html(
+        f'<iframe width="560" height="315" src="https://www.youtube.com/embed/{_ID_YT}" allowfullscreen></iframe>')
+    assert '<iframe' in limpio
+    assert f'src="https://www.youtube.com/embed/{_ID_YT}"' in limpio
+    assert 'width="560"' in limpio
+    assert 'height="315"' in limpio
+    assert 'allowfullscreen' in limpio
+
+
+def test_iframe_youtube_nocookie_y_http_actualizado():
+    limpio = sanitizar_html(
+        f'<iframe src="http://www.youtube-nocookie.com/embed/{_ID_YT}?rel=0"></iframe>')
+    assert f'src="https://www.youtube-nocookie.com/embed/{_ID_YT}"' in limpio
+    assert 'src="http://' not in limpio
+    assert 'rel=0' not in limpio  # query eliminada
+
+
+def test_iframe_watch_y_host_externo_descartados():
+    limpio = sanitizar_html(
+        f'<iframe src="https://www.youtube.com/watch?v={_ID_YT}"></iframe><p>ok</p>')
+    assert '<iframe' not in limpio
+    assert 'ok' in limpio
+    limpio = sanitizar_html('<iframe src="https://vimeo.com/12345"></iframe><p>ok</p>')
+    assert '<iframe' not in limpio
+    assert 'ok' in limpio
+    limpio = sanitizar_html(f'<iframe src="https://evil.test/embed/{_ID_YT}"></iframe>')
+    assert '<iframe' not in limpio
+
+
+def test_iframe_atributos_peligrosos_y_allow_filtrado():
+    limpio = sanitizar_html(
+        f'<iframe src="https://www.youtube.com/embed/{_ID_YT}" srcdoc="<script>" onload="alert(1)" '
+        'style="x" allow="autoplay; camera; encrypted-media" loading="lazy" '
+        'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
+    assert 'srcdoc' not in limpio
+    assert 'onload' not in limpio
+    assert 'style' not in limpio
+    assert 'camera' not in limpio
+    assert 'autoplay' in limpio
+    assert 'encrypted-media' in limpio
+    assert 'loading="lazy"' in limpio
+    assert 'referrerpolicy="strict-origin-when-cross-origin"' in limpio
+
+
+def test_script_sigue_descartado_y_enlace_igual():
+    limpio = sanitizar_html('<p>Antes</p><script>alert("x")</script>')
+    assert 'script' not in limpio.lower()
+    assert 'alert' not in limpio
+    limpio = sanitizar_html('<a href="javascript:alert(1)">clic</a>')
+    assert 'href' not in limpio
+    limpio = sanitizar_html('<a href="https://css.gob.pa">CSS</a>')
+    assert 'href="https://css.gob.pa"' in limpio
+    assert 'rel="noopener noreferrer"' in limpio
+
+
+# --- App mínima y subida ---
+
+class FakeUser(UserMixin):
+    def __init__(self, id, rol):
+        self.id = id
+        self.rol = rol
+
+
+_USUARIOS = {}
+
+
+def _crear_app(static_folder):
+    app = Flask(__name__, template_folder=os.path.join(_RAIZ, 'templates'),
+                static_folder=static_folder)
+    app.secret_key = 'secreto-pruebas'
+    app.testing = True
+    stubs = DictLoader({
+        'tablero-header.html': '',
+        'tablero-sidebar.html': '',
+        'tablero-footer.html': '',
+    })
+    app.jinja_loader = ChoiceLoader([stubs, FileSystemLoader(os.path.join(_RAIZ, 'templates'))])
+    login = LoginManager(app)
+
+    @login.user_loader
+    def cargar_usuario(user_id):
+        return _USUARIOS.get(str(user_id))
+
+    @app.route('/_entrar/<rol>')
+    def entrar(rol):
+        usuario = FakeUser(id=f'user-{rol}', rol=rol)
+        _USUARIOS[str(usuario.id)] = usuario
+        login_user(usuario)
+        return 'ok'
+
+    app.register_blueprint(publicaciones_bp)
+    return app
+
+
+@pytest.fixture()
+def cliente(tmp_path, monkeypatch):
+    mensajes_log = []
+    monkeypatch.setattr(pub_multimedia, 'log_event', lambda mensaje: mensajes_log.append(mensaje))
+    app = _crear_app(str(tmp_path / 'static'))
+    app.config['_TMP_STATIC'] = str(tmp_path / 'static')
+    app.config['_LOG'] = mensajes_log
+    with app.test_client() as client:
+        yield client
+
+
+def _entrar(client, rol):
+    respuesta = client.get(f'/_entrar/{rol}')
+    assert respuesta.status_code == 200
+
+
+def _subir(client, url, nombre, datos, tipo='application/octet-stream'):
+    return client.post(url, data={'archivo': (io.BytesIO(datos), nombre, tipo)},
+                       content_type='multipart/form-data')
+
+
+def test_subir_imagen_anonimo_401_y_participante_403(cliente):
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.png', _PNG_1X1, 'image/png')
+    assert respuesta.status_code == 401
+    _entrar(cliente, 'participante')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.png', _PNG_1X1, 'image/png')
+    assert respuesta.status_code == 403
+
+
+def test_subir_imagen_denadoi_png_ok_y_existe_en_disco(cliente, tmp_path):
+    _entrar(cliente, 'denadoi')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.png', _PNG_1X1, 'image/png')
+    assert respuesta.status_code == 200
+    datos = respuesta.get_json()
+    assert datos['nombre'] == 'foto.png'
+    assert datos['url'].startswith('/static/uploads/imagenes/')
+    archivo = tmp_path / 'static' / 'uploads' / 'imagenes' / os.path.basename(datos['url'])
+    assert archivo.is_file()
+    assert archivo.read_bytes() == _PNG_1X1
+
+
+def test_subir_documento_pdf_ok(cliente, tmp_path):
+    _entrar(cliente, 'administrador')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-documento', 'bases.pdf', _PDF, 'application/pdf')
+    assert respuesta.status_code == 200
+    datos = respuesta.get_json()
+    assert datos['nombre'] == 'bases.pdf'
+    assert datos['url'].startswith('/static/uploads/documentos/')
+    archivo = tmp_path / 'static' / 'uploads' / 'documentos' / os.path.basename(datos['url'])
+    assert archivo.is_file()
+
+
+def test_subir_sin_archivo_y_extension_invalida_400(cliente):
+    _entrar(cliente, 'denadoi')
+    respuesta = cliente.post('/tablero/publicaciones/subir-imagen', data={})
+    assert respuesta.status_code == 400
+    assert 'error' in respuesta.get_json()
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.exe', _PNG_1X1)
+    assert respuesta.status_code == 400
+    assert 'error' in respuesta.get_json()
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-documento', 'foto.png', _PNG_1X1, 'image/png')
+    assert respuesta.status_code == 400
+
+
+def test_subir_contenido_basura_con_extension_png(cliente):
+    _entrar(cliente, 'denadoi')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'falsa.png',
+                       b'esto no es una imagen', 'image/png')
+    if helpers_mod.MAGIC_AVAILABLE:
+        assert respuesta.status_code == 400
+    else:
+        # Sin libmagic, validate_file_content cae a solo extensión (comportamiento existente).
+        assert respuesta.status_code == 200
+
+
+def test_subir_imagen_demasiado_grande_400(cliente, monkeypatch):
+    monkeypatch.setattr(pub_multimedia, 'MAX_IMAGEN_BYTES', 1)
+    _entrar(cliente, 'denadoi')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.png', _PNG_1X1, 'image/png')
+    assert respuesta.status_code == 400
+    assert 'error' in respuesta.get_json()
+
+
+def test_subir_documento_demasiado_grande_400(cliente, monkeypatch):
+    monkeypatch.setattr(pub_multimedia, 'MAX_DOCUMENTO_BYTES', 1)
+    _entrar(cliente, 'denadoi')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-documento', 'bases.pdf', _PDF, 'application/pdf')
+    assert respuesta.status_code == 400
+
+
+# --- Editor rico y formulario (fuente) ---
+
+def _leer(rel):
+    with open(os.path.join(_RAIZ, rel), encoding='utf-8') as fh:
+        return fh.read()
+
+
+def test_editor_params_y_botones_condicionales():
+    contenido = _leer('templates/_editor_rico.html')
+    assert "subir_imagen_url" in contenido
+    assert "subir_documento_url" in contenido
+    assert '{% if subir_imagen_url %}' in contenido
+    assert '{% if subir_documento_url %}' in contenido
+    assert 'data-comando="youtube"' in contenido
+    # Botones previos siguen presentes cuando se omiten los parámetros nuevos.
+    assert 'data-comando="bold"' in contenido
+    assert 'data-comando="enlace"' in contenido
+
+
+def test_formulario_pagina_pasa_urls_de_subida():
+    contenido = _leer('templates/publicaciones_pagina_form.html')
+    assert "url_for('publicaciones.subir_imagen')" in contenido
+    assert "url_for('publicaciones.subir_documento')" in contenido
+
+
+def test_css_editor_imagen_e_iframe():
+    contenido = _leer('static/css/custom.css')
+    assert '.mensaje-rico img' in contenido
+    assert '.mensaje-rico iframe' in contenido
+    assert 'max-width: 100%' in contenido

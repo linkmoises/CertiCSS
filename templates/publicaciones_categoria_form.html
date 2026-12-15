@@ -1,0 +1,74 @@
+{% include 'tablero-header.html' %}
+{% include 'tablero-sidebar.html' %}
+
+    <!-- Content -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <section>
+                    <div class="mb-5 pb-5 flex justify-between items-center border-b border-gray-200 dark:border-neutral-700">
+                        <div>
+                            <h2 class="text-2xl font-semibold text-gray-800 dark:text-neutral-200">
+                                {% if editando %}Editar categoría{% else %}Nueva categoría{% endif %}
+                            </h2>
+                        </div>
+                        <a href="{{ url_for('publicaciones.listar_categorias') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700">
+                            <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                            Volver
+                        </a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <div class="bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800 p-6">
+                        <form method="POST" id="form-categoria">
+                            <div class="space-y-6">
+                                <!-- Nombre -->
+                                <div>
+                                    <label for="nombre" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Nombre de la categoría *</label>
+                                    <input type="text" id="nombre" name="nombre" required maxlength="120"
+                                           value="{{ categoria.nombre if categoria else '' }}"
+                                           placeholder="Ej: Salud Mental"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                </div>
+
+                                <!-- Slug -->
+                                <div>
+                                    <label for="slug" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Slug</label>
+                                    <input type="text" id="slug" name="slug" maxlength="120"
+                                           value="{{ categoria.slug if categoria else '' }}"
+                                           placeholder="Vacío = se genera desde el nombre"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                    <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: salud-mental). Único entre las categorías; la vista pública será /p/categoria/&lt;slug&gt;.</p>
+                                </div>
+
+                                <!-- Submit -->
+                                <div class="flex items-center gap-x-3 pt-4 border-t border-gray-200 dark:border-neutral-700">
+                                    <button type="submit" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                        <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        {% if editando %}Guardar cambios{% else %}Crear categoría{% endif %}
+                                    </button>
+                                    <a href="{{ url_for('publicaciones.listar_categorias') }}" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-700 dark:hover:bg-neutral-700">
+                                        Cancelar
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+{% include 'tablero-footer.html' %}
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+</body>
+</html>

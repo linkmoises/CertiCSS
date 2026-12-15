@@ -1,0 +1,110 @@
+{% include 'tablero-header.html' %}
+{% include 'tablero-sidebar.html' %}
+
+    <!-- Content -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <section>
+                    <div class="mb-5 pb-5 flex justify-between items-center border-b border-gray-200 dark:border-neutral-700">
+                        <div>
+                            <h2 class="text-2xl font-semibold text-gray-800 dark:text-neutral-200">Convocatorias</h2>
+                            <p class="text-sm text-gray-500 dark:text-neutral-400">Convocatorias públicas bajo /docencia/convocatorias/&lt;slug&gt;, ordenadas por fecha de cierre.</p>
+                        </div>
+                        <div class="flex items-center gap-x-2">
+                            <a href="{{ url_for('publicaciones.crear_convocatoria') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                                Nueva convocatoria
+                            </a>
+                        </div>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    {% if convocatorias %}
+                    <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800 overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
+                            <thead class="bg-gray-50 dark:bg-neutral-800">
+                                <tr>
+                                    <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Título</th>
+                                    <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Apertura</th>
+                                    <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Cierre</th>
+                                    <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Examen</th>
+                                    <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
+                                    <th class="px-4 py-3 text-end text-xs font-medium text-gray-500 uppercase">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-neutral-700">
+                                {% for c in convocatorias %}
+                                <tr class="hover:bg-gray-50 dark:hover:bg-neutral-800">
+                                    <td class="px-4 py-3">
+                                        <span class="block text-sm font-medium text-gray-800 dark:text-neutral-200">{{ c.titulo }}</span>
+                                        <span class="block text-xs text-gray-400">/docencia/convocatorias/{{ c.slug }}</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">
+                                        {% if c.fecha_apertura %}{{ (c.fecha_apertura|string)[:10] }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">
+                                        {% if c.fecha_cierre %}{{ (c.fecha_cierre|string)[:10] }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">
+                                        {% if c.fecha_examen %}{{ (c.fecha_examen|string)[:10] }}{% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="inline-flex items-center gap-x-1 text-xs {% if c.estado_derivado == 'Vigente' %}text-green-600 bg-green-50{% elif c.estado_derivado == 'Por abrir' %}text-blue-600 bg-blue-50{% elif c.estado_derivado == 'Cerrada' %}text-gray-600 bg-gray-100{% else %}text-yellow-700 bg-yellow-50{% endif %} rounded-full px-2 py-0.5">
+                                            <span class="size-1.5 rounded-full {% if c.estado_derivado == 'Vigente' %}bg-green-500{% elif c.estado_derivado == 'Por abrir' %}bg-blue-500{% elif c.estado_derivado == 'Cerrada' %}bg-gray-500{% else %}bg-yellow-500{% endif %}"></span>
+                                            {{ c.estado_derivado }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-end">
+                                        <div class="inline-flex items-center gap-x-2">
+                                            <a href="{{ url_for('publicaciones.editar_convocatoria', id=c._id) }}" class="text-sm font-medium text-blue-600 hover:text-blue-700" title="Editar">Editar</a>
+                                            {% if c.estado != 'publicada' %}
+                                            <form action="{{ url_for('publicaciones.publicar_convocatoria', id=c._id) }}" method="POST" class="inline">
+                                                <button type="submit" class="text-sm text-green-600 hover:text-green-700" title="Publicar">Publicar</button>
+                                            </form>
+                                            {% else %}
+                                            <form action="{{ url_for('publicaciones.despublicar_convocatoria', id=c._id) }}" method="POST" class="inline">
+                                                <button type="submit" class="text-sm text-yellow-600 hover:text-yellow-700" title="Despublicar">Despublicar</button>
+                                            </form>
+                                            {% endif %}
+                                            <form action="{{ url_for('publicaciones.eliminar_convocatoria', id=c._id) }}" method="POST" class="inline" onsubmit="return confirm('Seguro que deseas eliminar esta convocatoria?')">
+                                                <button type="submit" class="text-sm text-gray-400 hover:text-red-600" title="Eliminar">Eliminar</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-12">
+                        <svg class="mx-auto size-12 text-gray-400" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16 2 16 13 17 17"/></svg>
+                        <h3 class="mt-2 text-sm font-semibold text-gray-900 dark:text-white">Sin convocatorias</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-neutral-400">Crea tu primera convocatoria.</p>
+                        <div class="mt-6">
+                            <a href="{{ url_for('publicaciones.crear_convocatoria') }}" class="inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 px-3 py-2">
+                                <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                                Nueva convocatoria
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    </div>
+
+{% include 'tablero-footer.html' %}
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+</body>
+</html>
