@@ -5525,6 +5525,13 @@ def imagen_del_medico():
     return render_template('imagen_del_medico.html')
 
 ###
+### Visión y misión del odontólogo (submenú de Nosotros)
+###
+@app.route('/nosotros/vision-mision-odontologo', methods=['GET'])
+def vision_mision_odontologo():
+    return render_template('vision_mision_odontologo.html')
+
+###
 ### Nosotros
 ###
 @app.route('/nosotros')
