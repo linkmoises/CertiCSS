@@ -2,14 +2,18 @@
     bottom: -1px;
 }
 
-/* Rayita institucional: amarillo del Edificio de Docencia (#efb93f) que
-   antecede al eyebrow azul de las páginas públicas. */
+/* Eyebrow de las páginas públicas en el azul de la barra del navbar. */
+.eyebrow-institucional {
+    color: #002e63;
+}
+
+/* Rayita institucional: amarillo del Edificio de Docencia (#efb93f) entre
+   el eyebrow y el título h1 de las páginas públicas. */
 .rayita-institucional {
-    display: inline-block;
+    display: block;
     width: 2rem;
     height: 0.25rem;
-    margin-right: 0.5rem;
-    vertical-align: middle;
+    margin-top: 0.5rem;
     border-radius: 9999px;
     background-color: #efb93f;
 }
