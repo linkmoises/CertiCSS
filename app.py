@@ -5558,6 +5558,12 @@ def nosotros():
 ### Coordinadores
 ###
 @app.route('/coordinadores-docentes')
+def docentes_redirect():
+    # URL antigua: redirige a la nueva bajo /nosotros para no romper enlaces compartidos.
+    return redirect(url_for('docentes'), code=301)
+
+
+@app.route('/nosotros/coordinadores-docentes')
 def docentes():
     # Obtener coordinadores con los roles específicos
     coordinadores_roles = ['coordinador-regional', 'subdirector-docencia', 'coordinador-local']
@@ -5633,7 +5639,14 @@ def docentes():
         x.get('unidad_ejecutora', '')                      # Nombre de unidad alfabético
     ))
     
-    return render_template('coordinadores.html', coordinadores=coordinadores)
+    # Separar regionales del resto para mostrarlos en su propia grilla;
+    # cada lista conserva el ordenamiento de arriba.
+    coordinadores_regionales = [c for c in coordinadores if c.get('rol') == 'coordinador-regional']
+    coordinadores_resto = [c for c in coordinadores if c.get('rol') != 'coordinador-regional']
+
+    return render_template('coordinadores.html', coordinadores=coordinadores,
+                           coordinadores_regionales=coordinadores_regionales,
+                           coordinadores_resto=coordinadores_resto)
 
 ###
 ### LMS

@@ -179,8 +179,7 @@
             </div>
             <!-- End Title -->
 
-            <div id="coordinadores" class="mt-8 justify-center grid grid-cols-2 md:grid-cols-4 max-md:gap-x-4">
-                {% for coordinador in coordinadores %}
+            {% macro tarjeta_coordinador(coordinador) %}
                 <div class="text-center mb-6">
                     <div>
                         <img class="rounded-xl sm:size-48 lg:size-60 mx-auto" src="{{ coordinador.foto_url }}"
@@ -198,7 +197,26 @@
                         </div>
                     </div>
                 </div>
-                {% endfor %}
+            {% endmacro %}
+
+            <div id="coordinadores">
+                {% if coordinadores_regionales %}
+                <h3 class="mt-8 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Coordinadores Regionales</h3>
+                <div class="mt-6 justify-center grid grid-cols-2 md:grid-cols-3 max-md:gap-x-4">
+                    {% for coordinador in coordinadores_regionales %}
+                    {{ tarjeta_coordinador(coordinador) }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if coordinadores_resto %}
+                <h3 class="mt-12 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Subdirectores y Coordinadores Locales</h3>
+                <div class="mt-6 justify-center grid grid-cols-2 md:grid-cols-4 max-md:gap-x-4">
+                    {% for coordinador in coordinadores_resto %}
+                    {{ tarjeta_coordinador(coordinador) }}
+                    {% endfor %}
+                </div>
+                {% endif %}
             </div>
 
         </div>
