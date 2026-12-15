@@ -5539,6 +5539,13 @@ def docencia():
     return render_template('docencia.html')
 
 ###
+### Investigación (sección principal)
+###
+@app.route('/investigacion')
+def investigacion():
+    return render_template('investigacion.html')
+
+###
 ### Nosotros
 ###
 @app.route('/nosotros')
