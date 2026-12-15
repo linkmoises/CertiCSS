@@ -514,3 +514,17 @@ pre#log-content {
         text-align: center;
     }
 }
+
+/* En pantallas muy anchas las paginas publicas aprovechan el espacio lateral:
+   el tope sube de 85rem (1360px) a 96rem (1536px) desde 1600px de ancho.
+   1366/1440 no cambian y las vistas de tablero no se tocan. */
+@media (min-width: 1600px) {
+    .sitio-publico .max-w-\[85rem\] {
+        max-width: 96rem;
+    }
+
+    .sitio-publico .css-navbar__inner,
+    .sitio-publico .css-footer-oscuro__inner {
+        max-width: 96rem;
+    }
+}
