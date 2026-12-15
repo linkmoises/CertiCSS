@@ -12,5 +12,6 @@ publicaciones_bp = Blueprint('publicaciones', __name__)
 from app.publicaciones import admin  # noqa: E402,F401
 from app.publicaciones import admin_posts  # noqa: E402,F401
 from app.publicaciones import multimedia  # noqa: E402,F401
+from app.publicaciones import admin_convocatorias  # noqa: E402,F401
 
 __all__ = ['publicaciones_bp']

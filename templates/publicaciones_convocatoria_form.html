@@ -1,0 +1,139 @@
+{% include 'tablero-header.html' %}
+{% include 'tablero-sidebar.html' %}
+
+    <!-- Content -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <section>
+                    <div class="mb-5 pb-5 flex justify-between items-center border-b border-gray-200 dark:border-neutral-700">
+                        <div>
+                            <h2 class="text-2xl font-semibold text-gray-800 dark:text-neutral-200">
+                                {% if editando %}Editar convocatoria{% else %}Nueva convocatoria{% endif %}
+                            </h2>
+                        </div>
+                        <a href="{{ url_for('publicaciones.listar_convocatorias') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700">
+                            <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                            Volver
+                        </a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">
+                        {{ message }}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                    {% endwith %}
+
+                    <div class="bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800 p-6">
+                        <form method="POST" id="form-convocatoria">
+                            <div class="space-y-6">
+                                <!-- Título -->
+                                <div>
+                                    <label for="titulo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Título de la convocatoria *</label>
+                                    <input type="text" id="titulo" name="titulo" required maxlength="200"
+                                           value="{{ convocatoria.titulo if convocatoria else '' }}"
+                                           placeholder="Ej: Convocatoria de residencias de docencia"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                </div>
+
+                                <!-- Slug -->
+                                <div>
+                                    <label for="slug" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Slug</label>
+                                    <input type="text" id="slug" name="slug" maxlength="120"
+                                           value="{{ convocatoria.slug if convocatoria else '' }}"
+                                           placeholder="Vacío = se genera desde el título"
+                                           class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                    <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: mi-convocatoria). Único entre todas las convocatorias; la URL pública será /docencia/convocatorias/&lt;slug&gt;.</p>
+                                </div>
+
+                                <!-- Resumen -->
+                                <div>
+                                    <label for="resumen" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Resumen</label>
+                                    <textarea id="resumen" name="resumen" rows="3" maxlength="500"
+                                              placeholder="Resumen breve de la convocatoria (opcional)"
+                                              class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ convocatoria.resumen if convocatoria else '' }}</textarea>
+                                </div>
+
+                                <!-- Estado -->
+                                <div>
+                                    <label for="estado" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Estado</label>
+                                    <select id="estado" name="estado"
+                                            class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                        <option value="borrador" {{ 'selected' if not convocatoria or convocatoria.estado != 'publicada' }}>Borrador</option>
+                                        <option value="publicada" {{ 'selected' if convocatoria and convocatoria.estado == 'publicada' }}>Publicada</option>
+                                    </select>
+                                </div>
+
+                                <!-- Fechas -->
+                                <div class="grid sm:grid-cols-3 gap-4">
+                                    <div>
+                                        <label for="fecha_apertura" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de apertura *</label>
+                                        <input type="date" id="fecha_apertura" name="fecha_apertura" required
+                                               value="{{ (convocatoria.fecha_apertura|string)[:10] if convocatoria and convocatoria.fecha_apertura else '' }}"
+                                               class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                    </div>
+                                    <div>
+                                        <label for="fecha_cierre" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de cierre *</label>
+                                        <input type="date" id="fecha_cierre" name="fecha_cierre" required
+                                               value="{{ (convocatoria.fecha_cierre|string)[:10] if convocatoria and convocatoria.fecha_cierre else '' }}"
+                                               class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                    </div>
+                                    <div>
+                                        <label for="fecha_examen" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de examen</label>
+                                        <input type="date" id="fecha_examen" name="fecha_examen"
+                                               value="{{ (convocatoria.fecha_examen|string)[:10] if convocatoria and convocatoria.fecha_examen else '' }}"
+                                               class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                        <p class="text-xs text-gray-400 mt-1.5">Opcional.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Documentos -->
+                                <div>
+                                    <label for="documentos" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Documentos enlazados</label>
+                                    <textarea id="documentos" name="documentos" rows="4"
+                                              placeholder="Una dirección (URL) por línea, ej: https://ejemplo.org/base.pdf"
+                                              class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ (convocatoria.documentos|join('\n')) if convocatoria and convocatoria.documentos else '' }}</textarea>
+                                    <p class="text-xs text-gray-400 mt-1.5">Una URL por línea (http/https o ruta que empiece con /). Las demás líneas se ignoran al guardar.</p>
+                                </div>
+
+                                <!-- Contenido -->
+                                <div>
+                                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</p>
+                                    {% set editor_id = 'editorContenidoConvocatoria' %}
+                                    {% set campo_html = 'cuerpo_html' %}
+                                    {% set placeholder = 'Escribe los requisitos y bases de la convocatoria...' %}
+                                    {% set contenido_inicial = convocatoria.contenido if convocatoria else '' %}
+                                    {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
+                                    {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
+                                    {% include '_editor_rico.html' %}
+                                    <p class="text-xs text-gray-400 mt-1.5">
+                                        Puedes usar negrita, cursiva, listas, citas, enlaces, imágenes, documentos y video de YouTube. El contenido se sanea al guardar.
+                                    </p>
+                                </div>
+
+                                <!-- Submit -->
+                                <div class="flex items-center gap-x-3 pt-4 border-t border-gray-200 dark:border-neutral-700">
+                                    <button type="submit" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                        <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                        {% if editando %}Guardar cambios{% else %}Crear convocatoria{% endif %}
+                                    </button>
+                                    <a href="{{ url_for('publicaciones.listar_convocatorias') }}" class="py-2.5 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-700 dark:hover:bg-neutral-700">
+                                        Cancelar
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+{% include 'tablero-footer.html' %}
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+</body>
+</html>
