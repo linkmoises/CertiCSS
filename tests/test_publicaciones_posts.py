@@ -277,12 +277,13 @@ def test_categoria_ids_desconocidos_se_descartan(cliente):
     assert [str(c) for c in doc['categoria_ids']] == [valida_id]
 
 
-def test_programado_sin_fecha_rechazado(cliente):
+def test_programado_sin_fecha_usa_fecha_al_guardar(cliente):
     _entrar(cliente)
     respuesta = _crear_post(cliente, titulo='Futuro', estado='programado',
                             fecha_programada='')
-    assert respuesta.status_code == 200
-    assert len(pub_services.posts.docs) == 0
+    assert respuesta.status_code == 302
+    assert len(pub_services.posts.docs) == 1
+    assert pub_services.posts.docs[0]['fecha_programada'] is not None
 
 
 def test_programado_fecha_invalida_rechazado(cliente):
@@ -304,14 +305,14 @@ def test_programado_con_fecha_persistida_naive(cliente):
     assert doc['fecha_programada'].tzinfo is None
 
 
-def test_borrador_guarda_fecha_programada_none(cliente):
+def test_borrador_conserva_fecha_indicada(cliente):
     _entrar(cliente)
     respuesta = _crear_post(cliente, titulo='Borrador', estado='borrador',
                             fecha_programada='2030-01-15T10:30')
     assert respuesta.status_code == 302
     doc = pub_services.posts.docs[0]
     assert doc['estado'] == 'borrador'
-    assert doc['fecha_programada'] is None
+    assert doc['fecha_programada'] == datetime(2030, 1, 15, 10, 30)
 
 
 def test_contenido_saneado_al_guardar(cliente):
@@ -370,7 +371,7 @@ def test_publicar_despublicar_y_eliminar(cliente):
     respuesta = cliente.post(f'/tablero/publicaciones/posts/{pid}/publicar')
     assert respuesta.status_code == 302
     assert doc['estado'] == 'publicado'
-    assert doc['fecha_programada'] is None
+    assert doc['fecha_programada'] is not None
 
     respuesta = cliente.post(f'/tablero/publicaciones/posts/{pid}/despublicar')
     assert respuesta.status_code == 302
@@ -381,7 +382,7 @@ def test_publicar_despublicar_y_eliminar(cliente):
     assert len(pub_services.posts.docs) == 0
 
 
-def test_publicar_programado_limpia_fecha(cliente):
+def test_publicar_programado_conserva_fecha(cliente):
     _entrar(cliente)
     assert _crear_post(cliente, titulo='Prog', slug='prog', estado='programado',
                        fecha_programada='2030-06-01T08:00').status_code == 302
@@ -389,7 +390,7 @@ def test_publicar_programado_limpia_fecha(cliente):
     respuesta = cliente.post(f"/tablero/publicaciones/posts/{doc['_id']}/publicar")
     assert respuesta.status_code == 302
     assert doc['estado'] == 'publicado'
-    assert doc['fecha_programada'] is None
+    assert doc['fecha_programada'] == datetime(2030, 6, 1, 8, 0)
 
 
 def test_post_id_invalido_o_inexistente_404(cliente):

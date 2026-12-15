@@ -4,6 +4,7 @@
 {% set placeholder = placeholder | default('Escribe tu mensaje...') %}
 {% set subir_imagen_url = subir_imagen_url | default('') %}
 {% set subir_documento_url = subir_documento_url | default('') %}
+{% set cargar_como_html = cargar_como_html | default(false) %}
 <div class="editor-rico" data-editor-rico="{{ editor_id }}">
     <div class="editor-rico-js">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border border-b-0 border-gray-200 rounded-t-lg bg-gray-50 dark:bg-neutral-700 dark:border-neutral-600">
@@ -67,12 +68,17 @@
     var inicial = {{ contenido_inicial | tojson }};
     var subirImagenUrl = {{ subir_imagen_url | tojson }};
     var subirDocumentoUrl = {{ subir_documento_url | tojson }};
+    var cargarComoHtml = {{ cargar_como_html | tojson }};
     var formulario = editor.closest('form');
 
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
 
     if (inicial && !editor.dataset.cargado) {
-        editor.innerText = inicial;
+        if (cargarComoHtml) {
+            editor.innerHTML = inicial;
+        } else {
+            editor.innerText = inicial;
+        }
         editor.dataset.cargado = '1';
     }
 

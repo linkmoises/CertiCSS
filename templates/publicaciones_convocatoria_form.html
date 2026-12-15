@@ -109,6 +109,7 @@
                                     {% set campo_html = 'cuerpo_html' %}
                                     {% set placeholder = 'Escribe los requisitos y bases de la convocatoria...' %}
                                     {% set contenido_inicial = convocatoria.contenido if convocatoria else '' %}
+                                    {% set cargar_como_html = true %}
                                     {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
                                     {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
                                     {% include '_editor_rico.html' %}

@@ -5,6 +5,7 @@ posteriores, por las rutas públicas. Las colecciones se inyectan al arrancar
 con init_publicaciones_services(db), igual que en app/votacion/services.py.
 """
 
+import html as _html
 import re
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -22,6 +23,32 @@ paginas = None
 posts = None
 categorias = None
 convocatorias = None
+
+
+_RE_CODIFICADO = re.compile(
+    r'&(?:amp;)?lt;/?(?:p|br|img|a|strong|em|b|i|u|s|ul|ol|li|blockquote|iframe|div|span|h[1-4])\b',
+    re.IGNORECASE)
+
+
+def reparar_html_codificado(texto):
+    """Repara contenido HTML que llegó recodificado como texto (`&lt;p&gt;`, `&amp;lt;br&amp;gt;`).
+
+    Ocurre al pegar HTML como texto plano en el editor o al re-editar
+    contenido que se cargó como texto. Solo decodifica si hay entidades
+    que forman etiquetas conocidas; el resultado debe pasar luego por
+    `sanitizar_html`. Máximo 3 decodificaciones (cubre doble codificación).
+    """
+    if not texto:
+        return texto or ''
+    actual = str(texto)
+    for _ in range(3):
+        if not _RE_CODIFICADO.search(actual):
+            break
+        decodificado = _html.unescape(actual)
+        if decodificado == actual:
+            break
+        actual = decodificado
+    return actual
 
 
 def init_publicaciones_services(db):

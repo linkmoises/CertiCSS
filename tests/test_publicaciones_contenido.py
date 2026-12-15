@@ -1,0 +1,180 @@
+"""Regresiones de uso real en publicaciones:
+
+1. Contenido recodificado (`&lt;p&gt;`, `&amp;lt;br&amp;gt;`) al editar/pegar
+   HTML como texto: al guardar se repara a etiquetas reales y se sanea.
+2. La fecha/hora del post se guarda aunque el estado sea publicado
+   (antes solo se conservaba en «programado»; publicar la borraba).
+3. El editor carga el contenido guardado como HTML en publicaciones
+   (no innerText) y las imágenes ocupan el ancho del contenedor,
+   en su ubicación entre párrafos.
+"""
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+import pytest
+
+from app.publicaciones import services as pub_services
+from app.rich_text import sanitizar_html
+from test_publicaciones_posts import FakeCollection, _crear_app, _entrar
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture()
+def cliente(monkeypatch):
+    pub_services.paginas = FakeCollection()
+    pub_services.posts = FakeCollection()
+    pub_services.categorias = FakeCollection()
+    pub_services.convocatorias = FakeCollection()
+    for modulo in ('admin_posts', 'admin', 'admin_convocatorias'):
+        try:
+            import importlib
+            mod = importlib.import_module(f'app.publicaciones.{modulo}')
+            monkeypatch.setattr(mod, 'log_event', lambda mensaje: None)
+        except Exception:
+            pass
+    app = _crear_app()
+    with app.test_client() as client:
+        _entrar(client, 'administrador')
+        yield client
+    pub_services.paginas = pub_services.posts = None
+    pub_services.categorias = pub_services.convocatorias = None
+
+
+def _guardar_post(client, **kwargs):
+    datos = {
+        'titulo': kwargs.get('titulo', 'Taller EKG'),
+        'slug': kwargs.get('slug', ''),
+        'resumen': kwargs.get('resumen', ''),
+        'estado': kwargs.get('estado', 'publicado'),
+        'fecha_programada': kwargs.get('fecha_programada', ''),
+        'cuerpo_html': kwargs.get('cuerpo_html', '<p>Contenido</p>'),
+    }
+    return client.post('/tablero/publicaciones/posts/nuevo', data=datos)
+
+
+# --- Reparación de contenido recodificado ---
+
+def test_reparar_solo_codificado():
+    crudo = '&lt;p&gt;Hola&lt;/p&gt;&lt;p&gt;&lt;img src="/x.png" alt=""&gt;&lt;/p&gt;'
+    reparado = pub_services.reparar_html_codificado(crudo)
+    assert '<p>Hola</p>' in reparado
+    assert '<img src="/x.png"' in reparado
+
+
+def test_reparar_doble_codificacion():
+    crudo = 'Texto.&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Otro.&amp;lt;p&amp;gt;&amp;lt;img src=&amp;quot;/i.png&amp;quot;&amp;gt;&amp;lt;/p&amp;gt;'
+    reparado = pub_services.reparar_html_codificado(crudo)
+    assert '&lt;' not in reparado
+    assert '<br>' in reparado and '<p>' in reparado and '<img' in reparado
+
+
+def test_reparar_no_toca_contenido_normal():
+    assert pub_services.reparar_html_codificado('<p>Ya está bien.</p>') == '<p>Ya está bien.</p>'
+    assert pub_services.reparar_html_codificado('Pan & vino') == 'Pan & vino'
+    assert pub_services.reparar_html_codificado('') == ''
+
+
+def test_guardar_post_con_html_codificado_queda_saneado(cliente):
+    respuesta = _guardar_post(
+        cliente,
+        cuerpo_html='&lt;p&gt;Hola&lt;/p&gt;&lt;p&gt;&lt;img src="/static/uploads/imagenes/x.png" alt=""&gt;&lt;/p&gt;')
+    assert respuesta.status_code == 302
+    guardado = pub_services.posts.docs[0]
+    assert '<p>Hola</p>' in guardado['contenido']
+    assert '<img src="/static/uploads/imagenes/x.png"' in guardado['contenido']
+    assert '&lt;p&gt;' not in guardado['contenido']
+    assert '&lt;img' not in guardado['contenido']
+
+
+def test_guardar_post_doble_codificado_queda_legible(cliente):
+    respuesta = _guardar_post(
+        cliente,
+        cuerpo_html='Texto.&amp;lt;br&amp;gt;&amp;lt;p&amp;gt;&amp;lt;img src=&amp;quot;/i.png&amp;quot;&amp;gt;&amp;lt;/p&amp;gt;')
+    assert respuesta.status_code == 302
+    guardado = pub_services.posts.docs[0]
+    assert '&lt;' not in guardado['contenido']
+    assert '<img' in guardado['contenido']
+
+
+# --- Fecha/hora del post ---
+
+def test_fecha_se_guarda_aunque_este_publicado(cliente):
+    respuesta = _guardar_post(cliente, estado='publicado',
+                               fecha_programada='2026-09-25T10:30')
+    assert respuesta.status_code == 302
+    assert pub_services.posts.docs[0]['fecha_programada'] == datetime(2026, 9, 25, 10, 30)
+
+
+def test_publicar_conserva_la_fecha(cliente):
+    _guardar_post(cliente, estado='borrador', fecha_programada='2026-09-25T10:30')
+    post = pub_services.posts.docs[0]
+    respuesta = cliente.post(f"/tablero/publicaciones/posts/{post['_id']}/publicar")
+    assert respuesta.status_code == 302
+    assert post['estado'] == 'publicado'
+    assert post['fecha_programada'] == datetime(2026, 9, 25, 10, 30)
+
+
+def test_fecha_invalida_no_se_descarta_en_silencio(cliente):
+    respuesta = _guardar_post(cliente, estado='publicado',
+                               fecha_programada='no-es-fecha')
+    assert respuesta.status_code == 200
+    assert pub_services.posts.docs == []
+
+
+def test_sin_fecha_usa_la_fecha_al_guardar(cliente):
+    antes = pub_services.ahora_panama()
+    respuesta = _guardar_post(cliente, estado='publicado', fecha_programada='')
+    despues = pub_services.ahora_panama()
+    assert respuesta.status_code == 302
+    fecha = pub_services.posts.docs[0]['fecha_programada']
+    assert fecha is not None and antes <= fecha <= despues
+
+
+def test_programado_sin_fecha_usa_la_fecha_al_guardar(cliente):
+    respuesta = _guardar_post(cliente, estado='programado', fecha_programada='')
+    assert respuesta.status_code == 302
+    assert pub_services.posts.docs[0]['fecha_programada'] is not None
+
+
+def test_publicar_sin_fecha_asigna_la_fecha_actual(cliente):
+    pub_services.posts.insert_one({
+        'titulo': 'Viejo', 'slug': 'viejo', 'resumen': '',
+        'contenido': '<p>x</p>', 'estado': 'borrador',
+        'fecha_programada': None, 'categoria_ids': [],
+    })
+    post = pub_services.posts.docs[0]
+    antes = pub_services.ahora_panama()
+    respuesta = cliente.post(f"/tablero/publicaciones/posts/{post['_id']}/publicar")
+    despues = pub_services.ahora_panama()
+    assert respuesta.status_code == 302
+    assert antes <= post['fecha_programada'] <= despues
+
+
+# --- Editor e imagen a ancho completo ---
+
+def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'cargar_como_html' in editor
+    assert 'editor.innerHTML = inicial' in editor
+    assert 'editor.innerText = inicial' in editor
+    for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
+                   'publicaciones_convocatoria_form.html'):
+        texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
+        assert 'cargar_como_html' in texto, nombre
+    for nombre in ('mensaje_nuevo.html', 'mensaje_ver.html'):
+        ruta = RAIZ / 'templates' / nombre
+        if ruta.exists():
+            assert 'cargar_como_html' not in ruta.read_text(encoding='utf-8'), nombre
+
+
+def test_imagen_ocupa_el_ancho_en_su_ubicacion():
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    inicio = css.index('.mensaje-rico img')
+    bloque = css[inicio:css.index('}', inicio)]
+    assert 'display: block' in bloque
+    assert 'width: 100%' in bloque

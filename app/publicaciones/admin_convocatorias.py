@@ -138,7 +138,7 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
     resumen = (request.form.get('resumen') or '').strip()
 
     contenido_crudo = request.form.get('cuerpo_html') or request.form.get('cuerpo') or ''
-    contenido = sanitizar_html(contenido_crudo)
+    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
 
     documentos = _parsear_documentos(request.form.get('documentos') or '')
 

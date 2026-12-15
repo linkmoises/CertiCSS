@@ -119,23 +119,27 @@ def _procesar_guardado_post(post_existente):
         or request.form.get('contenido')
         or ''
     )
-    contenido = sanitizar_html(contenido_crudo)
+    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ESTADOS_POST:
         estado = 'borrador'
 
     fecha_programada = None
-    if estado == 'programado':
-        cruda = (request.form.get('fecha_programada') or '').strip()
-        if not cruda:
-            flash('Si el estado es «Programado» debes indicar la fecha y hora de publicación.', 'danger')
-            return _render_formulario_post(editando, post_existente)
+    cruda = (request.form.get('fecha_programada') or '').strip()
+    if cruda:
         try:
             fecha_programada = datetime.strptime(cruda, '%Y-%m-%dT%H:%M')
         except ValueError:
-            flash('La fecha de programación no es válida; revisa el campo de fecha y hora.', 'danger')
-            return _render_formulario_post(editando, post_existente)
+            try:
+                fecha_programada = datetime.strptime(cruda, '%Y-%m-%dT%H:%M:%S')
+            except ValueError:
+                flash('La fecha y hora indicada no es válida; revisa el campo de fecha y hora.', 'danger')
+                return _render_formulario_post(editando, post_existente)
+    else:
+        # Sin fecha elegida se usa la fecha al guardar (hora de Panamá,
+        # la misma referencia con la que se comparan los programados).
+        fecha_programada = services.ahora_panama()
 
     categoria_ids = _ids_categorias_validos(request.form.getlist('categoria_ids'))
 
@@ -229,11 +233,10 @@ def editar_post(id):
 @publicaciones_required
 def publicar_post(id):
     post = _obtener_post_o_404(id)
-    services.posts.update_one(
-        {'_id': post.get('_id')},
-        {'$set': {'estado': 'publicado', 'fecha_programada': None,
-                  'actualizado_en': datetime.utcnow()}},
-    )
+    cambios = {'estado': 'publicado', 'actualizado_en': datetime.utcnow()}
+    if not post.get('fecha_programada'):
+        cambios['fecha_programada'] = services.ahora_panama()
+    services.posts.update_one({'_id': post.get('_id')}, {'$set': cambios})
     log_event(f'Post de publicación publicado: {post.get("titulo")} (/p/{post.get("slug")}).')
     flash('Post publicado correctamente.', 'success')
     return redirect(url_for('publicaciones.listar_posts'))
@@ -243,11 +246,10 @@ def publicar_post(id):
 @publicaciones_required
 def despublicar_post(id):
     post = _obtener_post_o_404(id)
-    services.posts.update_one(
-        {'_id': post.get('_id')},
-        {'$set': {'estado': 'borrador', 'fecha_programada': None,
-                  'actualizado_en': datetime.utcnow()}},
-    )
+    cambios = {'estado': 'borrador', 'actualizado_en': datetime.utcnow()}
+    if not post.get('fecha_programada'):
+        cambios['fecha_programada'] = services.ahora_panama()
+    services.posts.update_one({'_id': post.get('_id')}, {'$set': cambios})
     log_event(f'Post de publicación despublicado (borrador): {post.get("titulo")} (/p/{post.get("slug")}).')
     flash('Post despublicado (quedó en borrador).', 'success')
     return redirect(url_for('publicaciones.listar_posts'))

@@ -111,6 +111,7 @@
                                     {% set campo_html = 'cuerpo_html' %}
                                     {% set placeholder = 'Escribe el contenido del post...' %}
                                     {% set contenido_inicial = post.contenido if post else '' %}
+                                    {% set cargar_como_html = true %}
                                     {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
                                     {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
                                     {% include '_editor_rico.html' %}

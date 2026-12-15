@@ -155,7 +155,7 @@ def _procesar_guardado(pagina_existente):
         or request.form.get('contenido')
         or ''
     )
-    contenido = sanitizar_html(contenido_crudo)
+    contenido = sanitizar_html(services.reparar_html_codificado(contenido_crudo))
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ('borrador', 'publicada'):
