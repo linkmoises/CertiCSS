@@ -130,6 +130,11 @@ def listar_convocatorias_publico():
     pubs = [c for c in services.convocatorias.find({}) if c.get('estado') == 'publicada']
     for conv in pubs:
         conv['estado_derivado'] = services.estado_convocatoria(conv)
+        fecha_examen = _fecha_date(conv.get('fecha_examen'))
+        if fecha_examen:
+            conv['examen_dia'] = str(fecha_examen.day)
+            conv['examen_mes'] = MESES_ES[fecha_examen.month - 1][:3].lower()
+            conv['examen_anio'] = str(fecha_examen.year)
 
     def clave_cierre(conv):
         # Orden y agrupación por cierre; en modo solo examen, por la

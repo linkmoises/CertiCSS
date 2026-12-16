@@ -153,6 +153,14 @@ def procesar_metadatos_tarjetas(html_texto):
     return _RE_TARJETA_DOC.sub(_reemplazar, html_texto)
 
 
+def es_imagen_destacada_valida(url):
+    """La imagen destacada solo puede ser una imagen propia ya subida a
+    la biblioteca (/static/uploads/imagenes/<archivo>)."""
+    if not url or '..' in url or url.count('/') != 4:
+        return False
+    return url.startswith('/static/uploads/imagenes/') and '.' in url.rsplit('/', 1)[-1]
+
+
 def init_publicaciones_services(db):
     global paginas, posts, categorias, convocatorias, multimedia
     paginas = db['paginas']

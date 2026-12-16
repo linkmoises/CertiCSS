@@ -200,6 +200,7 @@ def _insertar_post(**kwargs):
         'contenido': kwargs.get('contenido', ''),
         'estado': kwargs.get('estado', 'publicado'),
         'categoria_ids': kwargs.get('categoria_ids', []),
+        'imagen_destacada': kwargs.get('imagen_destacada'),
         'fecha_programada': kwargs.get('fecha_programada'),
     }
     resultado = pub_services.posts.insert_one(doc)
@@ -218,6 +219,7 @@ def _insertar_convocatoria(**kwargs):
         'fecha_apertura': kwargs.get('fecha_apertura', hoy - timedelta(days=5)),
         'fecha_cierre': kwargs.get('fecha_cierre', hoy + timedelta(days=10)),
         'fecha_examen': kwargs.get('fecha_examen'),
+        'imagen_destacada': kwargs.get('imagen_destacada'),
         'documentos': kwargs.get('documentos', []),
     }
     resultado = pub_services.convocatorias.insert_one(doc)
@@ -392,6 +394,51 @@ def test_post_tarjeta_documento_refleja_metadatos_actuales(cliente):
     assert 'Título actualizado' in cuerpo
     assert 'Descripción actualizada' in cuerpo
     assert 'Título viejo' not in cuerpo
+
+
+def test_tarjeta_post_muestra_imagen_destacada_16_9(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    _insertar_post(slug='con-foto', titulo='Con foto', resumen='Resumen',
+                   contenido='<p>x</p>',
+                   imagen_destacada='/static/uploads/imagenes/foto.jpg',
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta = cliente.get('/p/categoria/salud')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert '/static/uploads/imagenes/foto.jpg' in cuerpo
+    assert 'aspect-video' in cuerpo
+
+
+def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
+    from datetime import datetime as _dt
+    _insertar_convocatoria(
+        slug='conv-foto', titulo='Convocatoria con foto', estado='publicada',
+        imagen_destacada='/static/uploads/imagenes/conv.jpg',
+        fecha_apertura=None, fecha_cierre=None,
+        fecha_examen=_dt(2026, 9, 25))
+    respuesta = cliente.get('/docencia/convocatorias')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert '/static/uploads/imagenes/conv.jpg' in cuerpo
+    assert 'aspect-video' in cuerpo
+    # Calendario vertical del examen: día, mes abreviado, año.
+    assert '>25<' in cuerpo
+    assert '>sep<' in cuerpo
+    assert '>2026<' in cuerpo
+    # Sin cierre no se muestra la línea de cierre.
+    assert 'Cierre: None' not in cuerpo
+
+
+def test_tarjetas_sin_destacada_usan_afiche_generico(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    _insertar_post(slug='sin-foto', titulo='Sin foto', contenido='<p>x</p>',
+                   categoria_ids=[str(categoria['_id'])])
+    _insertar_convocatoria(slug='conv-sin-foto', titulo='Conv sin foto',
+                           estado='publicada')
+    cuerpo_cat = _texto(cliente.get('/p/categoria/salud'))
+    assert 'afiche-generico.jpg' in cuerpo_cat
+    cuerpo_conv = _texto(cliente.get('/docencia/convocatorias'))
+    assert 'afiche-generico.jpg' in cuerpo_conv
 
 
 def test_post_hero_breadcrumb_y_fecha(cliente):

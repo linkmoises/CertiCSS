@@ -1,0 +1,65 @@
+{% set destacada_prefijo = destacada_prefijo | default('destacada') %}
+{% set destacada_valor = destacada_valor | default('') %}
+{% set destacada_subir_url = destacada_subir_url | default('') %}
+<div>
+    <span class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Imagen destacada</span>
+    <div class="aspect-video w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 flex items-center justify-center">
+        <img id="{{ destacada_prefijo }}_preview" src="{{ destacada_valor }}" alt=""
+            class="h-full w-full object-cover {% if not destacada_valor %}hidden{% endif %}">
+        <p id="{{ destacada_prefijo }}_vacia" class="{% if destacada_valor %}hidden {% endif %}text-sm text-gray-400">Sin imagen destacada</p>
+    </div>
+    <input type="hidden" name="imagen_destacada" id="{{ destacada_prefijo }}_valor" value="{{ destacada_valor }}">
+    <input type="file" id="{{ destacada_prefijo }}_archivo" accept="image/png,image/jpeg,image/jpg" hidden>
+    <div class="mt-2 flex gap-2">
+        <button type="button" id="{{ destacada_prefijo }}_subir"
+            class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Subir imagen destacada</button>
+        <button type="button" id="{{ destacada_prefijo }}_quitar"
+            class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white {% if not destacada_valor %}hidden{% endif %}">Quitar</button>
+    </div>
+    <p class="text-xs text-gray-400 mt-1.5">Se muestra en las tarjetas con relación 16:9. Si la dejas vacía, la tarjeta no lleva imagen.</p>
+</div>
+<script>
+(function () {
+    var prefijo = {{ destacada_prefijo | tojson }};
+    var subirUrl = {{ destacada_subir_url | tojson }};
+    var entrada = document.getElementById(prefijo + '_archivo');
+    var valor = document.getElementById(prefijo + '_valor');
+    var vista = document.getElementById(prefijo + '_preview');
+    var vacia = document.getElementById(prefijo + '_vacia');
+    var quitar = document.getElementById(prefijo + '_quitar');
+    document.getElementById(prefijo + '_subir').addEventListener('click', function () {
+        entrada.click();
+    });
+    entrada.addEventListener('change', function () {
+        var archivo = entrada.files && entrada.files[0];
+        if (!archivo || !subirUrl) { return; }
+        var datos = new FormData();
+        datos.append('archivo', archivo);
+        fetch(subirUrl, { method: 'POST', body: datos })
+            .then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (cuerpo) {
+                    if (!r.ok) { throw new Error((cuerpo && cuerpo.error) || 'No se pudo subir la imagen.'); }
+                    return cuerpo;
+                });
+            })
+            .then(function (cuerpo) {
+                valor.value = cuerpo.url;
+                vista.src = cuerpo.url;
+                vista.classList.remove('hidden');
+                vacia.classList.add('hidden');
+                quitar.classList.remove('hidden');
+            })
+            .catch(function (error) {
+                window.alert(error.message || 'No se pudo subir la imagen.');
+            })
+            .then(function () { entrada.value = ''; });
+    });
+    quitar.addEventListener('click', function () {
+        valor.value = '';
+        vista.removeAttribute('src');
+        vista.classList.add('hidden');
+        vacia.classList.remove('hidden');
+        quitar.classList.add('hidden');
+    });
+})();
+</script>

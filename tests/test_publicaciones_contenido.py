@@ -52,6 +52,7 @@ def _guardar_post(client, **kwargs):
         'resumen': kwargs.get('resumen', ''),
         'estado': kwargs.get('estado', 'publicado'),
         'fecha_programada': kwargs.get('fecha_programada', ''),
+        'imagen_destacada': kwargs.get('imagen_destacada', ''),
         'cuerpo_html': kwargs.get('cuerpo_html', '<p>Contenido</p>'),
     }
     return client.post('/tablero/publicaciones/posts/nuevo', data=datos)
@@ -155,6 +156,39 @@ def test_publicar_sin_fecha_asigna_la_fecha_actual(cliente):
     assert antes <= post['fecha_programada'] <= despues
 
 
+# --- Imagen destacada (posts y convocatorias) ---
+
+def test_post_imagen_destacada_se_guarda(cliente):
+    respuesta = _guardar_post(
+        cliente, imagen_destacada='/static/uploads/imagenes/foto.jpg')
+    assert respuesta.status_code == 302
+    assert pub_services.posts.docs[0]['imagen_destacada'] == '/static/uploads/imagenes/foto.jpg'
+
+
+def test_post_imagen_destacada_ajena_rechazada(cliente):
+    respuesta = _guardar_post(
+        cliente, imagen_destacada='https://example.com/x.jpg')
+    assert respuesta.status_code == 200
+    assert pub_services.posts.docs == []
+
+
+def test_convocatoria_imagen_destacada_se_guarda(cliente):
+    respuesta = _guardar_convocatoria(
+        cliente, imagen_destacada='/static/uploads/imagenes/conv.jpg',
+        fecha_examen='2026-03-15')
+    assert respuesta.status_code == 302
+    assert pub_services.convocatorias.docs[0]['imagen_destacada'] == '/static/uploads/imagenes/conv.jpg'
+
+
+def test_formularios_tienen_espacio_imagen_destacada():
+    parcial = (RAIZ / 'templates' / '_imagen_destacada.html').read_text(encoding='utf-8')
+    assert 'Imagen destacada' in parcial
+    assert 'aspect-video' in parcial
+    for nombre in ('publicaciones_post_form.html', 'publicaciones_convocatoria_form.html'):
+        texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
+        assert '_imagen_destacada.html' in texto, nombre
+
+
 # --- Editor e imagen a ancho completo ---
 
 def test_normalizar_linea_en_blanco_separa_parrafos():
@@ -196,6 +230,7 @@ def _guardar_convocatoria(client, **kwargs):
         'fecha_apertura': kwargs.get('fecha_apertura', ''),
         'fecha_cierre': kwargs.get('fecha_cierre', ''),
         'fecha_examen': kwargs.get('fecha_examen', ''),
+        'imagen_destacada': kwargs.get('imagen_destacada', ''),
         'documentos': '',
         'cuerpo_html': '<p>Bases</p>',
     }

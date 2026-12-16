@@ -113,6 +113,11 @@ def _procesar_guardado_post(post_existente):
 
     resumen = (request.form.get('resumen') or '').strip()
 
+    imagen_destacada = (request.form.get('imagen_destacada') or '').strip() or None
+    if imagen_destacada and not services.es_imagen_destacada_valida(imagen_destacada):
+        flash('La imagen destacada debe subirse con el botón del formulario.', 'danger')
+        return _render_formulario_post(editando, post_existente)
+
     contenido_crudo = (
         request.form.get('cuerpo_html')
         or request.form.get('cuerpo')
@@ -149,6 +154,7 @@ def _procesar_guardado_post(post_existente):
         'titulo': titulo,
         'slug': slug,
         'resumen': resumen,
+        'imagen_destacada': imagen_destacada,
         'contenido': contenido,
         'estado': estado,
         'fecha_programada': fecha_programada,
