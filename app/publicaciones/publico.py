@@ -17,6 +17,7 @@ Precedencia de rutas (Werkzeug ordena por complejidad, no por registro):
   (multi-segmento), para las que no hay ruta competidora.
 """
 
+import re as _re
 from datetime import date, datetime
 
 from flask import Response, abort, render_template, url_for
@@ -52,14 +53,75 @@ def _fecha_date(valor):
     return None
 
 
+_RE_ENCABEZADO = _re.compile(r'<(h[23])(\s[^>]*)?>(.*?)</\1>', _re.S | _re.I)
+
+
+def _indice_contenido(html_texto):
+    """Añade anclas a h2/h3 del contenido y devuelve (html, índice).
+
+    El índice es [{'id', 'titulo', 'nivel'}] en orden de aparición; si un
+    encabezado ya trae id, se respeta.
+    """
+    indice = []
+
+    def _anclar(match):
+        tag, atributos, interno = match.group(1), match.group(2) or '', match.group(3)
+        existente = _re.search(r'id="([^"]+)"', atributos)
+        if existente:
+            ancla = existente.group(1)
+        else:
+            ancla = f'seccion-{len(indice) + 1}'
+            atributos = f' id="{ancla}"' + atributos
+        titulo = _re.sub(r'<[^>]+>', '', interno).strip()
+        if titulo:
+            indice.append({'id': ancla, 'titulo': titulo, 'nivel': int(tag[1])})
+        return f'<{tag}{atributos}>{interno}</{tag}>'
+
+    return _RE_ENCABEZADO.sub(_anclar, html_texto or ''), indice
+
+
+def _paginas_relacionadas(pagina):
+    """Hermanas (mismo padre) e hijas publicadas de la página, ordenadas."""
+    def _clave(p):
+        try:
+            orden = int(p.get('orden') or 0)
+        except (TypeError, ValueError):
+            orden = 0
+        return (orden, (p.get('titulo') or '').lower())
+
+    propio_id = str(pagina.get('_id'))
+    clave = pagina.get('padre_clave') or ''
+    hermanas, hijas = [], []
+    if services.paginas is not None:
+        for doc in services.paginas.find({'estado': 'publicada'}):
+            doc_id = str(doc.get('_id'))
+            if doc_id == propio_id:
+                continue
+            if (doc.get('padre_clave') or '') == clave:
+                hermanas.append(doc)
+            elif doc.get('padre_tipo') == 'pagina' and str(doc.get('padre_id')) == propio_id:
+                hijas.append(doc)
+    for grupo in (hermanas, hijas):
+        grupo.sort(key=_clave)
+        for doc in grupo:
+            doc['url_publica'] = services.construir_url_pagina(doc)
+    return hermanas, hijas
+
+
 def render_pagina_publica(segmentos):
     """Resuelve y renderiza una pagina publica; 404 si no existe publicada."""
     pagina = services.resolver_pagina_publica(segmentos)
     if pagina is None:
         abort(404)
+    contenido, indice = _indice_contenido(pagina.get('contenido') or '')
+    hermanas, hijas = _paginas_relacionadas(pagina)
     return render_template(
         'publico_pagina.html',
         pagina=pagina,
+        contenido_con_indice=contenido,
+        indice=indice,
+        hermanas=hermanas,
+        hijas=hijas,
         ancestros=services.cadena_ancestros(pagina),
         url_publica=services.construir_url_pagina(pagina),
     )

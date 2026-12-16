@@ -466,6 +466,37 @@ def test_convocatorias_ancho_completo_3_por_fila_y_badge_como_eventos(cliente):
     assert '>Vigente</span>' in cuerpo
 
 
+def test_pagina_aside_con_indice_y_arbol(cliente):
+    historia = _insertar_pagina(
+        slug='historia', titulo='Historia',
+        contenido='<h2>Antecedentes</h2><p>Texto</p><h3>Detalle</h3><p>Más</p>')
+    _insertar_pagina(slug='mision', titulo='Misión')
+    _insertar_pagina(slug='sub-historia', titulo='Sub historia',
+                     padre_tipo='pagina', padre_id=str(historia['_id']),
+                     padre_clave=f"pagina:{historia['_id']}")
+    respuesta = cliente.get('/historia')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    # Índice con anclas inyectadas en el contenido.
+    assert 'En esta página' in cuerpo
+    assert 'Antecedentes' in cuerpo and 'href="#' in cuerpo
+    assert 'id="' in cuerpo
+    # Árbol: hermana e hija enlazadas.
+    assert 'Sigue leyendo' in cuerpo
+    assert '/mision' in cuerpo
+    assert '/historia/sub-historia' in cuerpo
+    # Sticky como en las estáticas.
+    assert 'lg:sticky' in cuerpo
+    # Sin hermanas, hijas ni encabezados, el aside no se pinta.
+    padre = _insertar_pagina(slug='padre-solo', titulo='Padre solo')
+    _insertar_pagina(slug='hija-sola', titulo='Hija sola', contenido='<p>solo</p>',
+                     padre_tipo='pagina', padre_id=str(padre['_id']),
+                     padre_clave=f"pagina:{padre['_id']}")
+    cuerpo_suelta = _texto(cliente.get('/padre-solo/hija-sola'))
+    assert 'Sigue leyendo' not in cuerpo_suelta
+    assert 'En esta página' not in cuerpo_suelta
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',

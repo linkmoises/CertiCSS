@@ -42,6 +42,9 @@ _HOSTS_YOUTUBE = {
 }
 _RE_EMBED_YOUTUBE = re.compile(r'^/embed/([A-Za-z0-9_-]{6,20})/?$')
 _RE_DIMENSION_IMG = re.compile(r'^\d+%?$')
+# id de ancla seguro en encabezados (índice «En esta página» de publicaciones).
+_RE_ID_ANCLA = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
+_TAGS_ENCABEZADO = {'h1', 'h2', 'h3', 'h4'}
 _RE_DIMENSION_IFRAME = re.compile(r'^\d+$')
 _ALLOW_YOUTUBE = {
     'accelerometer', 'autoplay', 'clipboard-write', 'encrypted-media',
@@ -251,6 +254,10 @@ class _LimpiadorHTML(HTMLParser):
                 else:
                     atributos = (f' href="{escape(seguro, quote=True)}"'
                                  ' rel="noopener noreferrer"')
+        elif tag in _TAGS_ENCABEZADO:
+            ident = next((v for k, v in attrs if k.lower() == 'id'), None)
+            if ident and _RE_ID_ANCLA.match(ident.strip()):
+                atributos = f' id="{escape(ident.strip(), quote=True)}"'
         elif tag == 'img':
             atributos = _atributos_img(attrs)
             if atributos is None:
