@@ -7,6 +7,7 @@ static/uploads/. Solo roles denadoi/administrador (publicaciones_required).
 
 import os
 import secrets
+from datetime import datetime
 
 from flask import current_app, jsonify, request
 from flask_login import current_user
@@ -81,3 +82,31 @@ def subir_imagen():
 def subir_documento():
     return _subir_multimedia('documentos', allowed_file_documents, ALLOWED_DOCUMENT_MIMETYPES,
                              MAX_DOCUMENTO_BYTES, 'documento')
+
+
+@publicaciones_bp.route('/tablero/publicaciones/biblioteca', methods=['GET'])
+@publicaciones_required
+def listar_biblioteca():
+    """Biblioteca de medios ya subidos (imágenes y documentos), recientes
+    primero, para reutilizarlos desde el editor sin volver a subirlos."""
+    archivos = []
+    for tipo, subcarpeta in (('imagen', 'imagenes'), ('documento', 'documentos')):
+        carpeta = os.path.join(current_app.static_folder, 'uploads', subcarpeta)
+        if not os.path.isdir(carpeta):
+            continue
+        for nombre_archivo in os.listdir(carpeta):
+            ruta = os.path.join(carpeta, nombre_archivo)
+            if not os.path.isfile(ruta):
+                continue
+            mtime = os.path.getmtime(ruta)
+            # El nombre guardado es <token>_<original>; se muestra el original.
+            original = nombre_archivo.split('_', 1)[1] if '_' in nombre_archivo else nombre_archivo
+            archivos.append({
+                'tipo': tipo,
+                'url': f'/static/uploads/{subcarpeta}/{nombre_archivo}',
+                'nombre': original,
+                'fecha': datetime.fromtimestamp(mtime).isoformat(timespec='seconds'),
+                '_mtime': mtime,
+            })
+    archivos.sort(key=lambda a: a.pop('_mtime'), reverse=True)
+    return jsonify({'archivos': archivos})

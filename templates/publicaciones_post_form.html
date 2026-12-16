@@ -113,6 +113,7 @@
                                     {% set contenido_inicial = post.contenido if post else '' %}
                                     {% set cargar_como_html = true %}
                                     {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
+                                    {% set biblioteca_url = url_for('publicaciones.listar_biblioteca') %}
                                     {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
                                     {% include '_editor_rico.html' %}
                                     <p class="text-xs text-gray-400 mt-1.5">

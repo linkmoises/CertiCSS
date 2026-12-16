@@ -297,6 +297,22 @@ def test_editor_inserta_tarjeta_documento_con_descripcion():
     assert 'Descripción breve del documento' in editor
 
 
+def test_editor_pide_titulo_texto_y_tiene_biblioteca():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    # Al insertar un documento se puede editar título y descripción.
+    assert 'Título del documento' in editor
+    assert 'Descripción breve del documento' in editor
+    # Al insertar una imagen se puede dar texto alternativo.
+    assert 'Texto alternativo' in editor
+    # Biblioteca para reutilizar lo ya subido.
+    assert 'Biblioteca de medios' in editor
+    assert 'biblioteca_url' in editor
+    for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
+                   'publicaciones_convocatoria_form.html'):
+        texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
+        assert 'biblioteca_url' in texto, nombre
+
+
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'cargar_como_html' in editor

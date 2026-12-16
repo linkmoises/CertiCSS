@@ -231,6 +231,27 @@ def test_subir_documento_pdf_ok(cliente, tmp_path):
     assert archivo.is_file()
 
 
+def test_biblioteca_lista_imagenes_y_documentos_subidos(cliente):
+    _entrar(cliente, 'denadoi')
+    _subir(cliente, '/tablero/publicaciones/subir-imagen', 'foto.png', _PNG_1X1, 'image/png')
+    _subir(cliente, '/tablero/publicaciones/subir-documento', 'bases.pdf', _PDF, 'application/pdf')
+    respuesta = cliente.get('/tablero/publicaciones/biblioteca')
+    assert respuesta.status_code == 200
+    archivos = respuesta.get_json()['archivos']
+    por_tipo = {a['tipo']: a for a in archivos}
+    assert por_tipo['imagen']['nombre'] == 'foto.png'
+    assert por_tipo['imagen']['url'].startswith('/static/uploads/imagenes/')
+    assert por_tipo['documento']['nombre'] == 'bases.pdf'
+    assert por_tipo['documento']['url'].startswith('/static/uploads/documentos/')
+    assert archivos[0]['tipo'] == 'documento'  # el más reciente primero
+
+
+def test_biblioteca_anonimo_401_y_participante_403(cliente):
+    assert cliente.get('/tablero/publicaciones/biblioteca').status_code == 401
+    _entrar(cliente, 'participante')
+    assert cliente.get('/tablero/publicaciones/biblioteca').status_code == 403
+
+
 def test_subir_sin_archivo_y_extension_invalida_400(cliente):
     _entrar(cliente, 'denadoi')
     respuesta = cliente.post('/tablero/publicaciones/subir-imagen', data={})
