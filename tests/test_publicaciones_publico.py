@@ -376,6 +376,10 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
     assert 'Docencia salud' in hero
     assert 'text-base' in hero and 'font-semibold' in hero
     assert 'items-center' in hero
+    # Hero ampliado verticalmente y menos espacio hasta el eyebrow/h1.
+    assert 'min-h-56' in hero
+    contenido = cuerpo[cuerpo.index('<!--====== CONTENIDO ======-->'):]
+    assert 'lg:pt-8' in contenido
     # La fecha va debajo del título, en el cuerpo (fuera del hero).
     assert '25 de septiembre de 2026' not in hero
     pos_titulo = cuerpo.index('<h1')

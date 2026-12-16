@@ -2079,8 +2079,8 @@ select {
   max-height: 100%;
 }
 
-.min-h-36 {
-  min-height: 9rem;
+.min-h-48 {
+  min-height: 12rem;
 }
 
 .min-h-\[100px\] {
@@ -5812,8 +5812,8 @@ select {
     display: none;
   }
 
-  .md\:min-h-44 {
-    min-height: 11rem;
+  .md\:min-h-56 {
+    min-height: 14rem;
   }
 
   .md\:w-1\/2 {
@@ -5909,6 +5909,11 @@ select {
     padding-right: 1.25rem;
   }
 
+  .md\:py-10 {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
   .md\:py-20 {
     padding-top: 5rem;
     padding-bottom: 5rem;
@@ -5917,11 +5922,6 @@ select {
   .md\:py-24 {
     padding-top: 6rem;
     padding-bottom: 6rem;
-  }
-
-  .md\:py-8 {
-    padding-top: 2rem;
-    padding-bottom: 2rem;
   }
 
   .md\:pl-12 {
@@ -6129,6 +6129,10 @@ select {
   .lg\:py-4 {
     padding-top: 1rem;
     padding-bottom: 1rem;
+  }
+
+  .lg\:pb-14 {
+    padding-bottom: 3.5rem;
   }
 
   .lg\:pb-24 {
