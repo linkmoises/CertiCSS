@@ -421,10 +421,13 @@ def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
     cuerpo = _texto(respuesta)
     assert '/static/uploads/imagenes/conv.jpg' in cuerpo
     assert 'aspect-video' in cuerpo
-    # Calendario vertical del examen: día, mes abreviado, año.
+    # Calendario de pared a la izquierda del título: año en la franja
+    # superior de color, día grande y mes abreviado debajo.
+    assert '>2026<' in cuerpo
     assert '>25<' in cuerpo
     assert '>sep<' in cuerpo
-    assert '>2026<' in cuerpo
+    assert cuerpo.index('>2026<') < cuerpo.index('Convocatoria con foto')
+    assert cuerpo.index('>25<') < cuerpo.index('Convocatoria con foto')
     # Sin cierre no se muestra la línea de cierre.
     assert 'Cierre: None' not in cuerpo
 
@@ -441,7 +444,7 @@ def test_tarjetas_sin_destacada_usan_afiche_generico(cliente):
     assert 'afiche-generico.jpg' in cuerpo_conv
 
 
-def test_convocatorias_ancho_completo_4_por_fila_y_badge_como_eventos(cliente):
+def test_convocatorias_ancho_completo_3_por_fila_y_badge_como_eventos(cliente):
     _insertar_convocatoria(slug='conv-ancha', titulo='Convocatoria ancha',
                            estado='publicada')
     respuesta = cliente.get('/docencia/convocatorias')
@@ -453,8 +456,9 @@ def test_convocatorias_ancho_completo_4_por_fila_y_badge_como_eventos(cliente):
     assert 'max-w-[85rem]' in listado
     assert 'max-w-[100rem]' not in listado
     assert 'w-full px-4' not in listado
-    # Cuatro tarjetas horizontales en pantallas anchas.
-    assert 'xl:grid-cols-4' in cuerpo
+    # Tres tarjetas horizontales en pantallas anchas.
+    assert 'lg:grid-cols-3' in cuerpo
+    assert 'xl:grid-cols-4' not in cuerpo
     # Badge de estado como el de los eventos en la landing: píldora
     # oscura sobre la esquina de la imagen.
     assert 'rounded-se-xl rounded-es-xl' in cuerpo
