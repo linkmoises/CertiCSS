@@ -374,6 +374,26 @@ def test_convocatoria_documentos_como_tarjetas(cliente):
     assert 'https://example.com/aviso.pdf' in cuerpo
 
 
+def test_post_tarjeta_documento_refleja_metadatos_actuales(cliente):
+    from test_publicaciones_posts import FakeCollection
+    pub_services.multimedia = FakeCollection()
+    destino = '/static/uploads/documentos/bases.pdf'
+    pub_services.multimedia.insert_one({
+        'url': destino, 'nombre': 'Título actualizado',
+        'descripcion': 'Descripción actualizada'})
+    _insertar_post(
+        slug='con-tarjeta', titulo='Con tarjeta',
+        contenido=(f'<p>Texto</p><a class="doc-tarjeta" href="{destino}" '
+                   'target="_blank" rel="noopener noreferrer">'
+                   '<span class="doc-tarjeta-titulo">Título viejo</span></a>'))
+    respuesta = cliente.get('/p/con-tarjeta')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Título actualizado' in cuerpo
+    assert 'Descripción actualizada' in cuerpo
+    assert 'Título viejo' not in cuerpo
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',

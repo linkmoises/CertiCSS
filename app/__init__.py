@@ -66,6 +66,7 @@ collection_paginas = db['paginas']
 collection_posts = db['posts']
 collection_categorias = db['categorias']
 collection_convocatorias = db['convocatorias']
+collection_multimedia = db['multimedia']
 
 # Exportar variables necesarias
 BASE_URL = config.BASE_URL                      # importado de config.py

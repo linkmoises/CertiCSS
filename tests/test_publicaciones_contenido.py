@@ -318,10 +318,42 @@ def test_editor_pide_titulo_texto_y_tiene_biblioteca():
     # Borrar archivos desde la misma biblioteca.
     assert 'data-eliminar' in editor
     assert 'biblioteca/eliminar' in editor
+    # Editar título/descripción del archivo en la biblioteca: se guardan
+    # como metadatos y las tarjetas ya insertadas los reflejan al mostrar.
+    assert 'data-editar' in editor
+    assert 'biblioteca/metadatos' in editor
+    assert 'Guardar cambios' in editor
     for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
                    'publicaciones_convocatoria_form.html'):
         texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
         assert 'biblioteca_url' in texto, nombre
+
+
+def test_procesar_metadatos_reemplaza_titulo_y_descripcion():
+    # La tarjeta guardada en el contenido es una foto del momento; al
+    # mostrar, los metadatos actuales del archivo mandan.
+    clase_falsa = type('C', (), {})  # placeholder, se usa FakeCollection real abajo
+    from test_publicaciones_posts import FakeCollection
+    pub_services.multimedia = FakeCollection()
+    try:
+        pub_services.multimedia.insert_one({
+            'url': '/static/uploads/documentos/a.pdf',
+            'nombre': 'Título nuevo',
+            'descripcion': 'Descripción nueva',
+        })
+        html = ('<p>x</p><a class="doc-tarjeta" href="/static/uploads/documentos/a.pdf" '
+                'target="_blank" rel="noopener noreferrer">'
+                '<span class="doc-tarjeta-titulo">Título viejo</span>'
+                '<span class="doc-tarjeta-desc">Descripción vieja</span></a>')
+        salida = pub_services.procesar_metadatos_tarjetas(html)
+        assert 'Título nuevo' in salida
+        assert 'Descripción nueva' in salida
+        assert 'Título viejo' not in salida
+        # Sin metadatos para esa URL, la tarjeta queda como está.
+        sin_meta = '<a class="doc-tarjeta" href="/static/uploads/documentos/otra.pdf" target="_blank" rel="noopener noreferrer"><span class="doc-tarjeta-titulo">Intacta</span></a>'
+        assert pub_services.procesar_metadatos_tarjetas(sin_meta) == sin_meta
+    finally:
+        pub_services.multimedia = None
 
 
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():

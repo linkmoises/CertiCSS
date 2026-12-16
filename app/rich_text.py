@@ -325,6 +325,17 @@ class _LimpiadorHTML(HTMLParser):
         return ''.join(self._salida)
 
 
+# Proveedor opcional de metadatos de documentos (biblioteca de medios):
+# si está registrado, el HTML saneado pasa por él para refrescar las
+# tarjetas de documento con el título/descripción actuales del archivo.
+_proveedor_metadatos = None
+
+
+def establecer_proveedor_metadatos(proveedor):
+    global _proveedor_metadatos
+    _proveedor_metadatos = proveedor
+
+
 def sanitizar_html(texto):
     """Devuelve el HTML del mensaje limitado a etiquetas y atributos seguros."""
     if not texto:
@@ -332,7 +343,13 @@ def sanitizar_html(texto):
     parser = _LimpiadorHTML()
     parser.feed(texto)
     parser.close()
-    return parser.resultado()
+    resultado = parser.resultado()
+    if _proveedor_metadatos is not None and 'doc-tarjeta' in resultado:
+        try:
+            resultado = _proveedor_metadatos(resultado)
+        except Exception:
+            pass  # Sin metadatos se muestra la tarjeta tal cual venía.
+    return resultado
 
 
 class _ExtractorTexto(HTMLParser):

@@ -23,6 +23,7 @@ paginas = None
 posts = None
 categorias = None
 convocatorias = None
+multimedia = None
 
 
 _RE_CODIFICADO = re.compile(
@@ -110,12 +111,55 @@ def paginar_lista(items, pagina=1, por_pagina=POR_PAGINA_LISTADOS):
     return items[inicio:inicio + por_pagina], total, total_paginas, pagina
 
 
+_RE_TARJETA_DOC = re.compile(r'<a class="doc-tarjeta" href="([^"]*)"[^>]*>(.*?)</a>', re.S)
+_RE_TITULO_TARJETA = re.compile(r'<span class="doc-tarjeta-titulo">(.*?)</span>', re.S)
+
+
+def procesar_metadatos_tarjetas(html_texto):
+    """Refresca las tarjetas de documento con los metadatos actuales.
+
+    La tarjeta guardada en el contenido es una foto del momento de la
+    inserción; si el archivo tiene metadatos en la biblioteca (título y
+    descripción guardados), se sustituyen título y descripción por los
+    actuales — así un cambio en la biblioteca se refleja en todas las
+    páginas/posts que usan el archivo. Sin metadatos, no se toca nada.
+    """
+    if not html_texto or 'doc-tarjeta' not in html_texto or multimedia is None:
+        return html_texto
+    urls = {_html.unescape(m.group(1)) for m in _RE_TARJETA_DOC.finditer(html_texto)}
+    if not urls:
+        return html_texto
+    metas = {}
+    for doc in multimedia.find({'url': {'$in': list(urls)}}):
+        if doc.get('url'):
+            metas[doc['url']] = doc
+    if not metas:
+        return html_texto
+
+    def _reemplazar(m):
+        meta = metas.get(_html.unescape(m.group(1)))
+        if not meta:
+            return m.group(0)
+        titulo_match = _RE_TITULO_TARJETA.search(m.group(2))
+        titulo_actual = titulo_match.group(1) if titulo_match else ''
+        titulo_nuevo = (meta.get('nombre') or '').strip() or titulo_actual
+        descripcion_nueva = (meta.get('descripcion') or '').strip()
+        spans = f'<span class="doc-tarjeta-titulo">{_html.escape(titulo_nuevo)}</span>'
+        if descripcion_nueva:
+            spans += f'<span class="doc-tarjeta-desc">{_html.escape(descripcion_nueva)}</span>'
+        return (f'<a class="doc-tarjeta" href="{m.group(1)}" target="_blank" '
+                f'rel="noopener noreferrer">{spans}</a>')
+
+    return _RE_TARJETA_DOC.sub(_reemplazar, html_texto)
+
+
 def init_publicaciones_services(db):
-    global paginas, posts, categorias, convocatorias
+    global paginas, posts, categorias, convocatorias, multimedia
     paginas = db['paginas']
     posts = db['posts']
     categorias = db['categorias']
     convocatorias = db['convocatorias']
+    multimedia = db['multimedia']
 
     # Índices: un fallo al crearlos no debe impedir el arranque (patrón votacion).
     indices = [
@@ -124,6 +168,7 @@ def init_publicaciones_services(db):
         (categorias, [('slug', ASCENDING)], {'unique': True}),
         (convocatorias, [('slug', ASCENDING)], {'unique': True}),
         (convocatorias, [('fecha_cierre', ASCENDING)], {}),
+        (multimedia, [('url', ASCENDING)], {'unique': True}),
     ]
     for coleccion, claves, kwargs in indices:
         try:

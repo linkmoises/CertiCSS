@@ -22,8 +22,14 @@ from app.helpers import (
     validate_file_content,
 )
 from app.logs import log_event
+import app.rich_text as _rich_text
 from app.publicaciones import publicaciones_bp
+from app.publicaciones import services
 from app.publicaciones.decoradores import publicaciones_required
+
+# Las tarjetas de documento ya insertadas se refrescan al mostrarse con
+# el título/descripción actuales del archivo en la biblioteca.
+_rich_text.establecer_proveedor_metadatos(services.procesar_metadatos_tarjetas)
 
 
 MAX_IMAGEN_BYTES = 10 * 1024 * 1024
@@ -109,8 +115,33 @@ def listar_biblioteca():
                 'fecha': datetime.fromtimestamp(mtime).isoformat(timespec='seconds'),
                 '_mtime': mtime,
             })
+    metas = {}
+    if services.multimedia is not None:
+        for doc in services.multimedia.find({}):
+            if doc.get('url'):
+                metas[doc['url']] = doc
+    for archivo in archivos:
+        meta = metas.get(archivo['url']) or {}
+        archivo['titulo'] = meta.get('nombre') or archivo['nombre']
+        archivo['descripcion'] = meta.get('descripcion') or ''
+        if archivo['tipo'] == 'documento' and meta.get('nombre'):
+            archivo['nombre'] = meta['nombre']
     archivos.sort(key=lambda a: a.pop('_mtime'), reverse=True)
     return jsonify({'archivos': archivos})
+
+
+def _ruta_biblioteca(url):
+    """Ruta en disco de un archivo de la biblioteca, o None si la URL no
+    es una ruta propia válida (/static/uploads/<tipo>/<archivo>)."""
+    partes = [p for p in urlsplit(url or '').path.split('/') if p]
+    if (len(partes) != 4 or partes[0] != 'static' or partes[1] != 'uploads'
+            or partes[2] not in ('imagenes', 'documentos')):
+        return None
+    carpeta = os.path.realpath(os.path.join(current_app.static_folder, 'uploads', partes[2]))
+    ruta = os.path.realpath(os.path.join(carpeta, os.path.basename(partes[3])))
+    if not ruta.startswith(carpeta + os.sep):
+        return None
+    return ruta
 
 
 @publicaciones_bp.route('/tablero/publicaciones/biblioteca/eliminar', methods=['POST'])
@@ -121,15 +152,43 @@ def eliminar_biblioteca():
     cosa (travesías, rutas ajenas, inexistentes) responde 404."""
     datos = request.get_json(silent=True) or {}
     url = (datos.get('url') or request.form.get('url') or '').strip()
-    partes = [p for p in urlsplit(url).path.split('/') if p]
-    if (len(partes) != 4 or partes[0] != 'static' or partes[1] != 'uploads'
-            or partes[2] not in ('imagenes', 'documentos')):
+    ruta = _ruta_biblioteca(url)
+    if ruta is None:
         return jsonify({'error': 'Ruta no válida.'}), 404
-    carpeta = os.path.realpath(os.path.join(current_app.static_folder, 'uploads', partes[2]))
-    ruta = os.path.realpath(os.path.join(carpeta, os.path.basename(partes[3])))
-    if not ruta.startswith(carpeta + os.sep) or not os.path.isfile(ruta):
+    if not os.path.isfile(ruta):
         return jsonify({'error': 'El archivo no existe.'}), 404
     os.remove(ruta)
     correo = getattr(current_user, 'email', '') or getattr(current_user, 'id', '')
     log_event(f'Usuario [{correo}] eliminó de la biblioteca: {os.path.basename(ruta)}.')
+    return jsonify({'ok': True})
+
+
+@publicaciones_bp.route('/tablero/publicaciones/biblioteca/metadatos', methods=['POST'])
+@publicaciones_required
+def guardar_metadatos_biblioteca():
+    """Guarda título/descripción de un archivo de la biblioteca. Las
+    tarjetas ya insertadas con ese archivo los reflejan al mostrarse
+    (referencia viva por URL), sin tocar el contenido guardado."""
+    if services.multimedia is None:
+        return jsonify({'error': 'La biblioteca no está disponible.'}), 503
+    datos = request.get_json(silent=True) or {}
+    url = (datos.get('url') or '').strip()
+    if _ruta_biblioteca(url) is None:
+        return jsonify({'error': 'Ruta no válida.'}), 404
+    titulo = (datos.get('titulo') or '').strip()
+    if not titulo:
+        return jsonify({'error': 'El título es obligatorio.'}), 400
+    descripcion = (datos.get('descripcion') or '').strip()
+    ahora = datetime.utcnow()
+    existente = services.multimedia.find_one({'url': url})
+    if existente:
+        services.multimedia.update_one(
+            {'url': url},
+            {'$set': {'nombre': titulo, 'descripcion': descripcion, 'actualizado_en': ahora}})
+    else:
+        services.multimedia.insert_one({
+            'url': url, 'nombre': titulo, 'descripcion': descripcion,
+            'creado_en': ahora, 'actualizado_en': ahora})
+    correo = getattr(current_user, 'email', '') or getattr(current_user, 'id', '')
+    log_event(f'Usuario [{correo}] actualizó los datos de la biblioteca: {os.path.basename(url)}.')
     return jsonify({'ok': True})

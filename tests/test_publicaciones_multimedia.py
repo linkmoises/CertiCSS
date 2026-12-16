@@ -278,6 +278,42 @@ def test_biblioteca_eliminar_anonimo_401_y_participante_403(cliente):
                         json={'url': '/static/uploads/imagenes/x.png'}).status_code == 403
 
 
+def test_biblioteca_metadatos_se_guardan_y_se_listan(cliente):
+    from app.publicaciones import services as pub_services
+    from test_publicaciones_posts import FakeCollection
+    pub_services.multimedia = FakeCollection()
+    try:
+        _entrar(cliente, 'denadoi')
+        subida = _subir(cliente, '/tablero/publicaciones/subir-documento', 'bases.pdf', _PDF, 'application/pdf')
+        url = subida.get_json()['url']
+        respuesta = cliente.post('/tablero/publicaciones/biblioteca/metadatos', json={
+            'url': url, 'titulo': 'Bases 2027', 'descripcion': 'Requisitos del proceso'})
+        assert respuesta.status_code == 200
+        archivos = cliente.get('/tablero/publicaciones/biblioteca').get_json()['archivos']
+        doc = [a for a in archivos if a['url'] == url][0]
+        assert doc['nombre'] == 'Bases 2027'
+        assert doc['descripcion'] == 'Requisitos del proceso'
+    finally:
+        pub_services.multimedia = None
+
+
+def test_biblioteca_metadatos_roles_y_ruta_invalida(cliente):
+    from app.publicaciones import services as pub_services
+    from test_publicaciones_posts import FakeCollection
+    pub_services.multimedia = FakeCollection()
+    try:
+        assert cliente.post('/tablero/publicaciones/biblioteca/metadatos', json={
+            'url': '/static/uploads/documentos/x.pdf', 'titulo': 'X', 'descripcion': ''}).status_code == 401
+        _entrar(cliente, 'participante')
+        assert cliente.post('/tablero/publicaciones/biblioteca/metadatos', json={
+            'url': '/static/uploads/documentos/x.pdf', 'titulo': 'X', 'descripcion': ''}).status_code == 403
+        _entrar(cliente, 'administrador')
+        assert cliente.post('/tablero/publicaciones/biblioteca/metadatos', json={
+            'url': '../../etc/passwd', 'titulo': 'X', 'descripcion': ''}).status_code == 404
+    finally:
+        pub_services.multimedia = None
+
+
 def test_subir_sin_archivo_y_extension_invalida_400(cliente):
     _entrar(cliente, 'denadoi')
     respuesta = cliente.post('/tablero/publicaciones/subir-imagen', data={})

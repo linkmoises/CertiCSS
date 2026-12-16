@@ -240,9 +240,11 @@
         tituloWrap.classList.toggle('hidden', esImagen);
         descWrap.classList.toggle('hidden', esImagen);
         altWrap.classList.toggle('hidden', !esImagen);
-        tituloInput.value = adjuntoPendiente.nombre;
-        document.getElementById('{{ editor_id }}_adjunto_desc').value = '';
-        altInput.value = '';
+        tituloInput.value = adjuntoPendiente.titulo || adjuntoPendiente.nombre;
+        document.getElementById('{{ editor_id }}_adjunto_desc').value = adjuntoPendiente.descripcion || '';
+        altInput.value = adjuntoPendiente.titulo && adjuntoPendiente.tipo === 'imagen' ? adjuntoPendiente.titulo : '';
+        document.getElementById('{{ editor_id }}_adjunto_insertar').textContent =
+            adjuntoPendiente.modo === 'editar' ? 'Guardar cambios' : 'Insertar en el contenido';
         if (buscarWrapBiblioteca) { buscarWrapBiblioteca.classList.add('hidden'); }
         listaBiblioteca.classList.add('hidden');
         detalleBiblioteca.classList.remove('hidden');
@@ -257,18 +259,49 @@
         if (buscarWrapBiblioteca) { buscarWrapBiblioteca.classList.remove('hidden'); }
     }
 
+    function guardarMetadatosAdjunto(titulo, descripcion) {
+        // Los metadatos solo aplican a documentos: la tarjeta viva se
+        // alimenta de ellos. Las imágenes usan su texto alternativo tal cual.
+        if (!adjuntoPendiente || adjuntoPendiente.tipo !== 'documento') {
+            return Promise.resolve();
+        }
+        return fetch(bibliotecaUrl.replace(/\/biblioteca$/, '/biblioteca/metadatos'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: adjuntoPendiente.url, titulo: titulo, descripcion: descripcion })
+        }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (cuerpo) {
+                if (!r.ok) { throw new Error((cuerpo && cuerpo.error) || 'No se pudieron guardar los datos.'); }
+                return cuerpo;
+            });
+        }).catch(function (error) {
+            window.alert(error.message || 'No se pudieron guardar los datos.');
+        });
+    }
+
     function insertarAdjuntoPendiente() {
         if (!adjuntoPendiente) { return; }
-        if (adjuntoPendiente.tipo === 'imagen') {
-            insertarImagen(adjuntoPendiente.url,
-                document.getElementById('{{ editor_id }}_adjunto_alt').value);
-        } else {
-            var titulo = document.getElementById('{{ editor_id }}_adjunto_titulo').value.trim() || adjuntoPendiente.nombre;
-            var descripcion = document.getElementById('{{ editor_id }}_adjunto_desc').value.trim();
-            insertarDocumento(adjuntoPendiente.url, titulo, descripcion);
-        }
-        adjuntoPendiente = null;
-        cerrarBiblioteca();
+        var pendiente = adjuntoPendiente;
+        var esEdicion = pendiente.modo === 'editar';
+        var titulo = document.getElementById('{{ editor_id }}_adjunto_titulo').value.trim() || pendiente.nombre;
+        var descripcion = document.getElementById('{{ editor_id }}_adjunto_desc').value.trim();
+        guardarMetadatosAdjunto(titulo, descripcion).then(function () {
+            if (esEdicion) {
+                adjuntoPendiente = null;
+                archivosBiblioteca = [];
+                volverBiblioteca();
+                cargarBiblioteca();
+                return;
+            }
+            if (pendiente.tipo === 'imagen') {
+                insertarImagen(pendiente.url,
+                    document.getElementById('{{ editor_id }}_adjunto_alt').value);
+            } else {
+                insertarDocumento(pendiente.url, titulo, descripcion);
+            }
+            adjuntoPendiente = null;
+            cerrarBiblioteca();
+        });
     }
 
     function renderBiblioteca() {
@@ -284,12 +317,15 @@
             var encabezado = a.tipo === 'imagen'
                 ? '<img src="' + escaparHtml(a.url) + '" alt="" class="h-28 w-full object-cover rounded-lg">'
                 : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-2 py-1 text-xs font-semibold">DOC</span>';
+            var datosAdjunto = ' data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-nombre="' + escaparHtml(a.nombre) + '" data-titulo="' + escaparHtml(a.titulo || a.nombre) + '" data-descripcion="' + escaparHtml(a.descripcion || '') + '"';
             return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3 hover:border-blue-400">' +
-                '<button type="button" data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-nombre="' + escaparHtml(a.nombre) + '" class="block w-full text-left">' +
+                '<button type="button"' + datosAdjunto + ' class="block w-full text-left">' +
                 encabezado +
                 '<span class="block mt-2 text-sm font-medium text-gray-800 dark:text-neutral-200 break-words">' + escaparHtml(a.nombre) + '</span>' +
                 '<span class="block text-xs text-gray-400">' + escaparHtml(a.fecha || '') + '</span></button>' +
-                '<button type="button" data-eliminar="' + escaparHtml(a.url) + '" title="Eliminar archivo" aria-label="Eliminar archivo" class="absolute top-2 right-2 py-1 px-2 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100">Eliminar</button></div>';
+                '<span class="absolute top-2 right-2 inline-flex gap-1">' +
+                '<button type="button" data-editar="1"' + datosAdjunto + ' title="Editar título y descripción" aria-label="Editar título y descripción" class="py-1 px-2 text-xs font-medium rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Editar</button>' +
+                '<button type="button" data-eliminar="' + escaparHtml(a.url) + '" title="Eliminar archivo" aria-label="Eliminar archivo" class="py-1 px-2 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100">Eliminar</button></span></div>';
         }).join('');
     }
 
@@ -315,11 +351,7 @@
             });
     }
 
-    function abrirBiblioteca() {
-        if (!modalBiblioteca) { return; }
-        volverBiblioteca();
-        modalBiblioteca.classList.remove('hidden');
-        if (archivosBiblioteca.length) { renderBiblioteca(); return; }
+    function cargarBiblioteca() {
         listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">Cargando…</p>';
         fetch(bibliotecaUrl)
             .then(function (r) { return r.json(); })
@@ -330,6 +362,14 @@
             .catch(function () {
                 listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">No se pudo cargar la biblioteca.</p>';
             });
+    }
+
+    function abrirBiblioteca() {
+        if (!modalBiblioteca) { return; }
+        volverBiblioteca();
+        modalBiblioteca.classList.remove('hidden');
+        if (archivosBiblioteca.length) { renderBiblioteca(); return; }
+        cargarBiblioteca();
     }
 
     function cerrarBiblioteca() {
@@ -350,12 +390,28 @@
                 eliminarDeBiblioteca(eliminar.dataset.eliminar);
                 return;
             }
+            var editar = evento.target.closest('[data-editar]');
+            if (editar) {
+                adjuntoPendiente = {
+                    tipo: editar.dataset.tipo,
+                    url: editar.dataset.url,
+                    nombre: editar.dataset.nombre,
+                    titulo: editar.dataset.titulo,
+                    descripcion: editar.dataset.descripcion,
+                    modo: 'editar'
+                };
+                mostrarDetalleAdjunto();
+                return;
+            }
             var boton = evento.target.closest('[data-url]');
             if (!boton) { return; }
             adjuntoPendiente = {
                 tipo: boton.dataset.tipo,
                 url: boton.dataset.url,
-                nombre: boton.dataset.nombre
+                nombre: boton.dataset.nombre,
+                titulo: boton.dataset.titulo,
+                descripcion: boton.dataset.descripcion,
+                modo: 'insertar'
             };
             mostrarDetalleAdjunto();
         });
