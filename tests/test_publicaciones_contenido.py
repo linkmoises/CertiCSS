@@ -307,6 +307,17 @@ def test_editor_pide_titulo_texto_y_tiene_biblioteca():
     # Biblioteca para reutilizar lo ya subido.
     assert 'Biblioteca de medios' in editor
     assert 'biblioteca_url' in editor
+    # Flujo tipo WordPress: subir desde la biblioteca y, al terminar la
+    # subida, completar un formulario de detalle (título/descripción)
+    # cuyos valores van a la tarjeta; sin prompt() para título/texto.
+    assert 'Subir archivos' in editor
+    assert 'Insertar en el contenido' in editor
+    assert 'adjunto_titulo' in editor
+    assert "prompt('Título del documento:'" not in editor
+    assert "prompt('Texto alternativo" not in editor
+    # Borrar archivos desde la misma biblioteca.
+    assert 'data-eliminar' in editor
+    assert 'biblioteca/eliminar' in editor
     for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
                    'publicaciones_convocatoria_form.html'):
         texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')

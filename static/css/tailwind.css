@@ -2075,6 +2075,10 @@ select {
   height: 1px;
 }
 
+.max-h-48 {
+  max-height: 12rem;
+}
+
 .max-h-\[80vh\] {
   max-height: 80vh;
 }

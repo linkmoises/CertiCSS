@@ -54,14 +54,37 @@
         <div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
             <div class="px-5 py-4 border-b border-gray-200 dark:border-neutral-700 flex items-center justify-between gap-3">
                 <h3 class="text-lg font-semibold text-gray-800 dark:text-neutral-100">Biblioteca de medios</h3>
-                <button type="button" id="{{ editor_id }}_biblioteca_cerrar" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cerrar</button>
+                <div class="inline-flex gap-x-2">
+                    <button type="button" id="{{ editor_id }}_biblioteca_subir" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Subir archivos</button>
+                    <button type="button" id="{{ editor_id }}_biblioteca_cerrar" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cerrar</button>
+                </div>
             </div>
-            <div class="px-5 py-3 border-b border-gray-200 dark:border-neutral-700">
+            <div id="{{ editor_id }}_biblioteca_buscar_wrap" class="px-5 py-3 border-b border-gray-200 dark:border-neutral-700">
                 <input type="text" id="{{ editor_id }}_biblioteca_buscar" placeholder="Buscar por nombre..." autocomplete="off"
                     class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
             </div>
             <div id="{{ editor_id }}_biblioteca_lista" class="p-5 overflow-y-auto grid gap-3 sm:grid-cols-2">
                 <p class="text-sm text-gray-500">Cargando…</p>
+            </div>
+            <input type="file" id="{{ editor_id }}_biblioteca_archivo" accept="image/png,image/jpeg,image/jpg,.pdf,.ppt,.pptx,.doc,.docx" hidden>
+            <div id="{{ editor_id }}_biblioteca_detalle" class="hidden p-5 overflow-y-auto">
+                <div id="{{ editor_id }}_adjunto_vista" class="mb-4"></div>
+                <div id="{{ editor_id }}_adjunto_titulo_wrap" class="mb-4">
+                    <label for="{{ editor_id }}_adjunto_titulo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Título del documento</label>
+                    <input type="text" id="{{ editor_id }}_adjunto_titulo" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                </div>
+                <div id="{{ editor_id }}_adjunto_desc_wrap" class="mb-4">
+                    <label for="{{ editor_id }}_adjunto_desc" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Descripción breve del documento</label>
+                    <textarea id="{{ editor_id }}_adjunto_desc" rows="3" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
+                </div>
+                <div id="{{ editor_id }}_adjunto_alt_wrap" class="mb-4 hidden">
+                    <label for="{{ editor_id }}_adjunto_alt" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Texto alternativo de la imagen</label>
+                    <input type="text" id="{{ editor_id }}_adjunto_alt" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                </div>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" id="{{ editor_id }}_adjunto_cancelar" class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cancelar</button>
+                    <button type="button" id="{{ editor_id }}_adjunto_insertar" class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Insertar en el contenido</button>
+                </div>
             </div>
         </div>
     </div>
@@ -136,18 +159,14 @@
         }
     }
 
-    function insertarImagen(url) {
-        var alt = window.prompt('Texto alternativo de la imagen (opcional):', '') || '';
+    function insertarImagen(url, alt) {
         editor.focus();
         document.execCommand('insertHTML', false,
-            '<img src="' + escaparHtml(url) + '" alt="' + escaparHtml(alt) + '">');
+            '<img src="' + escaparHtml(url) + '" alt="' + escaparHtml(alt || '') + '">');
         sincronizar();
     }
 
-    function insertarDocumento(url, nombreSugerido) {
-        var titulo = window.prompt('Título del documento:', nombreSugerido);
-        if (titulo === null || !titulo.trim()) { titulo = nombreSugerido; }
-        var descripcion = window.prompt('Descripción breve del documento (opcional):', '') || '';
+    function insertarDocumento(url, titulo, descripcion) {
         editor.focus();
         var tarjeta = '<a class="doc-tarjeta" href="' + escaparHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
             '<span class="doc-tarjeta-titulo">' + escaparHtml(titulo) + '</span>' +
@@ -172,11 +191,12 @@
                 });
             })
             .then(function (cuerpo) {
-                if (esImagen) {
-                    insertarImagen(cuerpo.url);
-                } else {
-                    insertarDocumento(cuerpo.url, cuerpo.nombre);
-                }
+                adjuntoPendiente = {
+                    tipo: esImagen ? 'imagen' : 'documento',
+                    url: cuerpo.url,
+                    nombre: cuerpo.nombre
+                };
+                mostrarDetalleAdjunto();
             })
             .catch(function (error) {
                 window.alert(error.message || 'No se pudo subir el archivo.');
@@ -201,6 +221,55 @@
     var listaBiblioteca = document.getElementById('{{ editor_id }}_biblioteca_lista');
     var buscarBiblioteca = document.getElementById('{{ editor_id }}_biblioteca_buscar');
     var archivosBiblioteca = [];
+    var buscarWrapBiblioteca = document.getElementById('{{ editor_id }}_biblioteca_buscar_wrap');
+    var detalleBiblioteca = document.getElementById('{{ editor_id }}_biblioteca_detalle');
+    var adjuntoPendiente = null;
+
+    function mostrarDetalleAdjunto() {
+        if (!modalBiblioteca || !detalleBiblioteca || !adjuntoPendiente) { return; }
+        var esImagen = adjuntoPendiente.tipo === 'imagen';
+        var vista = document.getElementById('{{ editor_id }}_adjunto_vista');
+        var tituloWrap = document.getElementById('{{ editor_id }}_adjunto_titulo_wrap');
+        var descWrap = document.getElementById('{{ editor_id }}_adjunto_desc_wrap');
+        var altWrap = document.getElementById('{{ editor_id }}_adjunto_alt_wrap');
+        var tituloInput = document.getElementById('{{ editor_id }}_adjunto_titulo');
+        var altInput = document.getElementById('{{ editor_id }}_adjunto_alt');
+        vista.innerHTML = esImagen
+            ? '<img src="' + escaparHtml(adjuntoPendiente.url) + '" alt="" class="max-h-48 rounded-lg">'
+            : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-3 py-2 text-sm font-semibold">DOC</span> <span class="text-sm text-gray-700 dark:text-neutral-300">' + escaparHtml(adjuntoPendiente.nombre) + '</span>';
+        tituloWrap.classList.toggle('hidden', esImagen);
+        descWrap.classList.toggle('hidden', esImagen);
+        altWrap.classList.toggle('hidden', !esImagen);
+        tituloInput.value = adjuntoPendiente.nombre;
+        document.getElementById('{{ editor_id }}_adjunto_desc').value = '';
+        altInput.value = '';
+        if (buscarWrapBiblioteca) { buscarWrapBiblioteca.classList.add('hidden'); }
+        listaBiblioteca.classList.add('hidden');
+        detalleBiblioteca.classList.remove('hidden');
+        modalBiblioteca.classList.remove('hidden');
+        if (esImagen) { altInput.focus(); } else { tituloInput.focus(); tituloInput.select(); }
+    }
+
+    function volverBiblioteca() {
+        if (!modalBiblioteca || !detalleBiblioteca) { return; }
+        detalleBiblioteca.classList.add('hidden');
+        listaBiblioteca.classList.remove('hidden');
+        if (buscarWrapBiblioteca) { buscarWrapBiblioteca.classList.remove('hidden'); }
+    }
+
+    function insertarAdjuntoPendiente() {
+        if (!adjuntoPendiente) { return; }
+        if (adjuntoPendiente.tipo === 'imagen') {
+            insertarImagen(adjuntoPendiente.url,
+                document.getElementById('{{ editor_id }}_adjunto_alt').value);
+        } else {
+            var titulo = document.getElementById('{{ editor_id }}_adjunto_titulo').value.trim() || adjuntoPendiente.nombre;
+            var descripcion = document.getElementById('{{ editor_id }}_adjunto_desc').value.trim();
+            insertarDocumento(adjuntoPendiente.url, titulo, descripcion);
+        }
+        adjuntoPendiente = null;
+        cerrarBiblioteca();
+    }
 
     function renderBiblioteca() {
         var q = (buscarBiblioteca.value || '').toLowerCase();
@@ -215,15 +284,40 @@
             var encabezado = a.tipo === 'imagen'
                 ? '<img src="' + escaparHtml(a.url) + '" alt="" class="h-28 w-full object-cover rounded-lg">'
                 : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-2 py-1 text-xs font-semibold">DOC</span>';
-            return '<button type="button" data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-nombre="' + escaparHtml(a.nombre) + '" class="text-left border border-gray-200 dark:border-neutral-700 rounded-xl p-3 hover:border-blue-400">' +
+            return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3 hover:border-blue-400">' +
+                '<button type="button" data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-nombre="' + escaparHtml(a.nombre) + '" class="block w-full text-left">' +
                 encabezado +
                 '<span class="block mt-2 text-sm font-medium text-gray-800 dark:text-neutral-200 break-words">' + escaparHtml(a.nombre) + '</span>' +
-                '<span class="block text-xs text-gray-400">' + escaparHtml(a.fecha || '') + '</span></button>';
+                '<span class="block text-xs text-gray-400">' + escaparHtml(a.fecha || '') + '</span></button>' +
+                '<button type="button" data-eliminar="' + escaparHtml(a.url) + '" title="Eliminar archivo" aria-label="Eliminar archivo" class="absolute top-2 right-2 py-1 px-2 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100">Eliminar</button></div>';
         }).join('');
+    }
+
+    function eliminarDeBiblioteca(url) {
+        if (!window.confirm('¿Eliminar este archivo? Los contenidos que ya lo enlazan dejarán de mostrarlo.')) { return; }
+        var eliminarUrl = bibliotecaUrl.replace(/\/biblioteca$/, '/biblioteca/eliminar');
+        fetch(eliminarUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: url })
+        }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (cuerpo) {
+                    if (!r.ok) { throw new Error((cuerpo && cuerpo.error) || 'No se pudo eliminar el archivo.'); }
+                    return cuerpo;
+                });
+            })
+            .then(function () {
+                archivosBiblioteca = archivosBiblioteca.filter(function (a) { return a.url !== url; });
+                renderBiblioteca();
+            })
+            .catch(function (error) {
+                window.alert(error.message || 'No se pudo eliminar el archivo.');
+            });
     }
 
     function abrirBiblioteca() {
         if (!modalBiblioteca) { return; }
+        volverBiblioteca();
         modalBiblioteca.classList.remove('hidden');
         if (archivosBiblioteca.length) { renderBiblioteca(); return; }
         listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">Cargando…</p>';
@@ -239,6 +333,8 @@
     }
 
     function cerrarBiblioteca() {
+        adjuntoPendiente = null;
+        volverBiblioteca();
         if (modalBiblioteca) { modalBiblioteca.classList.add('hidden'); }
     }
 
@@ -249,15 +345,38 @@
             if (evento.target === modalBiblioteca) { cerrarBiblioteca(); }
         });
         listaBiblioteca.addEventListener('click', function (evento) {
+            var eliminar = evento.target.closest('[data-eliminar]');
+            if (eliminar) {
+                eliminarDeBiblioteca(eliminar.dataset.eliminar);
+                return;
+            }
             var boton = evento.target.closest('[data-url]');
             if (!boton) { return; }
-            cerrarBiblioteca();
-            if (boton.dataset.tipo === 'imagen') {
-                insertarImagen(boton.dataset.url);
-            } else {
-                insertarDocumento(boton.dataset.url, boton.dataset.nombre);
-            }
+            adjuntoPendiente = {
+                tipo: boton.dataset.tipo,
+                url: boton.dataset.url,
+                nombre: boton.dataset.nombre
+            };
+            mostrarDetalleAdjunto();
         });
+        document.getElementById('{{ editor_id }}_biblioteca_subir').addEventListener('click', function () {
+            document.getElementById('{{ editor_id }}_biblioteca_archivo').click();
+        });
+        document.getElementById('{{ editor_id }}_biblioteca_archivo').addEventListener('change', function (evento) {
+            var entrada = evento.target;
+            var archivo = entrada.files && entrada.files[0];
+            if (!archivo) { return; }
+            var esImagen = /\.(png|jpe?g)$/i.test(archivo.name);
+            var urlDestino = esImagen ? subirImagenUrl : subirDocumentoUrl;
+            if (!urlDestino) {
+                window.alert('Este editor no admite la subida de ese tipo de archivo.');
+                entrada.value = '';
+                return;
+            }
+            subirArchivoMultimedia(entrada, urlDestino, esImagen);
+        });
+        document.getElementById('{{ editor_id }}_adjunto_insertar').addEventListener('click', insertarAdjuntoPendiente);
+        document.getElementById('{{ editor_id }}_adjunto_cancelar').addEventListener('click', cerrarBiblioteca);
     }
 
     raiz.querySelectorAll('[data-comando]').forEach(function (boton) {

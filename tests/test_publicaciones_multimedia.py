@@ -252,6 +252,32 @@ def test_biblioteca_anonimo_401_y_participante_403(cliente):
     assert cliente.get('/tablero/publicaciones/biblioteca').status_code == 403
 
 
+def test_biblioteca_eliminar_archivo_subido(cliente):
+    _entrar(cliente, 'denadoi')
+    subida = _subir(cliente, '/tablero/publicaciones/subir-documento', 'bases.pdf', _PDF, 'application/pdf')
+    url = subida.get_json()['url']
+    respuesta = cliente.post('/tablero/publicaciones/biblioteca/eliminar', json={'url': url})
+    assert respuesta.status_code == 200
+    archivos = cliente.get('/tablero/publicaciones/biblioteca').get_json()['archivos']
+    assert all(a['url'] != url for a in archivos)
+
+
+def test_biblioteca_eliminar_rechaza_rutas_fuera(cliente):
+    _entrar(cliente, 'administrador')
+    for url in ('../../etc/passwd', '/static/uploads/imagenes/../documentos/x.pdf',
+                '/static/otra/cosa.txt', 'https://example.com/x.pdf'):
+        respuesta = cliente.post('/tablero/publicaciones/biblioteca/eliminar', json={'url': url})
+        assert respuesta.status_code == 404, url
+
+
+def test_biblioteca_eliminar_anonimo_401_y_participante_403(cliente):
+    assert cliente.post('/tablero/publicaciones/biblioteca/eliminar',
+                        json={'url': '/static/uploads/imagenes/x.png'}).status_code == 401
+    _entrar(cliente, 'participante')
+    assert cliente.post('/tablero/publicaciones/biblioteca/eliminar',
+                        json={'url': '/static/uploads/imagenes/x.png'}).status_code == 403
+
+
 def test_subir_sin_archivo_y_extension_invalida_400(cliente):
     _entrar(cliente, 'denadoi')
     respuesta = cliente.post('/tablero/publicaciones/subir-imagen', data={})

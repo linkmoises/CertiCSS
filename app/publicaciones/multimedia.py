@@ -8,6 +8,7 @@ static/uploads/. Solo roles denadoi/administrador (publicaciones_required).
 import os
 import secrets
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from flask import current_app, jsonify, request
 from flask_login import current_user
@@ -110,3 +111,25 @@ def listar_biblioteca():
             })
     archivos.sort(key=lambda a: a.pop('_mtime'), reverse=True)
     return jsonify({'archivos': archivos})
+
+
+@publicaciones_bp.route('/tablero/publicaciones/biblioteca/eliminar', methods=['POST'])
+@publicaciones_required
+def eliminar_biblioteca():
+    """Elimina un archivo de la biblioteca. Solo rutas propias
+    /static/uploads/(imagenes|documentos)/<archivo>; cualquier otra
+    cosa (travesías, rutas ajenas, inexistentes) responde 404."""
+    datos = request.get_json(silent=True) or {}
+    url = (datos.get('url') or request.form.get('url') or '').strip()
+    partes = [p for p in urlsplit(url).path.split('/') if p]
+    if (len(partes) != 4 or partes[0] != 'static' or partes[1] != 'uploads'
+            or partes[2] not in ('imagenes', 'documentos')):
+        return jsonify({'error': 'Ruta no válida.'}), 404
+    carpeta = os.path.realpath(os.path.join(current_app.static_folder, 'uploads', partes[2]))
+    ruta = os.path.realpath(os.path.join(carpeta, os.path.basename(partes[3])))
+    if not ruta.startswith(carpeta + os.sep) or not os.path.isfile(ruta):
+        return jsonify({'error': 'El archivo no existe.'}), 404
+    os.remove(ruta)
+    correo = getattr(current_user, 'email', '') or getattr(current_user, 'id', '')
+    log_event(f'Usuario [{correo}] eliminó de la biblioteca: {os.path.basename(ruta)}.')
+    return jsonify({'ok': True})
