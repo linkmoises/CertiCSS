@@ -18,21 +18,18 @@
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
         {% include '_hero_fondo.html' %}
 
-        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20 relative z-10">
-            <nav aria-label="Miga de pan" class="flex flex-wrap items-center gap-x-2 text-sm text-gray-300">
-                <a href="/" class="hover:text-white">Inicio</a>
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 relative z-10 flex flex-wrap items-center min-h-36 md:min-h-44">
+            <nav aria-label="Ruta de navegación" class="flex flex-wrap items-center gap-x-2 w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
+                <a href="/" class="hover:text-white hover:underline underline-offset-4">Inicio</a>
                 {% set ns = namespace(ruta='') %}
                 {% for ancestro in ancestros %}
                 {% set ns.ruta = ns.ruta + '/' + ancestro.slug %}
                 <span aria-hidden="true">/</span>
-                <a href="{{ ns.ruta }}" class="hover:text-white">{{ ancestro.titulo }}</a>
+                <a href="{{ ns.ruta }}" class="hover:text-white hover:underline underline-offset-4">{{ ancestro.titulo }}</a>
                 {% endfor %}
                 <span aria-hidden="true">/</span>
-                <a href="{{ url_publica }}" aria-current="page" class="text-white">{{ pagina.titulo }}</a>
+                <a href="{{ url_publica }}" aria-current="page" class="text-white underline-offset-4">{{ pagina.titulo }}</a>
             </nav>
-            <p class="mt-6 text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
-            <span class="rayita-institucional" aria-hidden="true"></span>
-            <h1 class="mt-2 text-4xl md:text-5xl font-bold leading-tight">{{ pagina.titulo }}</h1>
         </div>
 
         {% include '_hero_curva_patria.html' %}
@@ -40,9 +37,12 @@
 
     <!--====== CONTENIDO ======-->
     <section class="bg-white">
-        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+        <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
             <article class="max-w-prose">
-                <div class="mensaje-rico space-y-5 whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-gray-700">{{ pagina.contenido | rich_text | safe }}</div>
+                <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+                <span class="rayita-institucional" aria-hidden="true"></span>
+                <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ pagina.titulo }}</h1>
+                <div class="mensaje-rico mt-6 space-y-5 whitespace-pre-wrap text-[1.0625rem] leading-relaxed text-gray-700">{{ pagina.contenido | rich_text | safe }}</div>
             </article>
         </div>
     </section>

@@ -95,7 +95,7 @@
         </div>
 
         <!-- Tarjetas de evento -->
-        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+        <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
             <!-- Grid -->
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {% set eventos_filtrados = eventos|selectattr('tipo', 'ne', 'Sesión docente')|selectattr('tipo', 'ne', 'Abiertos')|list %}

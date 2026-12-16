@@ -18,10 +18,12 @@
     <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
         {% include '_hero_fondo.html' %}
 
-        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20 relative z-10">
-            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
-            <span class="rayita-institucional" aria-hidden="true"></span>
-            <h1 class="mt-2 text-4xl md:text-5xl font-bold leading-tight">{{ categoria.nombre }}</h1>
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 relative z-10 flex flex-wrap items-center min-h-36 md:min-h-44">
+            <nav aria-label="Ruta de navegación" class="w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('home') }}">Inicio</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
+                <span aria-current="page" class="text-white">{{ categoria.nombre }}</span>
+            </nav>
         </div>
 
         {% include '_hero_curva_patria.html' %}
@@ -29,9 +31,12 @@
 
     <!--====== LISTADO ======-->
     <section class="bg-white">
-        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+        <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ categoria.nombre }}</h1>
             {% if posts %}
-            <div class="grid gap-6 md:grid-cols-2">
+            <div class="mt-8 grid gap-6 md:grid-cols-2">
                 {% for post in posts %}
                 <article class="border border-gray-200 rounded-xl p-6 shadow-sm">
                     <h2 class="text-xl font-bold text-gray-800">
