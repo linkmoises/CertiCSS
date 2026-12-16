@@ -132,7 +132,9 @@ def listar_convocatorias_publico():
         conv['estado_derivado'] = services.estado_convocatoria(conv)
 
     def clave_cierre(conv):
-        return _fecha_date(conv.get('fecha_cierre'))
+        # Orden y agrupación por cierre; en modo solo examen, por la
+        # fecha de examen (no hay cierre).
+        return _fecha_date(conv.get('fecha_cierre')) or _fecha_date(conv.get('fecha_examen'))
 
     abiertas = [c for c in pubs if c['estado_derivado'] != 'Cerrada']
     cerradas = [c for c in pubs if c['estado_derivado'] == 'Cerrada']
@@ -162,7 +164,7 @@ def listar_convocatorias_publico():
     if sin_fecha_abiertas:
         grupos.append({
             'clave': '',
-            'mes': 'Sin fecha de cierre',
+            'mes': 'Sin fecha',
             'convocatorias': sin_fecha_abiertas,
         })
 

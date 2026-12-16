@@ -383,9 +383,16 @@ def estado_convocatoria(conv, hoy=None):
         referencia = _a_fecha(hoy) or ahora_panama().date()
     apertura = _a_fecha(conv.get('fecha_apertura'))
     cierre = _a_fecha(conv.get('fecha_cierre'))
-    if apertura and referencia < apertura:
-        return 'Por abrir'
-    if cierre and referencia > cierre:
+    if apertura or cierre:
+        if apertura and referencia < apertura:
+            return 'Por abrir'
+        if cierre and referencia > cierre:
+            return 'Cerrada'
+        return 'Vigente'
+    # Modo solo examen (sin período de recepción): vigente hasta el
+    # día del examen (inclusive) y cerrada después.
+    examen = _a_fecha(conv.get('fecha_examen'))
+    if examen and referencia > examen:
         return 'Cerrada'
     return 'Vigente'
 
@@ -409,12 +416,13 @@ def _fecha_ics(fecha):
 
 
 def generar_ics(conv, url_publica):
-    """Genera el .ics (un VEVENT de todo el día en fecha_cierre, alarma -1D)."""
+    """Genera el .ics (un VEVENT de todo el día, alarma -1D). El evento es
+    en fecha_cierre; sin cierre (modo solo examen), en fecha_examen."""
     conv = conv or {}
     slug = conv.get('slug') or 'convocatoria'
     titulo = conv.get('titulo') or conv.get('nombre') or ''
     resumen = conv.get('resumen') or ''
-    cierre = _a_fecha(conv.get('fecha_cierre'))
+    cierre = _a_fecha(conv.get('fecha_cierre')) or _a_fecha(conv.get('fecha_examen'))
     if cierre is None:
         cierre = date.today()
     fin = cierre + timedelta(days=1)

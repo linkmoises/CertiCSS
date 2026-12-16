@@ -338,6 +338,25 @@ def test_post_legado_con_saltos_planos_se_muestra_con_pre_wrap(cliente):
     assert 'whitespace-pre-wrap' in cuerpo
 
 
+def test_convocatoria_solo_examen_en_listado_y_detalle(cliente):
+    hoy = pub_services.ahora_panama().date()
+    examen = hoy + timedelta(days=30)
+    _insertar_convocatoria(
+        slug='examen-general', titulo='Examen de conocimientos generales',
+        estado='publicada', fecha_apertura=None, fecha_cierre=None,
+        fecha_examen=examen)
+    listado = _texto(cliente.get('/docencia/convocatorias'))
+    assert 'Examen de conocimientos generales' in listado
+    assert 'Sin fecha de cierre' not in listado
+
+    detalle = cliente.get('/docencia/convocatorias/examen-general')
+    assert detalle.status_code == 200
+    cuerpo = _texto(detalle)
+    assert 'Examen de conocimientos generales' in cuerpo
+    assert str(examen) in cuerpo
+    assert 'Vigente' in cuerpo
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',

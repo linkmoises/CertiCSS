@@ -101,35 +101,31 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
         flash('Ya existe una convocatoria con ese slug.', 'danger')
         return _render_formulario_convocatoria(editando, convocatoria_existente)
 
+    # Todas las fechas son opcionales: el comunicado no siempre las
+    # incluye; se validan formato y orden solo cuando vienen llenas.
     apertura_cruda = (request.form.get('fecha_apertura') or '').strip()
-    if not apertura_cruda:
-        flash('La fecha de apertura es obligatoria.', 'danger')
-        return _render_formulario_convocatoria(editando, convocatoria_existente)
-    fecha_apertura = _parsear_fecha(apertura_cruda)
-    if fecha_apertura is None:
+    cierre_crudo = (request.form.get('fecha_cierre') or '').strip()
+    examen_crudo = (request.form.get('fecha_examen') or '').strip()
+
+    fecha_apertura = _parsear_fecha(apertura_cruda) if apertura_cruda else None
+    if apertura_cruda and fecha_apertura is None:
         flash('La fecha de apertura no es válida; revisa el campo de fecha.', 'danger')
         return _render_formulario_convocatoria(editando, convocatoria_existente)
-
-    cierre_crudo = (request.form.get('fecha_cierre') or '').strip()
-    if not cierre_crudo:
-        flash('La fecha de cierre es obligatoria.', 'danger')
-        return _render_formulario_convocatoria(editando, convocatoria_existente)
-    fecha_cierre = _parsear_fecha(cierre_crudo)
-    if fecha_cierre is None:
+    fecha_cierre = _parsear_fecha(cierre_crudo) if cierre_crudo else None
+    if cierre_crudo and fecha_cierre is None:
         flash('La fecha de cierre no es válida; revisa el campo de fecha.', 'danger')
         return _render_formulario_convocatoria(editando, convocatoria_existente)
-
-    if fecha_apertura > fecha_cierre:
-        flash('La fecha de apertura debe ser anterior o igual a la fecha de cierre.', 'danger')
+    fecha_examen = _parsear_fecha(examen_crudo) if examen_crudo else None
+    if examen_crudo and fecha_examen is None:
+        flash('La fecha de examen no es válida; revisa el campo de fecha.', 'danger')
         return _render_formulario_convocatoria(editando, convocatoria_existente)
 
-    examen_crudo = (request.form.get('fecha_examen') or '').strip()
-    fecha_examen = None
-    if examen_crudo:
-        fecha_examen = _parsear_fecha(examen_crudo)
-        if fecha_examen is None:
-            flash('La fecha de examen no es válida; revisa el campo de fecha.', 'danger')
-            return _render_formulario_convocatoria(editando, convocatoria_existente)
+    # Todas las fechas son opcionales (el comunicado de la Comisión
+    # Nacional de Docencia no siempre las incluye): se guardan las que
+    # vengan y se muestran solo cuando tienen valor.
+    if fecha_apertura and fecha_cierre and fecha_apertura > fecha_cierre:
+        flash('La fecha de apertura debe ser anterior o igual a la fecha de cierre.', 'danger')
+        return _render_formulario_convocatoria(editando, convocatoria_existente)
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ESTADOS_CONVOCATORIA:
@@ -180,7 +176,8 @@ def listar_convocatorias():
         convocatoria['estado_derivado'] = services.estado_convocatoria(convocatoria)
 
     def _clave_cierre(conv):
-        cierre = _normalizar_fecha(conv.get('fecha_cierre'))
+        cierre = (_normalizar_fecha(conv.get('fecha_cierre'))
+                  or _normalizar_fecha(conv.get('fecha_examen')))
         return (cierre is None, cierre or date.max)
 
     todas.sort(key=_clave_cierre)

@@ -73,14 +73,14 @@
                                 <!-- Fechas -->
                                 <div class="grid sm:grid-cols-3 gap-4">
                                     <div>
-                                        <label for="fecha_apertura" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de apertura *</label>
-                                        <input type="date" id="fecha_apertura" name="fecha_apertura" required
+                                        <label for="fecha_apertura" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de apertura</label>
+                                        <input type="date" id="fecha_apertura" name="fecha_apertura"
                                                value="{{ (convocatoria.fecha_apertura|string)[:10] if convocatoria and convocatoria.fecha_apertura else '' }}"
                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
                                     </div>
                                     <div>
-                                        <label for="fecha_cierre" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de cierre *</label>
-                                        <input type="date" id="fecha_cierre" name="fecha_cierre" required
+                                        <label for="fecha_cierre" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha de cierre</label>
+                                        <input type="date" id="fecha_cierre" name="fecha_cierre"
                                                value="{{ (convocatoria.fecha_cierre|string)[:10] if convocatoria and convocatoria.fecha_cierre else '' }}"
                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
                                     </div>
@@ -92,6 +92,8 @@
                                         <p class="text-xs text-gray-400 mt-1.5">Opcional.</p>
                                     </div>
                                 </div>
+
+                                <p class="text-xs text-gray-400">Todas las fechas son opcionales: déjalas vacías si el comunicado no las incluye y complétalas cuando estén disponibles; en la vista pública solo se muestran cuando tienen valor.</p>
 
                                 <!-- Documentos -->
                                 <div>

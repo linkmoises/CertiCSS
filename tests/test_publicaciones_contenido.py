@@ -187,6 +187,72 @@ def test_guardar_post_saltos_de_linea_como_parrafos(cliente):
     assert '<p>Texto dos.</p>' in contenido
 
 
+def _guardar_convocatoria(client, **kwargs):
+    datos = {
+        'titulo': kwargs.get('titulo', 'Convocatoria'),
+        'slug': kwargs.get('slug', ''),
+        'resumen': kwargs.get('resumen', ''),
+        'estado': kwargs.get('estado', 'publicada'),
+        'fecha_apertura': kwargs.get('fecha_apertura', ''),
+        'fecha_cierre': kwargs.get('fecha_cierre', ''),
+        'fecha_examen': kwargs.get('fecha_examen', ''),
+        'documentos': '',
+        'cuerpo_html': '<p>Bases</p>',
+    }
+    return client.post('/tablero/publicaciones/convocatorias/nueva', data=datos)
+
+
+def test_convocatoria_solo_examen_se_guarda_sin_periodo(cliente):
+    from datetime import date
+    respuesta = _guardar_convocatoria(
+        cliente, titulo='Examen general', estado='publicada',
+        fecha_examen='2026-03-15')
+    assert respuesta.status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    assert doc['fecha_apertura'] is None and doc['fecha_cierre'] is None
+    assert doc['fecha_examen'] == date(2026, 3, 15)
+
+
+def test_convocatoria_sin_ninguna_fecha_se_guarda(cliente):
+    respuesta = _guardar_convocatoria(cliente, titulo='Sin fechas')
+    assert respuesta.status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    assert doc['fecha_apertura'] is None
+    assert doc['fecha_cierre'] is None
+    assert doc['fecha_examen'] is None
+
+
+def test_convocatoria_solo_apertura_se_guarda(cliente):
+    respuesta = _guardar_convocatoria(
+        cliente, titulo='Solo apertura', fecha_apertura='2026-01-01',
+        fecha_examen='2026-03-15')
+    assert respuesta.status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    assert doc['fecha_cierre'] is None
+
+
+def test_estado_derivado_solo_examen():
+    from datetime import date
+    conv = {'estado': 'publicada', 'fecha_apertura': None,
+            'fecha_cierre': None, 'fecha_examen': date(2026, 3, 15)}
+    assert pub_services.estado_convocatoria(conv, date(2026, 3, 15)) == 'Vigente'
+    assert pub_services.estado_convocatoria(conv, date(2026, 3, 16)) == 'Cerrada'
+    assert pub_services.estado_convocatoria(conv, date(2026, 3, 1)) == 'Vigente'
+    # Sin ninguna fecha: publicada y vigente (se muestra tal cual).
+    assert pub_services.estado_convocatoria(
+        {'estado': 'publicada'}, date(2026, 3, 1)) == 'Vigente'
+
+
+def test_ics_solo_examen_usa_la_fecha_de_examen():
+    from datetime import date
+    conv = {'slug': 'examen-general', 'titulo': 'Examen general',
+            'resumen': '', 'fecha_apertura': None, 'fecha_cierre': None,
+            'fecha_examen': date(2026, 3, 15)}
+    ics = pub_services.generar_ics(conv, 'http://t/examen-general')
+    assert 'DTSTART;VALUE=DATE:20260315' in ics
+    assert 'DTEND;VALUE=DATE:20260316' in ics
+
+
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'cargar_como_html' in editor

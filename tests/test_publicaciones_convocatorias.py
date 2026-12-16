@@ -257,18 +257,20 @@ def test_slug_duplicado_rechazado(cliente):
     assert len(pub_services.convocatorias.docs) == 1
 
 
-def test_falta_fecha_cierre_rechazado(cliente):
+def test_sin_fecha_cierre_se_guarda(cliente):
     _entrar(cliente)
     respuesta = _crear_convocatoria(cliente, titulo='Sin cierre', fecha_cierre='')
-    assert respuesta.status_code == 200
-    assert len(pub_services.convocatorias.docs) == 0
+    assert respuesta.status_code == 302
+    assert len(pub_services.convocatorias.docs) == 1
+    assert pub_services.convocatorias.docs[0]['fecha_cierre'] is None
 
 
-def test_falta_fecha_apertura_rechazado(cliente):
+def test_sin_fecha_apertura_se_guarda(cliente):
     _entrar(cliente)
     respuesta = _crear_convocatoria(cliente, titulo='Sin apertura', fecha_apertura='')
-    assert respuesta.status_code == 200
-    assert len(pub_services.convocatorias.docs) == 0
+    assert respuesta.status_code == 302
+    assert len(pub_services.convocatorias.docs) == 1
+    assert pub_services.convocatorias.docs[0]['fecha_apertura'] is None
 
 
 def test_cierre_anterior_a_apertura_rechazado(cliente):
