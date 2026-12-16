@@ -183,6 +183,37 @@ pre#log-content {
     height: auto;
 }
 
+/* Tarjeta de documento adjunto (páginas, posts y convocatorias): título
+   enlazado al archivo y descripción breve debajo. */
+.doc-tarjeta {
+    display: block;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    background: #fff;
+    text-decoration: none;
+}
+
+.doc-tarjeta:hover,
+.doc-tarjeta:focus {
+    border-color: #93c5fd;
+    background: #eff6ff;
+}
+
+.doc-tarjeta-titulo {
+    display: block;
+    font-weight: 600;
+    color: #1e3a5f;
+}
+
+.doc-tarjeta-desc {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
 .mensaje-rico code,
 .mensaje-rico pre {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

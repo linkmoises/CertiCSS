@@ -99,9 +99,9 @@
                                 <div>
                                     <label for="documentos" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Documentos enlazados</label>
                                     <textarea id="documentos" name="documentos" rows="4"
-                                              placeholder="Una dirección (URL) por línea, ej: https://ejemplo.org/base.pdf"
-                                              class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ (convocatoria.documentos|join('\n')) if convocatoria and convocatoria.documentos else '' }}</textarea>
-                                    <p class="text-xs text-gray-400 mt-1.5">Una URL por línea (http/https o ruta que empiece con /). Las demás líneas se ignoran al guardar.</p>
+                                              placeholder="URL | Título | Descripción breve (ej: https://ejemplo.org/bases.pdf | Bases del examen | Requisitos y fechas)"
+                                              class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ documentos_texto }}</textarea>
+                                    <p class="text-xs text-gray-400 mt-1.5">Una línea por documento: URL | Título | Descripción breve (título y descripción opcionales). Se muestra como tarjeta en la vista pública. Las líneas sin URL válida se ignoran al guardar.</p>
                                 </div>
 
                                 <!-- Contenido -->

@@ -313,10 +313,10 @@ def test_documentos_parse_conserva_validas_y_descarta_invalidas(cliente):
     assert respuesta.status_code == 302
     doc = pub_services.convocatorias.docs[0]
     assert doc['documentos'] == [
-        'https://example.com/a.pdf',
-        '/static/uploads/documentos/x.pdf',
-        'https://example.com/b.pdf',
-        'http://example.com/c.pdf',
+        {'url': 'https://example.com/a.pdf', 'nombre': 'https://example.com/a.pdf', 'descripcion': ''},
+        {'url': '/static/uploads/documentos/x.pdf', 'nombre': '/static/uploads/documentos/x.pdf', 'descripcion': ''},
+        {'url': 'https://example.com/b.pdf', 'nombre': 'https://example.com/b.pdf', 'descripcion': ''},
+        {'url': 'http://example.com/c.pdf', 'nombre': 'http://example.com/c.pdf', 'descripcion': ''},
     ]
 
 
@@ -365,7 +365,8 @@ def test_editar_convocatoria_persiste_cambios(cliente):
     assert doc['fecha_apertura'] == datetime(2026, 1, 5)
     assert doc['fecha_cierre'] == datetime(2026, 2, 10)
     assert doc['fecha_examen'] == datetime(2026, 3, 15)
-    assert doc['documentos'] == ['https://example.com/nuevo.pdf']
+    assert doc['documentos'] == [
+        {'url': 'https://example.com/nuevo.pdf', 'nombre': 'https://example.com/nuevo.pdf', 'descripcion': ''}]
     assert 'Nuevo contenido' in doc['contenido']
 
 

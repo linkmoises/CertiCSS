@@ -65,13 +65,9 @@
 
                 {% if documentos %}
                 <h2 class="mt-10 text-2xl font-bold text-gray-800">Documentos</h2>
-                <ul class="mt-4 space-y-2">
+                <ul class="mt-4 space-y-3">
                     {% for documento in documentos %}
-                    {% if documento is mapping %}
-                    <li><a class="text-blue-700 hover:underline" href="{{ documento.url or documento.href or '#' }}">{{ documento.nombre or documento.titulo or documento.url }}</a></li>
-                    {% else %}
-                    <li><a class="text-blue-700 hover:underline" href="{{ documento }}">{{ documento }}</a></li>
-                    {% endif %}
+                    <li><a class="doc-tarjeta" href="{{ documento.url if documento is mapping else documento }}" target="_blank" rel="noopener noreferrer"><span class="doc-tarjeta-titulo">{{ (documento.nombre or documento.titulo) if documento is mapping else documento }}</span>{% if documento is mapping and documento.descripcion %}<span class="doc-tarjeta-desc">{{ documento.descripcion }}</span>{% endif %}</a></li>
                     {% endfor %}
                 </ul>
                 {% endif %}

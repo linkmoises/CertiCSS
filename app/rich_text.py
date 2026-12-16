@@ -15,8 +15,12 @@ from urllib.parse import urlsplit
 _TAGS_PERMITIDOS = {
     'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
     'ul', 'ol', 'li', 'blockquote', 'a', 'code', 'pre', 'hr',
-    'h1', 'h2', 'h3', 'h4', 'img', 'iframe',
+    'h1', 'h2', 'h3', 'h4', 'img', 'iframe', 'span',
 }
+
+# Clases de la tarjeta de documento adjunto (editor de publicaciones):
+# único class permitido en <a>/<span> del contenido enriquecido.
+_CLASES_TARJETA_DOC = {'doc-tarjeta-titulo', 'doc-tarjeta-desc'}
 
 # Etiquetas cuyo contenido se descarta por completo. `iframe` solo es válido
 # como embed de YouTube (ver _src_youtube_seguro); el resto siempre se descarta.
@@ -25,7 +29,8 @@ _TAGS_DESCARTADOS = {
 }
 
 # Etiquetas transparentes: se elimina la etiqueta pero se conserva el texto.
-_TAGS_TRANSPARENTES = {'span', 'font'}
+# (span se maneja aparte: solo sobreviven las clases de la tarjeta-documento.)
+_TAGS_TRANSPARENTES = {'font'}
 
 _TAGS_SIN_CIERRE = {'br', 'hr', 'img'}
 
@@ -218,6 +223,15 @@ class _LimpiadorHTML(HTMLParser):
             return
         if self._saltar:
             return
+        if tag == 'span':
+            # Solo se conserva el span de la tarjeta de documento; el
+            # resto sigue transparente (se conserva el texto).
+            clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
+            if clase in _CLASES_TARJETA_DOC:
+                self._salida.append(f'<span class="{clase}">')
+                self._pila.append('span')
+                self._en_pila.add('span')
+            return
         if tag in _TAGS_TRANSPARENTES:
             return
         if tag == 'div':
@@ -230,8 +244,13 @@ class _LimpiadorHTML(HTMLParser):
             href = next((v for k, v in attrs if k.lower() == 'href'), None)
             seguro = _href_seguro(href)
             if seguro is not None:
-                atributos = (f' href="{escape(seguro, quote=True)}"'
-                             ' rel="noopener noreferrer"')
+                clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
+                if clase == 'doc-tarjeta':
+                    atributos = (f' class="doc-tarjeta" href="{escape(seguro, quote=True)}"'
+                                 ' target="_blank" rel="noopener noreferrer"')
+                else:
+                    atributos = (f' href="{escape(seguro, quote=True)}"'
+                                 ' rel="noopener noreferrer"')
         elif tag == 'img':
             atributos = _atributos_img(attrs)
             if atributos is None:

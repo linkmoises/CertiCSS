@@ -67,22 +67,43 @@ def _parsear_fecha(texto):
 
 
 def _parsear_documentos(crudo):
-    """Una URL por línea: conserva http(s):// y rutas raíz (/... pero no //...)."""
+    """Una línea por documento: URL [| Título [| Descripción breve]].
+
+    Conserva http(s):// y rutas raíz (/... pero no //...). Sin título se
+    usa la propia URL como nombre; la descripción es opcional. Cada
+    documento se guarda como {'url', 'nombre', 'descripcion'} para
+    mostrarlo como tarjeta en la vista pública.
+    """
     documentos = []
     for linea in (crudo or '').splitlines():
-        url = linea.strip()
+        partes = [p.strip() for p in linea.split('|')]
+        url = partes[0] if partes else ''
         if not url:
             continue
         if url.startswith(('http://', 'https://')) or (url.startswith('/') and not url.startswith('//')):
-            documentos.append(url)
+            titulo = partes[1] if len(partes) > 1 and partes[1] else url
+            descripcion = partes[2] if len(partes) > 2 else ''
+            documentos.append({'url': url, 'nombre': titulo, 'descripcion': descripcion})
     return documentos
 
 
 def _render_formulario_convocatoria(editando, convocatoria):
+    lineas = []
+    for doc in (convocatoria or {}).get('documentos') or []:
+        if isinstance(doc, dict):
+            partes = [doc.get('url') or '']
+            if doc.get('nombre') and doc.get('nombre') != doc.get('url'):
+                partes.append(doc['nombre'])
+            if doc.get('descripcion'):
+                partes.append(doc['descripcion'])
+            lineas.append(' | '.join(p for p in partes if p))
+        else:
+            lineas.append(str(doc))
     return render_template(
         'publicaciones_convocatoria_form.html',
         editando=editando,
         convocatoria=convocatoria,
+        documentos_texto='\n'.join(lineas),
         active_section='publicaciones-convocatorias',
     )
 

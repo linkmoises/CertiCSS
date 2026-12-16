@@ -357,6 +357,23 @@ def test_convocatoria_solo_examen_en_listado_y_detalle(cliente):
     assert 'Vigente' in cuerpo
 
 
+def test_convocatoria_documentos_como_tarjetas(cliente):
+    _insertar_convocatoria(
+        slug='con-docs', titulo='Con documentos', estado='publicada',
+        documentos=[
+            {'url': 'https://example.com/bases.pdf', 'nombre': 'Bases del examen',
+             'descripcion': 'Requisitos y fechas del proceso'},
+            'https://example.com/aviso.pdf',
+        ])
+    respuesta = cliente.get('/docencia/convocatorias/con-docs')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'doc-tarjeta' in cuerpo
+    assert 'Bases del examen' in cuerpo
+    assert 'Requisitos y fechas del proceso' in cuerpo
+    assert 'https://example.com/aviso.pdf' in cuerpo
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',

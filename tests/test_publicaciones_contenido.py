@@ -268,6 +268,35 @@ def test_convocatoria_fechas_codificables_en_bson(cliente):
     assert codificado
 
 
+def test_sanitizer_conserva_tarjeta_documento():
+    salida = sanitizar_html(
+        '<p>Texto</p><a class="doc-tarjeta" href="/static/uploads/documentos/a.pdf" '
+        'target="_blank" rel="noopener noreferrer">'
+        '<span class="doc-tarjeta-titulo">Bases 2026</span>'
+        '<span class="doc-tarjeta-desc">Requisitos y fechas</span></a>')
+    assert 'class="doc-tarjeta"' in salida
+    assert 'href="/static/uploads/documentos/a.pdf"' in salida
+    assert 'target="_blank"' in salida
+    assert '<span class="doc-tarjeta-titulo">Bases 2026</span>' in salida
+    assert '<span class="doc-tarjeta-desc">Requisitos y fechas</span>' in salida
+
+
+def test_sanitizer_clases_no_permitidas_se_descartan():
+    salida = sanitizar_html(
+        '<p><span class="otra-clase">Hola</span> '
+        '<a class="evil" href="https://example.com/x.pdf">Enlace</a></p>')
+    assert 'otra-clase' not in salida
+    assert '<span' not in salida
+    assert 'evil' not in salida
+    assert 'href="https://example.com/x.pdf"' in salida
+
+
+def test_editor_inserta_tarjeta_documento_con_descripcion():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'doc-tarjeta' in editor
+    assert 'Descripción breve del documento' in editor
+
+
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'cargar_como_html' in editor
