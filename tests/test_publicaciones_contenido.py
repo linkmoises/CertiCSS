@@ -210,7 +210,7 @@ def test_convocatoria_solo_examen_se_guarda_sin_periodo(cliente):
     assert respuesta.status_code == 302
     doc = pub_services.convocatorias.docs[0]
     assert doc['fecha_apertura'] is None and doc['fecha_cierre'] is None
-    assert doc['fecha_examen'] == date(2026, 3, 15)
+    assert doc['fecha_examen'] == datetime(2026, 3, 15)
 
 
 def test_convocatoria_sin_ninguna_fecha_se_guarda(cliente):
@@ -251,6 +251,21 @@ def test_ics_solo_examen_usa_la_fecha_de_examen():
     ics = pub_services.generar_ics(conv, 'http://t/examen-general')
     assert 'DTSTART;VALUE=DATE:20260315' in ics
     assert 'DTEND;VALUE=DATE:20260316' in ics
+
+
+def test_convocatoria_fechas_codificables_en_bson(cliente):
+    # Regresión producción: PyMongo/BSON no codifica datetime.date puro
+    # (InvalidDocument al crear la convocatoria). Lo guardado debe ser
+    # datetime codificable para Mongo real.
+    import bson
+    respuesta = _guardar_convocatoria(
+        cliente, titulo='Con fechas', estado='publicada',
+        fecha_apertura='2026-01-15', fecha_cierre='2026-02-15',
+        fecha_examen='2026-03-15')
+    assert respuesta.status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    codificado = bson.encode(doc)  # no debe lanzar InvalidDocument
+    assert codificado
 
 
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():

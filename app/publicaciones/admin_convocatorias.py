@@ -54,9 +54,14 @@ def _normalizar_fecha(valor):
 
 
 def _parsear_fecha(texto):
-    """Parsea '%Y-%m-%d' a date; devuelve None si no es válida."""
+    """Parsea '%Y-%m-%d' a datetime a medianoche; None si no es válida.
+
+    Debe ser datetime y no date: BSON/PyMongo no codifica `datetime.date`
+    puro (InvalidDocument en producción); los consumidores lo normalizan
+    a fecha con `_a_fecha` sin problema.
+    """
     try:
-        return datetime.strptime((texto or '').strip(), '%Y-%m-%d').date()
+        return datetime.strptime((texto or '').strip(), '%Y-%m-%d')
     except ValueError:
         return None
 

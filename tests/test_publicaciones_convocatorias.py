@@ -7,7 +7,7 @@ se sustituye por stubs vacios porque referencia endpoints de toda la app.
 
 import os
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -218,7 +218,7 @@ def test_anonimo_recibe_401_en_formulario_convocatoria(cliente):
 
 # --- Creacion (S12) ---
 
-def test_crear_borrador_con_fechas_date_persistidas(cliente):
+def test_crear_borrador_con_fechas_datetime_persistidas(cliente):
     _entrar(cliente)
     respuesta = _crear_convocatoria(cliente, estado='borrador')
     assert respuesta.status_code == 302
@@ -226,12 +226,12 @@ def test_crear_borrador_con_fechas_date_persistidas(cliente):
     doc = pub_services.convocatorias.docs[0]
     assert doc['titulo'] == 'Convocatoria de prueba'
     assert doc['estado'] == 'borrador'
-    assert doc['fecha_apertura'] == date(2026, 1, 1)
-    assert type(doc['fecha_apertura']) is date
-    assert doc['fecha_cierre'] == date(2026, 2, 1)
-    assert type(doc['fecha_cierre']) is date
-    assert doc['fecha_examen'] == date(2026, 3, 1)
-    assert type(doc['fecha_examen']) is date
+    assert doc['fecha_apertura'] == datetime(2026, 1, 1)
+    assert type(doc['fecha_apertura']) is datetime
+    assert doc['fecha_cierre'] == datetime(2026, 2, 1)
+    assert type(doc['fecha_cierre']) is datetime
+    assert doc['fecha_examen'] == datetime(2026, 3, 1)
+    assert type(doc['fecha_examen']) is datetime
 
 
 def test_crear_con_estado_publicada(cliente):
@@ -362,9 +362,9 @@ def test_editar_convocatoria_persiste_cambios(cliente):
     assert doc['slug'] == 'editada'
     assert doc['resumen'] == 'Nuevo resumen'
     assert doc['estado'] == 'publicada'
-    assert doc['fecha_apertura'] == date(2026, 1, 5)
-    assert doc['fecha_cierre'] == date(2026, 2, 10)
-    assert doc['fecha_examen'] == date(2026, 3, 15)
+    assert doc['fecha_apertura'] == datetime(2026, 1, 5)
+    assert doc['fecha_cierre'] == datetime(2026, 2, 10)
+    assert doc['fecha_examen'] == datetime(2026, 3, 15)
     assert doc['documentos'] == ['https://example.com/nuevo.pdf']
     assert 'Nuevo contenido' in doc['contenido']
 

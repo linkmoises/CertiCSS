@@ -36,13 +36,13 @@
             <article class="max-w-prose">
                 <dl class="space-y-2 text-gray-700">
                     {% if convocatoria.fecha_apertura %}
-                    <div><dt class="font-semibold">Apertura</dt><dd>{{ convocatoria.fecha_apertura }}</dd></div>
+                    <div><dt class="font-semibold">Apertura</dt><dd>{{ (convocatoria.fecha_apertura|string)[:10] }}</dd></div>
                     {% endif %}
                     {% if convocatoria.fecha_cierre %}
-                    <div><dt class="font-semibold">Cierre</dt><dd>{{ convocatoria.fecha_cierre }}</dd></div>
+                    <div><dt class="font-semibold">Cierre</dt><dd>{{ (convocatoria.fecha_cierre|string)[:10] }}</dd></div>
                     {% endif %}
                     {% if convocatoria.fecha_examen %}
-                    <div><dt class="font-semibold">Examen</dt><dd>{{ convocatoria.fecha_examen }}</dd></div>
+                    <div><dt class="font-semibold">Examen</dt><dd>{{ (convocatoria.fecha_examen|string)[:10] }}</dd></div>
                     {% endif %}
                 </dl>
 
