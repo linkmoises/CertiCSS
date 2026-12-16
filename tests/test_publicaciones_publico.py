@@ -448,8 +448,11 @@ def test_convocatorias_ancho_completo_4_por_fila_y_badge_como_eventos(cliente):
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     listado = cuerpo[cuerpo.index('<!--====== LISTADO ======-->'):]
-    # Ancho disponible completo, sin tope de 85rem.
-    assert 'max-w-[85rem]' not in listado
+    # Mismo ancho que el resto de las páginas públicas (85rem, como
+    # navbar/footer), con su padding general; sin aside que lo estreche.
+    assert 'max-w-[85rem]' in listado
+    assert 'max-w-[100rem]' not in listado
+    assert 'w-full px-4' not in listado
     # Cuatro tarjetas horizontales en pantallas anchas.
     assert 'xl:grid-cols-4' in cuerpo
     # Badge de estado como el de los eventos en la landing: píldora
