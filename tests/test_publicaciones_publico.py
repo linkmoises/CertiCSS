@@ -441,6 +441,24 @@ def test_tarjetas_sin_destacada_usan_afiche_generico(cliente):
     assert 'afiche-generico.jpg' in cuerpo_conv
 
 
+def test_convocatorias_ancho_completo_4_por_fila_y_badge_como_eventos(cliente):
+    _insertar_convocatoria(slug='conv-ancha', titulo='Convocatoria ancha',
+                           estado='publicada')
+    respuesta = cliente.get('/docencia/convocatorias')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    listado = cuerpo[cuerpo.index('<!--====== LISTADO ======-->'):]
+    # Ancho disponible completo, sin tope de 85rem.
+    assert 'max-w-[85rem]' not in listado
+    # Cuatro tarjetas horizontales en pantallas anchas.
+    assert 'xl:grid-cols-4' in cuerpo
+    # Badge de estado como el de los eventos en la landing: píldora
+    # oscura sobre la esquina de la imagen.
+    assert 'rounded-se-xl rounded-es-xl' in cuerpo
+    assert 'bg-gray-800 text-white' in cuerpo
+    assert '>Vigente</span>' in cuerpo
+
+
 def test_post_hero_breadcrumb_y_fecha(cliente):
     categoria = _insertar_categoria(nombre='Docencia salud', slug='docencia-salud')
     _insertar_post(slug='con-hero', titulo='Post hero',
