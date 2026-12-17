@@ -6,6 +6,7 @@
 ###
 import os
 from datetime import datetime
+from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import letter, landscape
 from reportlab.lib.units import inch
 from reportlab.lib.colors import HexColor
@@ -658,3 +659,50 @@ def generar_pdf_participante(participante, afiche_path, lugar=None):
     os.remove(temp_pdf_path)
 
     return output_pdf_path  # Retornar la ruta del archivo guardado
+
+
+def _formatear_hora_constancia(fecha_hora):
+    """Hora como '7:00am'/'3:00pm' para la constancia; None si no hay fecha."""
+    fecha_hora_dt = _a_datetime(fecha_hora)
+    if fecha_hora_dt is None:
+        return None
+    # Manual: %p puede salir vacío según el locale del servidor.
+    hora12 = fecha_hora_dt.hour % 12 or 12
+    sufijo = 'am' if fecha_hora_dt.hour < 12 else 'pm'
+    return f"{hora12}:{fecha_hora_dt.minute:02d}{sufijo}"
+
+
+def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
+    """Párrafos (texto, centrado) de la constancia de un evento Graduación.
+
+    El código de verificación ({nanoid}) no va aquí: lo aporta el párrafo de
+    validación digital que el generador agrega igual que en las demás
+    constancias. Cargo y cédula se incluyen solo si el participante los trae;
+    la sede es el campo `lugar` ya existente del evento.
+    """
+    nombre = escape(
+        f"{participante.get('nombres', '')} {participante.get('apellidos', '')}".strip())
+
+    encabezado = f"Se otorga la presente a:<br/><b>{nombre}</b>"
+    cargo = (participante.get('cargo') or '').strip()
+    if cargo:
+        encabezado += f"<br/><b>{escape(cargo)}</b>"
+    cedula = (participante.get('cedula') or '').strip()
+    if cedula:
+        encabezado += f"<br/>Cédula: <b>{escape(cedula)}</b>"
+
+    titulo = escape(evento.get('nombre', ''))
+    lugar = (evento.get('lugar') or '').strip()
+    lugar_texto = f" en {escape(lugar)}" if lugar else ''
+    hora_inicio = _formatear_hora_constancia(evento.get('fecha_inicio'))
+    hora_fin = _formatear_hora_constancia(evento.get('fecha_fin'))
+    horario_texto = (f", en horario de {hora_inicio} a {hora_fin}"
+                     if hora_inicio and hora_fin else '')
+    cuerpo = (
+        f"Por su asistencia a la actividad académica: <b>{titulo}</b><br/>"
+        f"Realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}. "
+        "Se expide la presente como constancia de su participación en las "
+        "actividades de formación y actualización académica promovidas por el "
+        "Departamento Nacional de Docencia e Investigación."
+    )
+    return [(encabezado, True), (cuerpo, False)]

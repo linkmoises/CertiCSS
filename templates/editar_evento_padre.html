@@ -168,6 +168,11 @@
                                 <option value="Sesión Docente" {{ 'selected' if evento.tipo == 'Sesión Docente' else '' }}>Sesión Docente</option>
                                 <option value="Simposio" {{ 'selected' if evento.tipo == 'Simposio' else '' }}>Simposio</option>
                                 <option value="Taller" {{ 'selected' if evento.tipo == 'Taller' else '' }}>Taller</option>
+                                {% if current_user.rol == 'administrador' or current_user.rol == 'denadoi' %}
+                                <option value="Graduación" {{ 'selected' if evento.tipo == 'Graduación' else '' }}>Graduación</option>
+                                {% elif evento.tipo == 'Graduación' %}
+                                <option value="Graduación" selected disabled>Graduación</option>
+                                {% endif %}
                             </select>
                         </div>
                         <!-- End Col -->

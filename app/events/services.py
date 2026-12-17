@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Optional, Tuple, List, Dict, Any
 import re
+import unicodedata
 
 
 _collection_eventos = None
@@ -328,6 +329,46 @@ def check_duplicate_extemporaneous_registration(cedula, codigo_evento, collectio
             return True, "El participante ya está registrado en este evento para la fecha seleccionada."
     
     return False, None
+
+
+# El tipo Graduación está reservado a denadoi y administradores: ni la
+# plantilla (ocultar la opción) ni el rol de autor/coorganizador bastan,
+# el gate debe aplicarse en el servidor en cada handler que asigna `tipo`.
+TIPO_GRADUACION = 'Graduación'
+ROLES_TIPO_GRADUACION = ('administrador', 'denadoi')
+
+
+def es_tipo_graduacion(tipo):
+    """True si `tipo` es Graduación, sin importar mayúsculas ni tildes."""
+    if not tipo:
+        return False
+    normalizado = unicodedata.normalize('NFD', str(tipo).strip().lower())
+    sin_tildes = ''.join(
+        c for c in normalizado if unicodedata.category(c) != 'Mn')
+    return sin_tildes == 'graduacion'
+
+
+def rol_puede_gestionar_graduacion(rol):
+    return rol in ROLES_TIPO_GRADUACION
+
+
+def error_tipo_graduacion(tipo_solicitado, tipo_actual=None, rol=None):
+    """Mensaje de error si el rol no puede asignar el tipo solicitado.
+
+    Devuelve None cuando la asignación es válida. Un usuario sin privilegio
+    puede conservar Graduación en un evento que ya la tiene (editar otros
+    campos), pero no asignarla a un evento nuevo ni cambiarla en ninguna
+    dirección. Los demás tipos no se ven afectados.
+    """
+    if rol_puede_gestionar_graduacion(rol):
+        return None
+    if es_tipo_graduacion(tipo_solicitado) and not es_tipo_graduacion(tipo_actual):
+        return ('Solo denadoi y los administradores pueden asignar el tipo '
+                'Graduación a un evento.')
+    if es_tipo_graduacion(tipo_actual) and not es_tipo_graduacion(tipo_solicitado):
+        return ('Solo denadoi y los administradores pueden cambiar el tipo '
+                'de un evento de graduación.')
+    return None
 
 
 def check_user_can_edit_event(evento, current_user, collection_participantes):

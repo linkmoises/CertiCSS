@@ -8330,7 +8330,8 @@ def validate_attendance_template(evento):
         return False
 
 from app.pdf_utils import (generar_pdf_participante, calcular_horas_certificado,
-                            es_evento_lms)
+                            es_evento_lms, construir_parrafos_constancia_graduacion)
+from app.events.services import es_tipo_graduacion
 from app.dias_evento import (obtener_dias_programados, dias_efectivos_asistencia,
                              dias_asistidos_programados, asistencia_completa,
                              formatear_rango_programado)
@@ -8660,6 +8661,8 @@ from pdfrw import PdfReader, PdfWriter, PageMerge
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
 
 def generar_constancia_asistencia(participante, afiche_path):
     # Crear un buffer en memoria para el PDF
@@ -8677,6 +8680,7 @@ def generar_constancia_asistencia(participante, afiche_path):
     modalidad_evento = evento.get('modalidad', 'Modalidad no disponible')
     carga_horaria_evento = evento.get('carga_horaria', '08')
     ue_evento = evento.get('unidad_ejecutora', 'Unidad ejecutora no disponible')
+    es_graduacion = es_tipo_graduacion(evento.get('tipo', ''))
 
     # Get start and end datetimes, converting from string if needed
     fi_evento = evento.get('fecha_inicio')
@@ -8733,6 +8737,8 @@ def generar_constancia_asistencia(participante, afiche_path):
     style.fontSize = 12                     # Tamaño fuente
     style.leading = 24                      # Interlineado
     style.textColor = HexColor('#002060')   # Color de fuente
+    estilo_centrado = ParagraphStyle(
+        'ConstanciaCentrada', parent=style, alignment=TA_CENTER)
 
     # Texto de la constancia
     texto_constancia = (
@@ -8741,7 +8747,9 @@ def generar_constancia_asistencia(participante, afiche_path):
     )
 
     # Obtener todos los registros del participante para este evento
-    todos_registros = list(collection_participantes.find({
+    # Graduación: acto único sin control de asistencia por días; su texto
+    # reemplaza al académico más abajo, sin consultar registros.
+    todos_registros = [] if es_graduacion else list(collection_participantes.find({
         "cedula": participante['cedula'],
         "codigo_evento": codigo_evento,
         "rol": "participante"
@@ -8836,8 +8844,19 @@ def generar_constancia_asistencia(participante, afiche_path):
                 f"Horas de asistencia: <b>{horas_asistencia} horas académicas</b>."
             )
 
-    # Crear un párrafo
-    constancia_paragraph = Paragraph(texto_constancia, style)
+    # Graduación usa su texto dictado; el resto conserva el texto académico
+    # por asistencia construido arriba.
+    if es_graduacion:
+        parrafos_constancia = construir_parrafos_constancia_graduacion(
+            participante, evento, ff_formateada)
+    else:
+        parrafos_constancia = [(texto_constancia, False)]
+
+    # Crear los párrafos en el mismo espacio de escritura de siempre
+    constancia_paragraphs = [
+        Paragraph(texto, estilo_centrado if centrado else style)
+        for texto, centrado in parrafos_constancia
+    ]
 
     # Texto de validación digital
     texto_validacion = (
@@ -8858,7 +8877,7 @@ def generar_constancia_asistencia(participante, afiche_path):
 
     # Crear un elemento Flowable para el PDF
     story = [
-        constancia_paragraph,
+        *constancia_paragraphs,
         validacion_paragraph,
         reglamento_paragraph
     ]

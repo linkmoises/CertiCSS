@@ -168,6 +168,9 @@
                                 <option value="Sesión Docente" {{ 'selected' if prefill.tipo == 'Sesión Docente' else '' }}>Sesión Docente</option>
                                 <option value="Simposio" {{ 'selected' if prefill.tipo == 'Simposio' else '' }}>Simposio</option>
                                 <option value="Taller" {{ 'selected' if prefill.tipo == 'Taller' else '' }}>Taller</option>
+                                {% if current_user.rol == 'administrador' or current_user.rol == 'denadoi' %}
+                                <option value="Graduación" {{ 'selected' if prefill.tipo == 'Graduación' else '' }}>Graduación</option>
+                                {% endif %}
                             </select>
                         </div>
                         <!-- End Col -->

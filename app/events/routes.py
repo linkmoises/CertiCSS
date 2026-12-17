@@ -452,11 +452,11 @@ def eventos_live(page=1):
 @events_bp.route('/eventos/nuevo', methods=['GET', 'POST'])
 @login_required
 def crear_evento():
-    from app.events.services import obtener_codigo_unico, get_collection_eventos
+    from app.events.services import obtener_codigo_unico, get_collection_eventos, error_tipo_graduacion
     from app import app
     import os
     from PIL import Image
-    
+
     prefill = {}
     if request.args:
         prefill = {
@@ -482,6 +482,15 @@ def crear_evento():
         carga_horaria = request.form['carga_horaria'].strip()
         modalidad = request.form['modalidad']
         descripcion = request.form['descripcion']
+        error_graduacion = error_tipo_graduacion(tipo, rol=current_user.rol)
+        if error_graduacion:
+            flash(error_graduacion, 'danger')
+            return redirect(url_for('events.crear_evento',
+                                    nombre=nombre, region=region,
+                                    unidad_ejecutora=unidad_ejecutora,
+                                    lugar=lugar, tipo=tipo, cupos=cupos,
+                                    carga_horaria=carga_horaria,
+                                    modalidad=modalidad, descripcion=descripcion))
         if not carga_horaria or not carga_horaria.isdigit() or int(carga_horaria) < 1:
             flash('La carga horaria debe ser un número entero válido mayor a cero.', 'danger')
             return redirect(url_for('events.crear_evento',
@@ -627,14 +636,20 @@ def crear_evento():
 @events_bp.route('/eventos/<codigo_evento>/copiar')
 @login_required
 def copiar_evento(codigo_evento):
-    from app.events.services import get_event_by_code, get_collection_eventos
-    
+    from app.events.services import get_event_by_code, get_collection_eventos, error_tipo_graduacion
+
     evento = get_event_by_code(get_collection_eventos(), codigo_evento)
-    
+
     if not evento:
         flash("Evento no encontrado", "danger")
         return redirect(url_for('events.listar_eventos'))
-    
+
+    error_graduacion = error_tipo_graduacion(
+        evento.get('tipo', ''), rol=current_user.rol)
+    if error_graduacion:
+        flash(error_graduacion, 'danger')
+        return redirect(url_for('events.mis_eventos'))
+
     campos_copiar = {
         'nombre': evento.get('nombre', ''),
         'region': evento.get('region', ''),
@@ -732,17 +747,17 @@ def cambiar_autor_evento(codigo_evento):
 @events_bp.route('/eventos/<codigo_evento>/editar', methods=['GET', 'POST'])
 @login_required
 def editar_evento(codigo_evento):
-    from app.events.services import get_event_by_code, get_collection_eventos, check_user_can_edit_event, get_collection_participantes
+    from app.events.services import get_event_by_code, get_collection_eventos, check_user_can_edit_event, get_collection_participantes, error_tipo_graduacion
     from app import app
     import os
     from PIL import Image
-    
+
     evento = get_event_by_code(get_collection_eventos(), codigo_evento)
-    
+
     if not evento:
         flash("Evento no encontrado", "danger")
         return redirect(url_for('events.listar_eventos'))
-    
+
     if not check_user_can_edit_event(evento, current_user, get_collection_participantes()):
         if evento.get('estado_evento') == 'cerrado':
             flash("Los eventos cerrados solo pueden ser editados por un administrador.", "danger")
@@ -755,7 +770,9 @@ def editar_evento(codigo_evento):
         region = request.form['region']
         unidad_ejecutora = request.form['unidad_ejecutora']
         lugar = request.form['lugar']
-        tipo = request.form['tipo']
+        # Sin 'tipo' en el POST se conserva el actual: la opción Graduación
+        # se renderiza deshabilitada para quien no puede gestionarla.
+        tipo = request.form.get('tipo', evento.get('tipo', ''))
         modalidad = request.form['modalidad']
         descripcion = request.form['descripcion']
         cupos = request.form['cupos']
@@ -776,7 +793,13 @@ def editar_evento(codigo_evento):
         if not carga_horaria or not carga_horaria.isdigit() or int(carga_horaria) < 1:
             flash('La carga horaria debe ser un número entero válido mayor a cero.', 'danger')
             return redirect(url_for('events.editar_evento', codigo_evento=codigo_evento))
-        
+
+        error_graduacion = error_tipo_graduacion(
+            tipo, tipo_actual=evento.get('tipo', ''), rol=current_user.rol)
+        if error_graduacion:
+            flash(error_graduacion, 'danger')
+            return redirect(url_for('events.editar_evento', codigo_evento=codigo_evento))
+
         fecha_inicio = datetime.strptime(fecha_inicio_str, '%Y-%m-%dT%H:%M')
         fecha_fin = datetime.strptime(fecha_fin_str, '%Y-%m-%dT%H:%M')
 
@@ -1358,7 +1381,7 @@ def db_encuestas(page=1):
 @events_bp.route('/eventos-padre/crear', methods=['GET', 'POST'])
 @login_required
 def crear_evento_padre():
-    from app.events.services import obtener_codigo_unico, get_collection_eventos
+    from app.events.services import obtener_codigo_unico, get_collection_eventos, error_tipo_graduacion
     from app import app
     import os
     from PIL import Image
@@ -1374,6 +1397,11 @@ def crear_evento_padre():
         estado_evento = request.form.get('estado_evento', 'borrador')
         enlace_virtual = request.form.get('enlace_virtual', '').strip() or None
         eventos_hijos = [c.strip() for c in request.form.get('eventos_hijos', '').split(',') if c.strip()]
+
+        error_graduacion = error_tipo_graduacion(tipo, rol=current_user.rol)
+        if error_graduacion:
+            flash(error_graduacion, 'danger')
+            return redirect(url_for('events.crear_evento_padre'))
 
         if estado_evento not in ('publicado', 'borrador'):
             flash('Debe seleccionar un estado de publicación válido.', 'danger')
@@ -1469,7 +1497,7 @@ def crear_evento_padre():
 @events_bp.route('/eventos-padre/<codigo_evento>/editar', methods=['GET', 'POST'])
 @login_required
 def editar_evento_padre(codigo_evento):
-    from app.events.services import get_event_by_code, get_collection_eventos, check_user_can_edit_event, get_collection_participantes
+    from app.events.services import get_event_by_code, get_collection_eventos, check_user_can_edit_event, get_collection_participantes, error_tipo_graduacion
     from app import app
     import os
     from PIL import Image
@@ -1490,12 +1518,20 @@ def editar_evento_padre(codigo_evento):
         region = request.form['region']
         unidad_ejecutora = request.form['unidad_ejecutora']
         lugar = request.form.get('lugar', '')
-        tipo = request.form['tipo']
+        # Sin 'tipo' en el POST se conserva el actual (opción Graduación
+        # deshabilitada para quien no puede gestionarla).
+        tipo = request.form.get('tipo', evento.get('tipo', ''))
         modalidad = request.form['modalidad']
         descripcion = request.form.get('descripcion', '')
         estado_evento = request.form.get('estado_evento', 'borrador')
         enlace_virtual = request.form.get('enlace_virtual', '').strip() or None
         eventos_hijos = [c.strip() for c in request.form.get('eventos_hijos', '').split(',') if c.strip()]
+
+        error_graduacion = error_tipo_graduacion(
+            tipo, tipo_actual=evento.get('tipo', ''), rol=current_user.rol)
+        if error_graduacion:
+            flash(error_graduacion, 'danger')
+            return redirect(url_for('events.editar_evento_padre', codigo_evento=codigo_evento))
 
         if estado_evento not in ('publicado', 'borrador', 'cerrado'):
             flash('Debe seleccionar un estado de evento válido.', 'danger')

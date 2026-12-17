@@ -197,6 +197,11 @@
                                 <option value="Sesión Docente" {% if evento.tipo=='Sesión Docente' %}selected{% endif %}>Sesión Docente</option>
                                 <option value="Simposio" {% if evento.tipo=='Simposio' %}selected{% endif %}>Simposio</option>
                                 <option value="Taller" {% if evento.tipo=='Taller' %}selected{% endif %}>Taller</option>
+                                {% if current_user.rol == 'administrador' or current_user.rol == 'denadoi' %}
+                                <option value="Graduación" {% if evento.tipo=='Graduación' %}selected{% endif %}>Graduación</option>
+                                {% elif evento.tipo == 'Graduación' %}
+                                <option value="Graduación" selected disabled>Graduación</option>
+                                {% endif %}
                             </select>
                         </div>
                         <!-- End Col -->

@@ -7,6 +7,7 @@ from flask_login import login_required, current_user
 import csv
 import io
 from app.utils.agregar_nanoid import generate_nanoid
+from app.events.services import error_tipo_graduacion
 from app.logs import log_event
 
 importar_bp = Blueprint('importar', __name__)
@@ -48,7 +49,14 @@ def importar_eventos():
                     for key in row:
                         if row[key] == '':
                             row[key] = None
-                    
+
+                    # Graduación solo denadoi/administradores, también por CSV
+                    error_graduacion = error_tipo_graduacion(
+                        row.get('tipo'), rol=current_user.rol)
+                    if error_graduacion:
+                        flash(f'El evento con código {codigo_evento} no fue importado: {error_graduacion}', 'warning')
+                        continue
+
                     # Insertar el nuevo evento
                     collection_eventos.insert_one(row)
                     log_event(f"Usuario [{current_user.email}] importó el evento {codigo_evento} desde CSV.")

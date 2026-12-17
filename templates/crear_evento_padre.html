@@ -165,6 +165,9 @@
                                 <option value="Sesión Docente">Sesión Docente</option>
                                 <option value="Simposio">Simposio</option>
                                 <option value="Taller">Taller</option>
+                                {% if current_user.rol == 'administrador' or current_user.rol == 'denadoi' %}
+                                <option value="Graduación">Graduación</option>
+                                {% endif %}
                             </select>
                         </div>
                         <!-- End Col -->
