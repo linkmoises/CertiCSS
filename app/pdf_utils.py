@@ -695,12 +695,11 @@ def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
     hora_fin = _formatear_hora_constancia(evento.get('fecha_fin'))
     horario_texto = (f", en horario de {hora_inicio} a {hora_fin}"
                      if hora_inicio and hora_fin else '')
+    # Sin el cierre académico ("Se expide la presente como constancia de su
+    # participación en las actividades de formación..."): no aplica a graduaciones.
     texto = (
         f"Se otorga la presente a: <b>{nombre}</b>{cedula_texto} "
         f"por su asistencia a la actividad académica: <b>{titulo}</b>, "
-        f"realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}. "
-        "Se expide la presente como constancia de su participación en las "
-        "actividades de formación y actualización académica promovidas por el "
-        "Departamento Nacional de Docencia e Investigación."
+        f"realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}."
     )
     return [(texto, False)]
