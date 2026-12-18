@@ -8331,7 +8331,7 @@ def validate_attendance_template(evento):
 
 from app.pdf_utils import (generar_pdf_participante, calcular_horas_certificado,
                             es_evento_lms, construir_parrafos_constancia_graduacion)
-from app.events.services import es_tipo_graduacion
+from app.events.services import es_evento_solo_constancia, es_tipo_graduacion
 from app.dias_evento import (obtener_dias_programados, dias_efectivos_asistencia,
                              dias_asistidos_programados, asistencia_completa,
                              formatear_rango_programado)
@@ -8355,6 +8355,10 @@ def generar_pdf(nanoid):
 
     if not evento:
         abort(404)  # Si no se encuentra el evento
+
+    # Graduación no lleva certificado: solo constancia de asistencia
+    if es_evento_solo_constancia(evento):
+        abort(404)
 
     # Check survey requirement for Survey_V2 events (ONLY for certificados)
     # Skip survey requirement for:
@@ -8529,7 +8533,11 @@ def preview_certificado(codigo_evento):
     evento = collection_eventos.find_one({"codigo": codigo_evento})
     if not evento:
         abort(404)  # Event not found
-    
+
+    # Graduación no lleva certificado: solo constancia de asistencia
+    if es_evento_solo_constancia(evento):
+        abort(404)
+
     # Validate that the user has permission to view this event
     # Check if user is admin, denadoi, event author, or a co-organizer
     es_admin = current_user.rol == 'administrador'
@@ -8540,10 +8548,10 @@ def preview_certificado(codigo_evento):
         "cedula": str(current_user.cedula),
         "rol": "coorganizador"
     }) is not None
-    
+
     if not (es_admin or es_denadoi or es_autor or es_coorganizador):
         abort(403)  # Forbidden - user doesn't have permission to view this event
-    
+
     # Validate that the event has a certificate template
     certificado_path = evento.get('certificado')
     if not certificado_path:

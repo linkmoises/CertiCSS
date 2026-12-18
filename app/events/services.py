@@ -348,6 +348,19 @@ def es_tipo_graduacion(tipo):
     return sin_tildes == 'graduacion'
 
 
+def es_evento_solo_constancia(evento):
+    """True si el evento es de tipo Graduación.
+
+    Graduación no lleva certificado: solo genera constancia de asistencia
+    y sin encuesta previa (la encuesta condiciona el certificado académico,
+    no la constancia). La constancia conserva el bloqueo por horario de
+    finalización de los eventos regulares.
+    """
+    if not evento:
+        return False
+    return es_tipo_graduacion(evento.get('tipo', ''))
+
+
 def rol_puede_gestionar_graduacion(rol):
     return rol in ROLES_TIPO_GRADUACION
 
