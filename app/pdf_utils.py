@@ -677,15 +677,14 @@ def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
 
     El código de verificación ({nanoid}) no va aquí: lo aporta el párrafo de
     validación digital que el generador agrega igual que en las demás
-    constancias. Cargo y cédula se incluyen solo si el participante los trae;
-    la sede es el campo `lugar` ya existente del evento.
+    constancias. El cargo no forma parte del texto; la cédula se incluye
+    solo si el participante la trae; la sede es el campo `lugar` ya
+    existente del evento.
     """
     # Un solo párrafo en prosa: el bloque centrado por líneas corría el
     # texto fuera del espacio de escritura de la plantilla base.
     nombre = escape(
         f"{participante.get('nombres', '')} {participante.get('apellidos', '')}".strip())
-    cargo = (participante.get('cargo') or '').strip()
-    cargo_texto = f", {escape(cargo)}" if cargo else ''
     cedula = (participante.get('cedula') or '').strip()
     cedula_texto = f", cédula <b>{escape(cedula)}</b>" if cedula else ''
 
@@ -697,7 +696,7 @@ def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
     horario_texto = (f", en horario de {hora_inicio} a {hora_fin}"
                      if hora_inicio and hora_fin else '')
     texto = (
-        f"Se otorga la presente a: <b>{nombre}</b>{cargo_texto}{cedula_texto} "
+        f"Se otorga la presente a: <b>{nombre}</b>{cedula_texto} "
         f"por su asistencia a la actividad académica: <b>{titulo}</b>, "
         f"realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}. "
         "Se expide la presente como constancia de su participación en las "
