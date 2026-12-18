@@ -680,16 +680,14 @@ def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
     constancias. Cargo y cédula se incluyen solo si el participante los trae;
     la sede es el campo `lugar` ya existente del evento.
     """
+    # Un solo párrafo en prosa: el bloque centrado por líneas corría el
+    # texto fuera del espacio de escritura de la plantilla base.
     nombre = escape(
         f"{participante.get('nombres', '')} {participante.get('apellidos', '')}".strip())
-
-    encabezado = f"Se otorga la presente a:<br/><b>{nombre}</b>"
     cargo = (participante.get('cargo') or '').strip()
-    if cargo:
-        encabezado += f"<br/><b>{escape(cargo)}</b>"
+    cargo_texto = f", {escape(cargo)}" if cargo else ''
     cedula = (participante.get('cedula') or '').strip()
-    if cedula:
-        encabezado += f"<br/>Cédula: <b>{escape(cedula)}</b>"
+    cedula_texto = f", cédula <b>{escape(cedula)}</b>" if cedula else ''
 
     titulo = escape(evento.get('nombre', ''))
     lugar = (evento.get('lugar') or '').strip()
@@ -698,11 +696,12 @@ def construir_parrafos_constancia_graduacion(participante, evento, fecha_texto):
     hora_fin = _formatear_hora_constancia(evento.get('fecha_fin'))
     horario_texto = (f", en horario de {hora_inicio} a {hora_fin}"
                      if hora_inicio and hora_fin else '')
-    cuerpo = (
-        f"Por su asistencia a la actividad académica: <b>{titulo}</b><br/>"
-        f"Realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}. "
+    texto = (
+        f"Se otorga la presente a: <b>{nombre}</b>{cargo_texto}{cedula_texto} "
+        f"por su asistencia a la actividad académica: <b>{titulo}</b>, "
+        f"realizada{lugar_texto} el {escape(fecha_texto)}{horario_texto}. "
         "Se expide la presente como constancia de su participación en las "
         "actividades de formación y actualización académica promovidas por el "
         "Departamento Nacional de Docencia e Investigación."
     )
-    return [(encabezado, True), (cuerpo, False)]
+    return [(texto, False)]
