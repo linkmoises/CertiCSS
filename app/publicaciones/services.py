@@ -367,6 +367,19 @@ def tarjetas_docencia():
     }
 
 
+def tarjetas_investigacion():
+    """Enlaces de las tarjetas de la sección pública /investigacion.
+
+    Normativa: página publicada «normativa» bajo la sección virtual
+    investigacion (creada con el formulario de páginas). La clave vale
+    None cuando no hay contenido publicado que enlazar.
+    """
+    normativa = resolver_pagina_publica(['investigacion', 'normativa'])
+    return {
+        'normativa_url': construir_url_pagina(normativa) if normativa else None,
+    }
+
+
 def _zona_panama():
     if ZoneInfo is not None:
         try:

@@ -5562,6 +5562,19 @@ def docencia():
 ###
 ### Investigación (sección principal)
 ###
+@app.context_processor
+def tarjetas_investigacion_contexto():
+    """Tarjetas de /investigacion disponibles en todas las plantillas.
+
+    Si el contenido publicado no puede consultarse, ninguna tarjeta se muestra.
+    """
+    try:
+        from app.publicaciones.services import tarjetas_investigacion
+        return {'tarjetas_investigacion': tarjetas_investigacion()}
+    except Exception:
+        return {'tarjetas_investigacion': {'normativa_url': None}}
+
+
 @app.route('/investigacion')
 def investigacion():
     return render_template('investigacion.html')

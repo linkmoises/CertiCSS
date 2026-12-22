@@ -424,3 +424,17 @@ def test_sidebar_preserva_busqueda_avanzada_despues_del_bloque():
     assert region  # el bloque existe antes de la busqueda (si no, RED en C6)
     assert texto.index('Búsqueda avanzada') > texto.index('Publicaciones')
     assert 'Búsqueda avanzada' in texto
+
+
+def test_investigacion_tarjeta_normativa_condicional():
+    html = _leer('templates/investigacion.html')
+    fuente = _leer('app.py')
+    # Una sola tarjeta (Normativa), condicional a que exista la pagina.
+    assert 'tarjetas_investigacion.normativa_url' in html
+    assert '{% if tarjetas_investigacion.normativa_url %}' in html
+    assert html.count('tarjeta-institucional group') == 1
+    assert '>Normativa</span>' in html
+    assert 'href="#"' not in html
+    # El context processor expone las tarjetas como en /docencia.
+    assert 'def tarjetas_investigacion_contexto' in fuente
+    assert 'tarjetas_investigacion()' in fuente

@@ -395,3 +395,25 @@ def test_init_crea_colecciones_e_indices():
 
 def test_secciones_virtuales():
     assert pub.SECCIONES_VIRTUALES == ('docencia', 'investigacion')
+
+
+# --- tarjetas de seccion ---
+
+def test_tarjetas_investigacion_normativa_solo_si_publicada():
+    assert pub.tarjetas_investigacion() == {'normativa_url': None}
+    _insertar_pagina(slug='normativa', titulo='Normativa', estado='borrador',
+                     padre_tipo='seccion', padre_seccion='investigacion',
+                     padre_clave='seccion:investigacion')
+    assert pub.tarjetas_investigacion()['normativa_url'] is None
+    _insertar_pagina(slug='normativa', titulo='Normativa', estado='publicada',
+                     padre_tipo='seccion', padre_seccion='investigacion',
+                     padre_clave='seccion:investigacion')
+    assert pub.tarjetas_investigacion() == {
+        'normativa_url': '/investigacion/normativa'}
+
+
+def test_tarjetas_investigacion_ignora_la_de_docencia():
+    _insertar_pagina(slug='normativa', titulo='Normativa', estado='publicada',
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    assert pub.tarjetas_investigacion() == {'normativa_url': None}
