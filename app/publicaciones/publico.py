@@ -20,7 +20,7 @@ Precedencia de rutas (Werkzeug ordena por complejidad, no por registro):
 import re as _re
 from datetime import date, datetime
 
-from flask import Response, abort, render_template, url_for
+from flask import Response, abort, render_template, request, url_for
 
 from app.publicaciones import publicaciones_bp
 from app.publicaciones import services
@@ -187,55 +187,85 @@ def ver_post_categoria(slug):
 
 # --- Convocatorias ---
 
+def _enriquecer_convocatoria(conv):
+    """Agrega estado derivado y los campos del calendario de examen."""
+    conv['estado_derivado'] = services.estado_convocatoria(conv)
+    fecha_examen = _fecha_date(conv.get('fecha_examen'))
+    if fecha_examen:
+        conv['examen_dia'] = str(fecha_examen.day)
+        conv['examen_mes'] = MESES_ES[fecha_examen.month - 1][:3].lower()
+        conv['examen_anio'] = str(fecha_examen.year)
+    return conv
+
+
+def _fecha_clave(conv):
+    """Fecha que ordena y agrupa: examen, cierre o apertura."""
+    return (_fecha_date(conv.get('fecha_examen'))
+            or _fecha_date(conv.get('fecha_cierre'))
+            or _fecha_date(conv.get('fecha_apertura')))
+
+
 @publicaciones_bp.route('/docencia/convocatorias', endpoint='listar_convocatorias_publico', methods=['GET'])
 def listar_convocatorias_publico():
-    pubs = [c for c in services.convocatorias.find({}) if c.get('estado') == 'publicada']
+    pubs = [_enriquecer_convocatoria(c)
+            for c in services.convocatorias.find({})
+            if c.get('estado') == 'publicada']
+
+    activas = []
+    archivadas = []
     for conv in pubs:
-        conv['estado_derivado'] = services.estado_convocatoria(conv)
-        fecha_examen = _fecha_date(conv.get('fecha_examen'))
-        if fecha_examen:
-            conv['examen_dia'] = str(fecha_examen.day)
-            conv['examen_mes'] = MESES_ES[fecha_examen.month - 1][:3].lower()
-            conv['examen_anio'] = str(fecha_examen.year)
+        if conv['estado_derivado'] in ('Archivado', 'Cerrada'):
+            archivadas.append(conv)
+        else:
+            activas.append(conv)
 
-    def clave_cierre(conv):
-        # Orden y agrupación por cierre; en modo solo examen, por la
-        # fecha de examen (no hay cierre).
-        return _fecha_date(conv.get('fecha_cierre')) or _fecha_date(conv.get('fecha_examen'))
+    activas.sort(key=lambda c: (_fecha_clave(c) is None, _fecha_clave(c) or date.min))
 
-    abiertas = [c for c in pubs if c['estado_derivado'] != 'Cerrada']
-    cerradas = [c for c in pubs if c['estado_derivado'] == 'Cerrada']
+    hoy = services.ahora_panama().date()
+    este_mes = []
+    proximamente = []
+    for conv in activas:
+        fecha = _fecha_clave(conv)
+        if fecha and fecha.year == hoy.year and fecha.month == hoy.month:
+            este_mes.append(conv)
+        else:
+            proximamente.append(conv)
+    grupos = []
+    if este_mes:
+        grupos.append({'clave': 'este-mes', 'mes': 'Este mes', 'convocatorias': este_mes})
+    if proximamente:
+        grupos.append({'clave': 'proximamente', 'mes': 'Próximamente', 'convocatorias': proximamente})
 
-    abiertas.sort(key=lambda c: (clave_cierre(c) is None, clave_cierre(c) or date.min))
-    con_fecha = [c for c in cerradas if clave_cierre(c) is not None]
-    sin_fecha = [c for c in cerradas if clave_cierre(c) is None]
-    con_fecha.sort(key=clave_cierre, reverse=True)
-    cerradas = con_fecha + sin_fecha
+    return render_template('publico_convocatorias.html', grupos=grupos,
+                           total_archivadas=len(archivadas))
 
-    por_mes = {}
-    sin_fecha_abiertas = []
-    for conv in abiertas:
-        clave = clave_cierre(conv)
-        if clave is None:
-            sin_fecha_abiertas.append(conv)
+
+@publicaciones_bp.route('/docencia/convocatorias/archivo',
+                         endpoint='archivo_convocatorias_publico', methods=['GET'])
+def archivo_convocatorias_publico():
+    """Histórico paginado: convocatorias archivadas o cerradas."""
+    archivadas = []
+    for conv in services.convocatorias.find({}):
+        if conv.get('estado') != 'publicada':
             continue
-        por_mes.setdefault((clave.year, clave.month), []).append(conv)
-    grupos = [
-        {
-            'clave': f'{anio:04d}-{mes:02d}',
-            'mes': f'{MESES_ES[mes - 1]} {anio}',
-            'convocatorias': por_mes[(anio, mes)],
-        }
-        for (anio, mes) in sorted(por_mes)
-    ]
-    if sin_fecha_abiertas:
-        grupos.append({
-            'clave': '',
-            'mes': 'Sin fecha',
-            'convocatorias': sin_fecha_abiertas,
-        })
+        _enriquecer_convocatoria(conv)
+        if conv['estado_derivado'] in ('Archivado', 'Cerrada'):
+            archivadas.append(conv)
 
-    return render_template('publico_convocatorias.html', grupos=grupos, cerradas=cerradas)
+    def clave_archivo(conv):
+        fecha = _fecha_clave(conv)
+        return (fecha is None, -fecha.toordinal() if fecha else 0)
+
+    archivadas.sort(key=clave_archivo)
+    pagina_items, total, total_paginas, pagina_actual = services.paginar_lista(
+        archivadas, request.args.get('page', type=int) or 1)
+    return render_template(
+        'publico_convocatorias_archivo.html',
+        convocatorias=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_entidades=total,
+    )
 
 
 @publicaciones_bp.route('/docencia/convocatorias/<slug>', endpoint='ver_convocatoria', methods=['GET'])

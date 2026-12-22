@@ -291,6 +291,20 @@ def test_estado_convocatoria_bordes():
     assert pub.estado_convocatoria(_conv(), hoy=date(2026, 1, 21)) == 'Cerrada'
 
 
+def test_estado_convocatoria_archivado_tras_fecha_examen():
+    conv = _conv(fecha_examen=date(2026, 1, 15))
+    # Hasta el día del examen sigue activa; al día siguiente se archiva.
+    assert pub.estado_convocatoria(conv, hoy=date(2026, 1, 15)) == 'Vigente'
+    assert pub.estado_convocatoria(conv, hoy=date(2026, 1, 16)) == 'Archivado'
+    # Con examen futuro, haber cerrado la recepción no la archiva.
+    conv_futuro = _conv(fecha_examen=date(2026, 2, 10))
+    assert pub.estado_convocatoria(conv_futuro, hoy=date(2026, 1, 25)) == 'Vigente'
+    # Solo examen y fecha pasada: Archivado (ya no Cerrada).
+    assert pub.estado_convocatoria(
+        {'estado': 'publicada', 'fecha_examen': date(2026, 1, 10)},
+        hoy=date(2026, 1, 11)) == 'Archivado'
+
+
 def test_estado_convocatoria_borrador_nunca_publica():
     assert pub.estado_convocatoria(_conv(estado='borrador'), hoy=date(2026, 1, 15)) == 'Borrador'
 

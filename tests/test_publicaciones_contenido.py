@@ -271,7 +271,7 @@ def test_estado_derivado_solo_examen():
     conv = {'estado': 'publicada', 'fecha_apertura': None,
             'fecha_cierre': None, 'fecha_examen': date(2026, 3, 15)}
     assert pub_services.estado_convocatoria(conv, date(2026, 3, 15)) == 'Vigente'
-    assert pub_services.estado_convocatoria(conv, date(2026, 3, 16)) == 'Cerrada'
+    assert pub_services.estado_convocatoria(conv, date(2026, 3, 16)) == 'Archivado'
     assert pub_services.estado_convocatoria(conv, date(2026, 3, 1)) == 'Vigente'
     # Sin ninguna fecha: publicada y vigente (se muestra tal cual).
     assert pub_services.estado_convocatoria(

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Archivo de convocatorias - DENADOI CertiCSS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+</head>
+<body class="sitio-publico">
+
+    {% include '_navbar_publico.html' %}
+
+    <!--====== HERO ======-->
+    <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
+        {% include '_hero_fondo.html' %}
+
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 relative z-10 flex flex-wrap items-center min-h-36 md:min-h-44">
+            <nav aria-label="Ruta de navegación" class="w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('home') }}">Inicio</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('publicaciones.listar_convocatorias_publico') }}">Convocatorias</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
+                <span aria-current="page" class="text-white">Archivo</span>
+            </nav>
+        </div>
+
+        {% include '_hero_curva_patria.html' %}
+    </section>
+
+    <!--====== ARCHIVO ======-->
+    <section class="bg-white">
+        <div class="max-w-[85rem] mx-auto px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Archivo de convocatorias</h1>
+            <p class="mt-2 text-lg text-gray-500">Histórico de convocatorias finalizadas, ordenadas de la más reciente a la más antigua.</p>
+
+            {% if convocatorias %}
+            <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {% for convocatoria in convocatorias %}
+                {% include '_tarjeta_convocatoria.html' %}
+                {% endfor %}
+            </div>
+
+            <div class="mt-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-t border-gray-200 pt-6">
+                <p class="text-sm text-gray-500">
+                    {{ total_entidades }} {{ 'convocatoria' if total_entidades == 1 else 'convocatorias' }} en el histórico
+                </p>
+                <div class="inline-flex gap-x-2">
+                    {% if pagina > 1 %}
+                    <a href="{{ url_for('publicaciones.archivo_convocatorias_publico', page=pagina - 1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50">
+                        Anterior
+                    </a>
+                    {% endif %}
+                    <p class="px-3 py-2 text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</p>
+                    {% if pagina < total_paginas %}
+                    <a href="{{ url_for('publicaciones.archivo_convocatorias_publico', page=pagina + 1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50">
+                        Siguiente
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <p class="mt-6 text-lg text-gray-500">No hay convocatorias archivadas.</p>
+            {% endif %}
+
+            <p class="mt-8">
+                <a class="text-blue-700 hover:underline" href="{{ url_for('publicaciones.listar_convocatorias_publico') }}">← Volver a convocatorias</a>
+            </p>
+        </div>
+    </section>
+
+    {% include '_footer_oscuro.html' %}
+</body>
+</html>

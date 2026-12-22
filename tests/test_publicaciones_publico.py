@@ -410,12 +410,13 @@ def test_tarjeta_post_muestra_imagen_destacada_16_9(cliente):
 
 
 def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
-    from datetime import datetime as _dt
+    hoy = pub_services.ahora_panama().date()
+    examen = hoy + timedelta(days=60)
     _insertar_convocatoria(
         slug='conv-foto', titulo='Convocatoria con foto', estado='publicada',
         imagen_destacada='/static/uploads/imagenes/conv.jpg',
         fecha_apertura=None, fecha_cierre=None,
-        fecha_examen=_dt(2026, 9, 25))
+        fecha_examen=examen)
     respuesta = cliente.get('/docencia/convocatorias')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
@@ -423,11 +424,11 @@ def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
     assert 'aspect-video' in cuerpo
     # Calendario de pared a la izquierda del título: año en la franja
     # superior de color, día grande y mes abreviado debajo.
-    assert '>2026<' in cuerpo
-    assert '>25<' in cuerpo
-    assert '>sep<' in cuerpo
-    assert cuerpo.index('>2026<') < cuerpo.index('Convocatoria con foto')
-    assert cuerpo.index('>25<') < cuerpo.index('Convocatoria con foto')
+    assert f'>{examen.year}<' in cuerpo
+    assert f'>{examen.day}<' in cuerpo
+    assert f'>{MESES_ES[examen.month - 1][:3].lower()}<' in cuerpo
+    assert cuerpo.index(f'>{examen.year}<') < cuerpo.index('Convocatoria con foto')
+    assert cuerpo.index(f'>{examen.day}<') < cuerpo.index('Convocatoria con foto')
     # Sin cierre no se muestra la línea de cierre.
     assert 'Cierre: None' not in cuerpo
 
@@ -634,7 +635,7 @@ def test_convocatoria_detalle_fecha_examen_calendario(cliente):
     assert 'inline-block bg-gray-800' in cuerpo
 
 
-def test_convocatorias_listado_orden_grupos_y_cerradas(cliente):
+def test_convocatorias_listado_orden_grupos_relativos_y_archivo(cliente):
     hoy = pub_services.ahora_panama().date()
     _insertar_convocatoria(slug='cierra-hoy', titulo='Convocatoria cierra hoy',
                            fecha_apertura=hoy - timedelta(days=10), fecha_cierre=hoy)
@@ -655,21 +656,95 @@ def test_convocatorias_listado_orden_grupos_y_cerradas(cliente):
     respuesta = cliente.get('/docencia/convocatorias')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
-    # Proxima a cerrar primero entre las abiertas.
+    # Proxima a cerrar primero entre las activas.
     assert (cuerpo.index('Convocatoria cierra hoy')
             < cuerpo.index('Convocatoria cierre medio')
             < cuerpo.index('Convocatoria cierre lejano'))
-    # Grupo del mes presente (cierra hoy cae en el mes actual).
-    assert f'{MESES_ES[hoy.month - 1]} {hoy.year}' in cuerpo
-    # Bloque de cerradas despues de todas las abiertas, reciente primero.
-    assert 'Convocatorias cerradas' in cuerpo
-    pos_bloque = cuerpo.index('Convocatorias cerradas')
-    assert cuerpo.index('Convocatoria cierre lejano') < pos_bloque
-    assert pos_bloque < cuerpo.index('Convocatoria cerrada reciente')
-    assert (cuerpo.index('Convocatoria cerrada reciente')
-            < cuerpo.index('Convocatoria cerrada antigua'))
+    # Estados relativos: la que cierra hoy cae en «Este mes»; la lejana en
+    # «Próximamente».
+    assert 'Este mes' in cuerpo
+    assert 'Próximamente' in cuerpo
+    assert cuerpo.index('Este mes') < cuerpo.index('Convocatoria cierra hoy')
+    assert (cuerpo.index('Próximamente')
+            < cuerpo.index('Convocatoria cierre lejano'))
+    # Las cerradas ya no se muestran en la vista principal: van al archivo.
+    assert 'Convocatorias cerradas' not in cuerpo
+    assert 'Convocatoria cerrada reciente' not in cuerpo
+    assert 'Convocatoria cerrada antigua' not in cuerpo
+    assert 'Archivo de convocatorias' in cuerpo
+    assert '/docencia/convocatorias/archivo' in cuerpo
     # Borradores nunca aparecen.
     assert 'Convocatoria borrador lista' not in cuerpo
+
+    archivo = cliente.get('/docencia/convocatorias/archivo')
+    assert archivo.status_code == 200
+    cuerpo_archivo = _texto(archivo)
+    assert 'Archivo de convocatorias' in cuerpo_archivo
+    # Histórico: reciente primero; las activas no aparecen.
+    assert (cuerpo_archivo.index('Convocatoria cerrada reciente')
+            < cuerpo_archivo.index('Convocatoria cerrada antigua'))
+    assert 'Convocatoria cierra hoy' not in cuerpo_archivo
+    assert 'Convocatoria borrador lista' not in cuerpo_archivo
+    assert '>Cerrada</span>' in cuerpo_archivo
+
+
+def test_convocatoria_con_examen_pasado_se_archiva(cliente):
+    hoy = pub_services.ahora_panama().date()
+    _insertar_convocatoria(slug='examen-pasado', titulo='Convocatoria examen pasado',
+                           fecha_apertura=hoy - timedelta(days=40),
+                           fecha_cierre=hoy - timedelta(days=20),
+                           fecha_examen=hoy - timedelta(days=5))
+    _insertar_convocatoria(slug='examen-futuro', titulo='Convocatoria examen futuro',
+                           fecha_apertura=hoy - timedelta(days=10),
+                           fecha_cierre=hoy - timedelta(days=1),
+                           fecha_examen=hoy + timedelta(days=10))
+    listado = cliente.get('/docencia/convocatorias')
+    assert listado.status_code == 200
+    cuerpo = _texto(listado)
+    # El examen futuro sigue en la vista principal aunque la recepción cerró;
+    # el examen pasado pasa al archivo con estado Archivado.
+    assert 'Convocatoria examen futuro' in cuerpo
+    assert 'Convocatoria examen pasado' not in cuerpo
+    archivo = cliente.get('/docencia/convocatorias/archivo')
+    assert archivo.status_code == 200
+    cuerpo_archivo = _texto(archivo)
+    assert 'Convocatoria examen pasado' in cuerpo_archivo
+    assert '>Archivado</span>' in cuerpo_archivo
+    assert 'Convocatoria examen futuro' not in cuerpo_archivo
+
+
+def test_archivo_convocatorias_paginado(cliente):
+    hoy = pub_services.ahora_panama().date()
+    for i in range(1, 24):
+        _insertar_convocatoria(
+            slug=f'hist-{i:02d}', titulo=f'Convocatoria hist {i:02d}',
+            fecha_apertura=hoy - timedelta(days=60 + i),
+            fecha_cierre=hoy - timedelta(days=30 + i),
+            fecha_examen=hoy - timedelta(days=i))
+    pagina_1 = cliente.get('/docencia/convocatorias/archivo')
+    assert pagina_1.status_code == 200
+    cuerpo_1 = _texto(pagina_1)
+    assert 'Página 1 de 2' in cuerpo_1
+    assert 'Siguiente' in cuerpo_1
+    assert 'Convocatoria hist 01' in cuerpo_1
+    assert 'Convocatoria hist 23' not in cuerpo_1
+    pagina_2 = cliente.get('/docencia/convocatorias/archivo?page=2')
+    assert pagina_2.status_code == 200
+    cuerpo_2 = _texto(pagina_2)
+    assert 'Página 2 de 2' in cuerpo_2
+    assert 'Anterior' in cuerpo_2
+    assert 'Convocatoria hist 23' in cuerpo_2
+    assert 'Convocatoria hist 01' not in cuerpo_2
+
+
+def test_sin_archivo_no_se_muestra_enlace_archivo(cliente):
+    hoy = pub_services.ahora_panama().date()
+    _insertar_convocatoria(slug='solo-activa', titulo='Convocatoria solo activa',
+                           fecha_apertura=hoy - timedelta(days=1),
+                           fecha_cierre=hoy + timedelta(days=10))
+    cuerpo = _texto(cliente.get('/docencia/convocatorias'))
+    assert 'Convocatoria solo activa' in cuerpo
+    assert 'Archivo de convocatorias' not in cuerpo
 
 
 def test_convocatoria_ics(cliente):

@@ -442,7 +442,12 @@ def es_post_publico(post, ahora=None):
 
 def estado_convocatoria(conv, hoy=None):
     """Estado público derivado de las fechas: Borrador / Por abrir / Vigente
-    (cierre inclusivo) / Cerrada, en zona America/Panama."""
+    / Cerrada / Archivado, en zona America/Panama.
+
+    Archivado cuando la fecha de examen ya pasó. Con fecha de examen futura
+    la convocatoria sigue activa (Vigente) aunque el período de recepción
+    haya cerrado; Cerrada queda para eventos sin examen cuyo cierre pasó.
+    """
     if not conv or conv.get('estado') == 'borrador':
         return 'Borrador'
     if hoy is None:
@@ -453,19 +458,17 @@ def estado_convocatoria(conv, hoy=None):
         # Acepta date y str ISO (mismo criterio que los campos de la
         # convocatoria); si no se puede interpretar, se usa la fecha actual.
         referencia = _a_fecha(hoy) or ahora_panama().date()
+    examen = _a_fecha(conv.get('fecha_examen'))
+    if examen and referencia > examen:
+        return 'Archivado'
     apertura = _a_fecha(conv.get('fecha_apertura'))
     cierre = _a_fecha(conv.get('fecha_cierre'))
     if apertura or cierre:
         if apertura and referencia < apertura:
             return 'Por abrir'
-        if cierre and referencia > cierre:
+        if cierre and referencia > cierre and examen is None:
             return 'Cerrada'
         return 'Vigente'
-    # Modo solo examen (sin período de recepción): vigente hasta el
-    # día del examen (inclusive) y cerrada después.
-    examen = _a_fecha(conv.get('fecha_examen'))
-    if examen and referencia > examen:
-        return 'Cerrada'
     return 'Vigente'
 
 
