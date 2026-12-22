@@ -198,6 +198,59 @@ def ver_post_categoria(slug):
     )
 
 
+# --- Prensa ---
+
+PRENSA_POR_PAGINA = 9
+
+
+def _fecha_larga(valor):
+    fecha = _fecha_date(valor)
+    if fecha is None:
+        return ''
+    return f'{fecha.day} de {MESES_ES[fecha.month - 1].lower()} de {fecha.year}'
+
+
+def _clave_fecha_post(post):
+    fecha = (services._a_datetime_naivo(post.get('fecha_programada'))
+             or services._a_datetime_naivo(post.get('creado_en')))
+    # Más recientes primero; sin fecha al final.
+    return (fecha is None, -fecha.timestamp() if fecha is not None else 0)
+
+
+@publicaciones_bp.route('/prensa', endpoint='prensa_publica', methods=['GET'])
+def prensa_publica():
+    categorias = list(services.categorias.find({})) if services.categorias is not None else []
+    por_id = {str(c.get('_id')): c for c in categorias}
+    posts = []
+    for post in services.posts.find({}):
+        if not services.es_post_publico(post):
+            continue
+        item = dict(post)
+        fecha = (services._a_datetime_naivo(post.get('fecha_programada'))
+                 or services._a_datetime_naivo(post.get('creado_en')))
+        item['fecha_orden'] = fecha
+        item['fecha_publicacion_texto'] = _fecha_larga(fecha)
+        item['extracto'] = services.extracto_post(post)
+        categorias_post = [
+            por_id[str(cid)] for cid in (post.get('categoria_ids') or [])
+            if str(cid) in por_id
+        ]
+        item['categoria_nombre'] = (categorias_post[0].get('nombre') or '') if categorias_post else ''
+        item['categoria_slug'] = (categorias_post[0].get('slug') or '') if categorias_post else ''
+        posts.append(item)
+
+    posts.sort(key=_clave_fecha_post)
+    pagina_items, total, total_paginas, pagina_actual = services.paginar_lista(
+        posts, request.args.get('page', type=int) or 1, por_pagina=PRENSA_POR_PAGINA)
+    return render_template(
+        'publico_prensa.html',
+        posts=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_entidades=total,
+    )
+
+
 # --- Convocatorias ---
 
 def _enriquecer_convocatoria(conv):

@@ -440,6 +440,16 @@ def test_investigacion_tarjeta_normativa_condicional():
     assert 'tarjetas_investigacion()' in fuente
 
 
+def test_navbar_prensa_entre_investigacion_y_revista():
+    navbar = _leer('templates/_navbar_publico.html')
+    assert "url_for('publicaciones.prensa_publica')" in navbar
+    assert '>Prensa</a>' in navbar
+    assert (navbar.rindex("url_for('investigacion')")
+            < navbar.index("url_for('publicaciones.prensa_publica')")
+            < navbar.index('revistamedicacss.edu.pa'))
+    assert 'href="#">Prensa' not in navbar
+
+
 def test_navbar_fijo_docencia_investigacion_con_paginas_dinamicas():
     navbar = _leer('templates/_navbar_publico.html')
     fuente = _leer('app.py')

@@ -17,6 +17,8 @@ except Exception:  # pragma: no cover
 
 from pymongo import ASCENDING
 
+from app.rich_text import html_a_texto
+
 
 # Colecciones del sistema de publicación (se asignan en init_publicaciones_services).
 paginas = None
@@ -275,7 +277,7 @@ TITULOS_SECCIONES_VIRTUALES = {
 # una página raíz no puede usar estos slugs porque colisionarían con ellas.
 SLUGS_RESERVADOS_RAIZ = {
     'p', 'static', 'tablero', 'catalogo', 'nosotros', 'docencia',
-    'investigacion', 'api', 'iniciar_sesion', 'salir', 'registrar',
+    'investigacion', 'prensa', 'api', 'iniciar_sesion', 'salir', 'registrar',
     'inscripcion', 'votacion', 'nube', 'eventos', 'certificado',
     'constancia', 'repositorio', 'encuesta', 'buscar_certificados',
     'validar_certificado', 'descargar_archivo', 'get-otp', 'carrusel',
@@ -462,6 +464,18 @@ def tarjetas_investigacion():
     return {
         'normativa_url': construir_url_pagina(normativa) if normativa else None,
     }
+
+
+def extracto_post(post, limite=75):
+    """Resumen del post o, si no lo tiene, su contenido en texto plano,
+    truncado a `limite` caracteres (con elipsis si se corta)."""
+    texto = (post.get('resumen') or '').strip()
+    if not texto:
+        texto = html_a_texto(post.get('contenido') or '')
+    texto = ' '.join(texto.split())
+    if len(texto) <= limite:
+        return texto
+    return texto[:limite - 1].rstrip() + '…'
 
 
 def menu_publico():

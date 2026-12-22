@@ -431,6 +431,21 @@ def test_tarjetas_investigacion_ignora_la_de_docencia():
     assert pub.tarjetas_investigacion() == {'normativa_url': None}
 
 
+def test_prensa_es_slug_reservado_en_raiz():
+    with pytest.raises(ValueError):
+        pub.validar_slug_pagina('prensa', '')
+
+
+def test_extracto_post_usa_resumen_o_contenido_y_limita_a_75():
+    largo = 'a' * 100
+    assert pub.extracto_post({'resumen': largo, 'contenido': ''}) == 'a' * 74 + '…'
+    assert len(pub.extracto_post({'resumen': largo, 'contenido': ''})) == 75
+    assert pub.extracto_post({'resumen': 'Corto', 'contenido': '<p>Otro</p>'}) == 'Corto'
+    assert pub.extracto_post(
+        {'resumen': '  ', 'contenido': '<p>Hola <strong>mundo</strong></p>'}) == 'Hola mundo'
+    assert pub.extracto_post({}) == ''
+
+
 # --- menu publico del navbar ---
 
 def test_menu_publico_por_seccion_orden_y_visibilidad():

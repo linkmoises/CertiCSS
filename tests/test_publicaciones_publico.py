@@ -623,6 +623,96 @@ def test_categoria_listado_paginado(cliente):
     assert 'Post cat 01' not in cuerpo_2
 
 
+# --- Prensa publica ---
+
+def test_prensa_lista_posts_publicos_por_fecha_desc(cliente):
+    categoria = _insertar_categoria(nombre='Noticias', slug='noticias')
+    cat_id = str(categoria['_id'])
+    _insertar_post(slug='prensa-vieja', titulo='Nota vieja', resumen='Resumen viejo',
+                   fecha_programada=datetime(2026, 1, 5, 9, 0),
+                   categoria_ids=[cat_id],
+                   imagen_destacada='/static/uploads/imagenes/n1.jpg')
+    _insertar_post(slug='prensa-nueva', titulo='Nota nueva', resumen='Resumen nuevo',
+                   fecha_programada=datetime(2026, 3, 20, 9, 0),
+                   categoria_ids=[cat_id])
+    _insertar_post(slug='prensa-media', titulo='Nota media', resumen='Resumen medio',
+                   fecha_programada=datetime(2026, 2, 10, 9, 0),
+                   categoria_ids=[cat_id])
+    _insertar_post(slug='prensa-borrador', titulo='Nota borrador', estado='borrador',
+                   fecha_programada=datetime(2026, 4, 1, 9, 0),
+                   categoria_ids=[cat_id])
+    _insertar_post(slug='prensa-futura', titulo='Nota futura', estado='programado',
+                   fecha_programada=pub_services.ahora_panama() + timedelta(days=5),
+                   categoria_ids=[cat_id])
+    respuesta = cliente.get('/prensa')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Prensa' in cuerpo
+    assert (cuerpo.index('Nota nueva') < cuerpo.index('Nota media')
+            < cuerpo.index('Nota vieja'))
+    assert 'Nota borrador' not in cuerpo
+    assert 'Nota futura' not in cuerpo
+    assert 'lg:grid-cols-3' in cuerpo
+    assert '/p/categoria/noticias' in cuerpo
+    assert '>Noticias</a>' in cuerpo
+    assert '20 de marzo de 2026' in cuerpo
+    assert '/static/uploads/imagenes/n1.jpg' in cuerpo
+    assert 'afiche-generico.jpg' in cuerpo
+    assert '/p/prensa-nueva' in cuerpo
+
+
+def test_prensa_paginacion_9_por_pagina(cliente):
+    categoria = _insertar_categoria(nombre='Noticias', slug='noticias')
+    cat_id = str(categoria['_id'])
+    for i in range(1, 13):
+        _insertar_post(slug=f'nota-{i:02d}', titulo=f'Nota {i:02d}',
+                       resumen='Resumen', categoria_ids=[cat_id],
+                       fecha_programada=datetime(2026, 1, i, 9, 0))
+    pagina_1 = cliente.get('/prensa')
+    assert pagina_1.status_code == 200
+    cuerpo_1 = _texto(pagina_1)
+    assert 'Página 1 de 2' in cuerpo_1
+    assert '/prensa?page=2' in cuerpo_1
+    assert 'Siguiente' in cuerpo_1
+    assert 'Nota 12' in cuerpo_1
+    assert 'Nota 04' in cuerpo_1
+    assert 'Nota 03' not in cuerpo_1
+    assert 'Nota 01' not in cuerpo_1
+
+    pagina_2 = cliente.get('/prensa?page=2')
+    assert pagina_2.status_code == 200
+    cuerpo_2 = _texto(pagina_2)
+    assert 'Página 2 de 2' in cuerpo_2
+    assert '/prensa?page=1' in cuerpo_2
+    assert 'Anterior' in cuerpo_2
+    assert 'Nota 03' in cuerpo_2
+    assert 'Nota 01' in cuerpo_2
+    assert 'Nota 12' not in cuerpo_2
+
+
+def test_prensa_extrae_resumen_o_texto_truncado(cliente):
+    categoria = _insertar_categoria(nombre='Noticias', slug='noticias')
+    cat_id = str(categoria['_id'])
+    _insertar_post(slug='con-resumen', titulo='Con resumen', resumen='R' * 100,
+                   contenido='<p>No se usa</p>',
+                   fecha_programada=datetime(2026, 2, 1, 9, 0),
+                   categoria_ids=[cat_id])
+    _insertar_post(slug='sin-resumen', titulo='Sin resumen', resumen='',
+                   contenido='<p>' + ('Contenido largo ' * 10) + '</p>',
+                   fecha_programada=datetime(2026, 1, 1, 9, 0),
+                   categoria_ids=[cat_id])
+    cuerpo = _texto(cliente.get('/prensa'))
+    assert ('R' * 74 + '…') in cuerpo
+    assert ('R' * 100) not in cuerpo
+    assert 'Contenido largo Contenido largo' in cuerpo
+
+
+def test_prensa_sin_posts_mensaje(cliente):
+    respuesta = cliente.get('/prensa')
+    assert respuesta.status_code == 200
+    assert 'No hay publicaciones' in _texto(respuesta)
+
+
 # --- Convocatorias publicas ---
 
 def test_convocatoria_borrador_detalle_e_ics_404(cliente):
