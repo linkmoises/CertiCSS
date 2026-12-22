@@ -607,9 +607,10 @@ def test_convocatoria_detalle_publicada_200(cliente):
     assert cierre.isoformat() in cuerpo
     assert 'Añadir al calendario' in cuerpo
     assert '/docencia/convocatorias/conv-detalle/calendario.ics' in cuerpo
-    # Badge de estado y botón del calendario en la misma fila.
-    assert 'mt-4 flex flex-wrap items-center gap-3' in cuerpo
-    fila = cuerpo[cuerpo.index('mt-4 flex flex-wrap items-center gap-3'):]
+    # Badge de estado y botón del calendario en la misma fila: badge a la
+    # izquierda y botón a la derecha.
+    assert 'mt-4 flex flex-wrap items-center justify-between gap-3' in cuerpo
+    fila = cuerpo[cuerpo.index('mt-4 flex flex-wrap items-center justify-between gap-3'):]
     fila = fila[:fila.index('</div>')]
     assert 'rounded-full bg-gray-800' in fila
     assert 'Añadir al calendario' in fila
