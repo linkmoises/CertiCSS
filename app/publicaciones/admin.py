@@ -167,6 +167,8 @@ def _procesar_guardado(pagina_existente):
     except (TypeError, ValueError):
         orden = 0
 
+    mostrar_menu = bool(request.form.get('mostrar_menu'))
+
     ahora = datetime.utcnow()
     datos = {
         'titulo': titulo,
@@ -178,6 +180,7 @@ def _procesar_guardado(pagina_existente):
         'padre_seccion': padre_seccion,
         'padre_clave': clave_padre,
         'orden': orden,
+        'mostrar_menu': mostrar_menu,
         'actualizado_en': ahora,
     }
 

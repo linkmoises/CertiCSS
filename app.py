@@ -5575,6 +5575,22 @@ def tarjetas_investigacion_contexto():
         return {'tarjetas_investigacion': {'normativa_url': None}}
 
 
+@app.context_processor
+def menu_publico_contexto():
+    """Páginas publicadas marcadas para el menú del navbar.
+
+    Si el contenido publicado no puede consultarse, el menú queda vacío.
+    """
+    try:
+        from app.publicaciones.services import menu_publico
+        return {'menu_nav': menu_publico()}
+    except Exception:
+        return {'menu_nav': {
+            'raiz': [],
+            'secciones': {'docencia': [], 'investigacion': []},
+        }}
+
+
 @app.route('/investigacion')
 def investigacion():
     return render_template('investigacion.html')

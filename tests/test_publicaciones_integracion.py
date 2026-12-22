@@ -440,15 +440,19 @@ def test_investigacion_tarjeta_normativa_condicional():
     assert 'tarjetas_investigacion()' in fuente
 
 
-def test_navbar_investigacion_desplegable_condicional():
+def test_navbar_fijo_docencia_investigacion_con_paginas_dinamicas():
     navbar = _leer('templates/_navbar_publico.html')
-    assert 'id="submenu-investigacion"' in navbar
-    assert 'tarjetas_investigacion.normativa_url' in navbar
+    fuente = _leer('app.py')
+    # Docencia e Investigación siguen fijos (páginas hardcodeadas) y sus
+    # desplegables se alimentan de las páginas publicadas marcadas.
+    assert "url_for('docencia')" in navbar
     assert "url_for('investigacion')" in navbar
-    # Mismo desplegable condicional que Docencia: si no hay normativa
-    # publicada se muestra el enlace simple.
-    bloque = navbar[navbar.index('submenu-investigacion') - 500:
-                    navbar.index('submenu-investigacion') + 500]
-    assert 'css-navbar__item--desplegable' in bloque
-    assert '{% if tarjetas_investigacion.normativa_url %}' in navbar
-    assert '{% else %}' in navbar
+    assert 'id="submenu-docencia"' in navbar
+    assert 'id="submenu-investigacion"' in navbar
+    assert 'menu_paginas.secciones.docencia' in navbar
+    assert 'menu_paginas.secciones.investigacion' in navbar
+    assert 'menu_paginas.raiz' in navbar
+    assert 'tarjetas_investigacion.normativa_url' not in navbar
+    # El menú llega por context processor con fallback seguro.
+    assert 'def menu_publico_contexto' in fuente
+    assert 'menu_publico()' in fuente

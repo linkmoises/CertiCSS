@@ -124,6 +124,17 @@
                                                    value="{{ pagina.orden if pagina and pagina.orden is not none else 0 }}"
                                                    class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
                                         </div>
+
+                                        <!-- Menú -->
+                                        <div>
+                                            <label class="flex items-center gap-x-2 text-sm font-medium text-gray-700 dark:text-neutral-300">
+                                                <input type="checkbox" id="mostrar_menu" name="mostrar_menu" value="1"
+                                                       {{ 'checked' if not pagina or pagina.get('mostrar_menu', True) != false }}
+                                                       class="shrink-0 border-gray-300 rounded text-blue-600 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700">
+                                                Mostrar en el menú
+                                            </label>
+                                            <p class="text-xs text-gray-400 mt-1.5">Si la página está publicada, aparece en el menú del navbar según su padre y orden. Desmárcalo para ocultarla del menú.</p>
+                                        </div>
                                     </aside>
                                 </div>
 

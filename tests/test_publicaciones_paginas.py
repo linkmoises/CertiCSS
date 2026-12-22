@@ -194,9 +194,29 @@ def _crear_pagina(client, **kwargs):
         'padre_id': kwargs.get('padre_id', ''),
         'padre_seccion': kwargs.get('padre_seccion', ''),
         'orden': kwargs.get('orden', '0'),
+        'mostrar_menu': kwargs.get('mostrar_menu', '1'),
         'cuerpo_html': kwargs.get('cuerpo_html', '<p>Contenido</p>'),
     }
     return client.post('/tablero/publicaciones/paginas/nueva', data=datos)
+
+
+def test_pagina_mostrar_menu_por_defecto_y_desmarcado(cliente):
+    _entrar(cliente)
+    assert _crear_pagina(cliente, titulo='Visible', slug='visible').status_code == 302
+    assert _crear_pagina(cliente, titulo='Oculta', slug='oculta',
+                         mostrar_menu='').status_code == 302
+    docs = {d['slug']: d for d in pub_services.paginas.docs}
+    assert docs['visible']['mostrar_menu'] is True
+    assert docs['oculta']['mostrar_menu'] is False
+
+
+def test_formulario_pagina_tiene_checkbox_mostrar_menu(cliente):
+    _entrar(cliente)
+    respuesta = cliente.get('/tablero/publicaciones/paginas/nueva')
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.get_data(as_text=True)
+    assert 'name="mostrar_menu"' in cuerpo
+    assert 'Mostrar en el menú' in cuerpo
 
 
 # --- Acceso por rol (S2) ---

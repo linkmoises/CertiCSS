@@ -514,6 +514,16 @@ pre#log-content {
         text-transform: none;
         white-space: nowrap;
     }
+
+    /* Submenú anidado (página hija de otra página): se abre a la derecha. */
+    .css-navbar__submenu .css-navbar__item--desplegable {
+        position: relative;
+    }
+
+    .css-navbar__submenu .css-navbar__submenu {
+        top: 0;
+        left: 100%;
+    }
 }
 
 /* Mismo padding lateral que las secciones del landing

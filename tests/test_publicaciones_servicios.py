@@ -140,6 +140,8 @@ def _insertar_pagina(**kwargs):
     }
     if '_id' in kwargs:
         doc['_id'] = kwargs['_id']
+    if 'mostrar_menu' in kwargs:
+        doc['mostrar_menu'] = kwargs['mostrar_menu']
     resultado = pub.paginas.insert_one(doc)
     doc['_id'] = resultado.inserted_id
     return doc
@@ -427,3 +429,46 @@ def test_tarjetas_investigacion_ignora_la_de_docencia():
                      padre_tipo='seccion', padre_seccion='docencia',
                      padre_clave='seccion:docencia')
     assert pub.tarjetas_investigacion() == {'normativa_url': None}
+
+
+# --- menu publico del navbar ---
+
+def test_menu_publico_por_seccion_orden_y_visibilidad():
+    _insertar_pagina(slug='guia', titulo='Guía', orden=2,
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_pagina(slug='normativa', titulo='Normativa', orden=1,
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_pagina(slug='borrador', titulo='Borrador', estado='borrador',
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_pagina(slug='oculta', titulo='Oculta', mostrar_menu=False,
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_pagina(slug='linea', titulo='Línea',
+                     padre_tipo='seccion', padre_seccion='investigacion',
+                     padre_clave='seccion:investigacion')
+    _insertar_pagina(slug='raiz-menu', titulo='Raíz menú')
+    _insertar_pagina(slug='raiz-oculta', titulo='Raíz oculta', mostrar_menu=False)
+
+    menu = pub.menu_publico()
+    docencia = menu['secciones']['docencia']
+    assert [i['titulo'] for i in docencia] == ['Normativa', 'Guía']
+    assert docencia[0]['url'] == '/docencia/normativa'
+    assert [i['titulo'] for i in menu['secciones']['investigacion']] == ['Línea']
+    assert [i['titulo'] for i in menu['raiz']] == ['Raíz menú']
+
+
+def test_menu_publico_anida_hijas_y_oculta_subarbol_no_visible():
+    padre = _insertar_pagina(slug='padre', titulo='Padre', orden=1)
+    _insertar_pagina(slug='hija', titulo='Hija', padre_tipo='pagina',
+                     padre_id=str(padre['_id']), padre_clave=f"pagina:{padre['_id']}")
+    oculto = _insertar_pagina(slug='oculto', titulo='Oculto', mostrar_menu=False)
+    _insertar_pagina(slug='nieta-oculta', titulo='Nieta oculta', padre_tipo='pagina',
+                     padre_id=str(oculto['_id']), padre_clave=f"pagina:{oculto['_id']}")
+
+    menu = pub.menu_publico()
+    assert [i['titulo'] for i in menu['raiz']] == ['Padre']
+    assert menu['raiz'][0]['hijos'][0]['titulo'] == 'Hija'
+    assert menu['raiz'][0]['hijos'][0]['url'] == '/padre/hija'

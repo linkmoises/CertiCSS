@@ -1,4 +1,14 @@
 <!--====== NAVBAR (estilo css.gob.pa; enlaces reales disponibles en producción) ======-->
+{% macro navegacion_paginas(items) %}
+    {% for item in items %}
+    <li{% if item.hijos %} class="css-navbar__item--desplegable"{% endif %}>
+        <a href="{{ item.url }}"{% if item.hijos %} aria-haspopup="true" aria-expanded="false"{% endif %}>{{ item.titulo }}</a>
+        {% if item.hijos %}
+        <ul class="css-navbar__submenu">{{ navegacion_paginas(item.hijos) }}</ul>
+        {% endif %}
+    </li>
+    {% endfor %}
+{% endmacro %}
 <header id="navbar-principal" class="css-navbar">
     <div class="css-navbar__inner">
         <a class="css-navbar__brand" href="{{ url_for('home') }}"
@@ -15,8 +25,12 @@
             <span></span><span></span><span></span>
         </button>
         <nav id="css-navbar-nav" class="css-navbar__nav" aria-label="Principal">
+            {% set menu_paginas = menu_nav if menu_nav is defined else {'raiz': [], 'secciones': {'docencia': [], 'investigacion': []}} %}
+            {% set paginas_docencia = menu_paginas.secciones.docencia %}
+            {% set paginas_investigacion = menu_paginas.secciones.investigacion %}
             <ul id="css-navbar-menu" class="css-navbar__menu">
                 <li><a href="{{ url_for('home') }}">Inicio</a></li>
+                {{ navegacion_paginas(menu_paginas.raiz) }}
                 <li class="css-navbar__item--desplegable">
                     <a href="{{ url_for('nosotros') }}" aria-haspopup="true" aria-expanded="false"
                         aria-controls="submenu-nosotros">Nosotros</a>
@@ -28,14 +42,12 @@
                         <li><a href="{{ url_for('unidades.hospitales_formadores_residentes') }}">Hospitales formadores de residentes</a></li>
                     </ul>
                 </li>
-                {% if tarjetas.normativa_url or tarjetas.convocatorias_url %}
+                {% if paginas_docencia or tarjetas.convocatorias_url %}
                 <li class="css-navbar__item--desplegable">
                     <a href="{{ url_for('docencia') }}" aria-haspopup="true" aria-expanded="false"
                         aria-controls="submenu-docencia">Docencia</a>
                     <ul id="submenu-docencia" class="css-navbar__submenu">
-                        {% if tarjetas.normativa_url %}
-                        <li><a href="{{ tarjetas.normativa_url }}">Normativa</a></li>
-                        {% endif %}
+                        {{ navegacion_paginas(paginas_docencia) }}
                         {% if tarjetas.convocatorias_url %}
                         <li><a href="{{ tarjetas.convocatorias_url }}">Convocatorias</a></li>
                         {% endif %}
@@ -44,12 +56,12 @@
                 {% else %}
                 <li><a href="{{ url_for('docencia') }}">Docencia</a></li>
                 {% endif %}
-                {% if tarjetas_investigacion.normativa_url %}
+                {% if paginas_investigacion %}
                 <li class="css-navbar__item--desplegable">
                     <a href="{{ url_for('investigacion') }}" aria-haspopup="true" aria-expanded="false"
                         aria-controls="submenu-investigacion">Investigación</a>
                     <ul id="submenu-investigacion" class="css-navbar__submenu">
-                        <li><a href="{{ tarjetas_investigacion.normativa_url }}">Normativa</a></li>
+                        {{ navegacion_paginas(paginas_investigacion) }}
                     </ul>
                 </li>
                 {% else %}

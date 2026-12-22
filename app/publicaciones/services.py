@@ -464,6 +464,60 @@ def tarjetas_investigacion():
     }
 
 
+def menu_publico():
+    """Árbol de páginas publicadas visibles en el menú del navbar.
+
+    Respeta el árbol de páginas (raíz o sección virtual), el orden entre
+    hermanos y la marca `mostrar_menu` (ausente = visible). Una página
+    oculta oculta también su subárbol. Devuelve
+    {'raiz': [...], 'secciones': {'docencia': [...], 'investigacion': [...]}}
+    con nodos {'titulo', 'url', 'hijos'}.
+    """
+    vacio = {
+        'raiz': [],
+        'secciones': {seccion: [] for seccion in SECCIONES_VIRTUALES},
+    }
+    if paginas is None:
+        return vacio
+
+    def clave_orden(pagina):
+        try:
+            orden = int(pagina.get('orden') or 0)
+        except (TypeError, ValueError):
+            orden = 0
+        return (orden, (pagina.get('titulo') or '').lower())
+
+    visibles = []
+    for pagina in paginas.find({'estado': 'publicada'}):
+        if pagina.get('mostrar_menu', True) is False:
+            continue
+        visibles.append(pagina)
+    hijos_por_padre = {}
+    for pagina in visibles:
+        clave = pagina.get('padre_clave') or ''
+        hijos_por_padre.setdefault(clave, []).append(pagina)
+
+    def construir(pagina):
+        hijos = hijos_por_padre.get(f"pagina:{pagina.get('_id')}", [])
+        return {
+            'titulo': pagina.get('titulo') or '',
+            'url': construir_url_pagina(pagina),
+            'hijos': [construir(h) for h in sorted(hijos, key=clave_orden)],
+        }
+
+    resultado = {
+        'raiz': [
+            construir(p) for p in sorted(hijos_por_padre.get('', []), key=clave_orden)
+        ],
+        'secciones': {},
+    }
+    for seccion in SECCIONES_VIRTUALES:
+        hijos = hijos_por_padre.get(f'seccion:{seccion}', [])
+        resultado['secciones'][seccion] = [
+            construir(p) for p in sorted(hijos, key=clave_orden)]
+    return resultado
+
+
 def _zona_panama():
     if ZoneInfo is not None:
         try:
