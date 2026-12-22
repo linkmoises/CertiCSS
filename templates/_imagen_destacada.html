@@ -1,10 +1,10 @@
 {% set destacada_prefijo = destacada_prefijo | default('destacada') %}
-{% set destacada_valor = destacada_valor | default('') %}
+{% set destacada_valor = (destacada_valor | default('')) or '' %}
 {% set destacada_subir_url = destacada_subir_url | default('') %}
 <div>
     <span class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Imagen destacada</span>
     <div class="aspect-video w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 flex items-center justify-center">
-        <img id="{{ destacada_prefijo }}_preview" src="{{ destacada_valor }}" alt=""
+        <img id="{{ destacada_prefijo }}_preview" {% if destacada_valor %}src="{{ destacada_valor }}"{% endif %} alt=""
             class="h-full w-full object-cover {% if not destacada_valor %}hidden{% endif %}">
         <p id="{{ destacada_prefijo }}_vacia" class="{% if destacada_valor %}hidden {% endif %}text-sm text-gray-400">Sin imagen destacada</p>
     </div>

@@ -189,6 +189,108 @@ def test_formularios_tienen_espacio_imagen_destacada():
         assert '_imagen_destacada.html' in texto, nombre
 
 
+def test_editar_post_sin_imagen_destacada_no_envia_none(cliente):
+    assert _guardar_post(cliente, titulo='Sin imagen', slug='sin-imagen').status_code == 302
+    doc = pub_services.posts.docs[0]
+    assert doc['imagen_destacada'] is None
+    respuesta = cliente.get(f"/tablero/publicaciones/posts/{doc['_id']}/editar")
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.get_data(as_text=True)
+    assert 'value="None"' not in cuerpo
+    assert 'id="post_valor" value=""' in cuerpo
+    # Guardar sin tocar la imagen (blanco) debe seguir funcionando.
+    edicion = cliente.post(
+        f"/tablero/publicaciones/posts/{doc['_id']}/editar",
+        data={'titulo': 'Sin imagen', 'slug': 'sin-imagen', 'estado': 'publicado',
+              'imagen_destacada': '', 'cuerpo_html': '<p>x</p>'})
+    assert edicion.status_code == 302
+
+
+def test_editar_post_con_imagen_borrada_se_guarda(cliente):
+    pub_services.posts.insert_one({
+        'titulo': 'Con imagen', 'slug': 'con-imagen', 'resumen': '',
+        'contenido': '<p>x</p>', 'estado': 'publicado',
+        'fecha_programada': None, 'categoria_ids': [],
+        'imagen_destacada': '/static/uploads/imagenes/foto.jpg',
+    })
+    doc = pub_services.posts.docs[0]
+    respuesta = cliente.post(
+        f"/tablero/publicaciones/posts/{doc['_id']}/editar",
+        data={'titulo': 'Con imagen', 'slug': 'con-imagen', 'estado': 'publicado',
+              'imagen_destacada': '', 'cuerpo_html': '<p>x</p>'})
+    assert respuesta.status_code == 302
+    assert pub_services.posts.docs[0]['imagen_destacada'] is None
+
+
+def test_editar_convocatoria_sin_imagen_destacada_no_envia_none(cliente):
+    assert _guardar_convocatoria(cliente, titulo='Sin imagen', slug='sin-imagen').status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    assert doc['imagen_destacada'] is None
+    respuesta = cliente.get(f"/tablero/publicaciones/convocatorias/{doc['_id']}/editar")
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.get_data(as_text=True)
+    assert 'value="None"' not in cuerpo
+    assert 'id="convocatoria_valor" value=""' in cuerpo
+
+
+# --- Layout de los formularios: main + sidebar ---
+
+FORMULARIO_LAYOUT = {
+    'post': '/tablero/publicaciones/posts/nuevo',
+    'convocatoria': '/tablero/publicaciones/convocatorias/nueva',
+    'pagina': '/tablero/publicaciones/paginas/nueva',
+}
+
+
+def _formulario_layout(cliente, tipo):
+    respuesta = cliente.get(FORMULARIO_LAYOUT[tipo])
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.get_data(as_text=True)
+    # Las tres vistas comparten la rejilla principal + sidebar.
+    assert 'lg:grid-cols-3' in cuerpo
+    assert 'lg:col-span-2' in cuerpo
+    assert '<aside' in cuerpo
+    return cuerpo
+
+
+def _ordenados(cuerpo, marcas):
+    posiciones = [cuerpo.index(marca) for marca in marcas]
+    assert posiciones == sorted(posiciones), posiciones
+
+
+def test_post_form_orden_titulo_slug_main_y_sidebar(cliente):
+    pub_services.categorias.insert_one({'nombre': 'Salud', 'slug': 'salud'})
+    cuerpo = _formulario_layout(cliente, 'post')
+    _ordenados(cuerpo, [
+        'name="titulo"', 'name="slug"',
+        'name="cuerpo_html"', 'name="resumen"',
+        'name="fecha_programada"', 'name="estado"',
+        'name="categoria_ids"', 'name="imagen_destacada"',
+    ])
+
+
+def test_convocatoria_form_orden_sidebar_y_documentos_bajo_contenido(cliente):
+    cuerpo = _formulario_layout(cliente, 'convocatoria')
+    _ordenados(cuerpo, [
+        'name="titulo"', 'name="slug"',
+        'name="cuerpo_html"', 'name="documentos"',
+        'name="estado"', 'name="fecha_examen"',
+        'name="fecha_apertura"', 'name="fecha_cierre"',
+        'name="imagen_destacada"',
+    ])
+
+
+def test_pagina_form_orden_sidebar_estado_padre_y_orden(cliente):
+    cuerpo = _formulario_layout(cliente, 'pagina')
+    _ordenados(cuerpo, [
+        'name="titulo"', 'name="slug"',
+        'name="cuerpo_html"',
+        'name="estado"', 'name="padre_tipo"',
+        'name="padre_id"', 'name="padre_seccion"',
+        'name="orden"',
+    ])
+
+
 # --- Editor e imagen a ancho completo ---
 
 def test_normalizar_linea_en_blanco_separa_parrafos():

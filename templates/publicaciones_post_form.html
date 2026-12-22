@@ -52,79 +52,86 @@
                                     <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: mi-post). Único entre todos los posts; la URL pública será /p/&lt;slug&gt;.</p>
                                 </div>
 
-                                <!-- Resumen -->
-                                <div>
-                                    <label for="resumen" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Resumen</label>
-                                    <textarea id="resumen" name="resumen" rows="3" maxlength="500"
-                                              placeholder="Resumen breve del post (opcional)"
-                                              class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ post.resumen if post else '' }}</textarea>
-                                </div>
+                                <div class="grid gap-6 lg:grid-cols-3">
+                                    <!-- Área principal -->
+                                    <div class="space-y-6 lg:col-span-2">
+                                        <!-- Contenido -->
+                                        <div>
+                                            <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</p>
+                                            {% set editor_id = 'editorContenidoPost' %}
+                                            {% set campo_html = 'cuerpo_html' %}
+                                            {% set placeholder = 'Escribe el contenido del post...' %}
+                                            {% set contenido_inicial = post.contenido if post else '' %}
+                                            {% set cargar_como_html = true %}
+                                            {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
+                                            {% set biblioteca_url = url_for('publicaciones.listar_biblioteca') %}
+                                            {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
+                                            {% include '_editor_rico.html' %}
+                                            <p class="text-xs text-gray-400 mt-1.5">
+                                                Puedes usar negrita, cursiva, listas, citas, enlaces, imágenes, documentos y video de YouTube. El contenido se sanea al guardar.
+                                            </p>
+                                        </div>
 
-                                <!-- Imagen destacada -->
-                                {% set destacada_prefijo = 'post' %}
-                                {% set destacada_valor = post.imagen_destacada if post else '' %}
-                                {% set destacada_subir_url = url_for('publicaciones.subir_imagen') %}
-                                {% include '_imagen_destacada.html' %}
-
-                                <!-- Estado y fecha programada -->
-                                <div class="grid sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label for="estado" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Estado</label>
-                                        <select id="estado" name="estado"
-                                                class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                                            <option value="borrador" {{ 'selected' if post and post.estado == 'borrador' }}>Borrador</option>
-                                            <option value="publicado" {{ 'selected' if post and post.estado == 'publicado' }}>Publicado</option>
-                                            <option value="programado" {{ 'selected' if post and post.estado == 'programado' }}>Programado</option>
-                                        </select>
+                                        <!-- Resumen -->
+                                        <div>
+                                            <label for="resumen" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Resumen</label>
+                                            <textarea id="resumen" name="resumen" rows="3" maxlength="500"
+                                                      placeholder="Resumen breve del post (opcional)"
+                                                      class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ post.resumen if post else '' }}</textarea>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label for="fecha_programada" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha y hora de publicación</label>
-                                        <input type="datetime-local" id="fecha_programada" name="fecha_programada"
-                                               value="{{ fecha_programada_valor or '' }}"
-                                               class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
-                                        <p class="text-xs text-gray-400 mt-1.5">Obligatoria solo si el estado es «Programado». En otro estado se guarda vacía.</p>
-                                    </div>
-                                </div>
 
-                                <!-- Categorías -->
-                                <div>
-                                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Categorías</p>
-                                    {% set ids_marcados = post.categoria_ids|map('string')|list if post and post.categoria_ids else [] %}
-                                    {% if categorias %}
-                                    <div class="space-y-2">
-                                        {% for c in categorias %}
-                                        <label class="flex items-center gap-x-2 text-sm text-gray-700 dark:text-neutral-300">
-                                            <input type="checkbox" name="categoria_ids" value="{{ c._id }}"
-                                                   {{ 'checked' if c._id|string in ids_marcados }}
-                                                   class="shrink-0 border-gray-300 rounded text-blue-600 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700">
-                                            {{ c.nombre }}
-                                            <span class="text-xs text-gray-400">/p/categoria/{{ c.slug }}</span>
-                                        </label>
-                                        {% endfor %}
-                                    </div>
-                                    {% else %}
-                                    <p class="text-sm text-gray-500 dark:text-neutral-400">Aún no hay categorías creadas.</p>
-                                    {% endif %}
-                                    <p class="text-xs text-gray-400 mt-1.5">
-                                        Puedes seleccionar varias categorías. <a href="{{ url_for('publicaciones.listar_categorias') }}" class="text-blue-600 hover:text-blue-700">Gestionar categorías</a>
-                                    </p>
-                                </div>
+                                    <!-- Sidebar -->
+                                    <aside class="space-y-6">
+                                        <!-- Fecha de publicación -->
+                                        <div>
+                                            <label for="fecha_programada" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Fecha y hora de publicación</label>
+                                            <input type="datetime-local" id="fecha_programada" name="fecha_programada"
+                                                   value="{{ fecha_programada_valor or '' }}"
+                                                   class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                                            <p class="text-xs text-gray-400 mt-1.5">Obligatoria solo si el estado es «Programado». En otro estado se guarda vacía.</p>
+                                        </div>
 
-                                <!-- Contenido -->
-                                <div>
-                                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</p>
-                                    {% set editor_id = 'editorContenidoPost' %}
-                                    {% set campo_html = 'cuerpo_html' %}
-                                    {% set placeholder = 'Escribe el contenido del post...' %}
-                                    {% set contenido_inicial = post.contenido if post else '' %}
-                                    {% set cargar_como_html = true %}
-                                    {% set subir_imagen_url = url_for('publicaciones.subir_imagen') %}
-                                    {% set biblioteca_url = url_for('publicaciones.listar_biblioteca') %}
-                                    {% set subir_documento_url = url_for('publicaciones.subir_documento') %}
-                                    {% include '_editor_rico.html' %}
-                                    <p class="text-xs text-gray-400 mt-1.5">
-                                        Puedes usar negrita, cursiva, listas, citas, enlaces, imágenes, documentos y video de YouTube. El contenido se sanea al guardar.
-                                    </p>
+                                        <!-- Estado -->
+                                        <div>
+                                            <label for="estado" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Estado</label>
+                                            <select id="estado" name="estado"
+                                                    class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                                                <option value="borrador" {{ 'selected' if post and post.estado == 'borrador' }}>Borrador</option>
+                                                <option value="publicado" {{ 'selected' if post and post.estado == 'publicado' }}>Publicado</option>
+                                                <option value="programado" {{ 'selected' if post and post.estado == 'programado' }}>Programado</option>
+                                            </select>
+                                        </div>
+
+                                        <!-- Categorías -->
+                                        <div>
+                                            <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Categorías</p>
+                                            {% set ids_marcados = post.categoria_ids|map('string')|list if post and post.categoria_ids else [] %}
+                                            {% if categorias %}
+                                            <div class="space-y-2">
+                                                {% for c in categorias %}
+                                                <label class="flex items-center gap-x-2 text-sm text-gray-700 dark:text-neutral-300">
+                                                    <input type="checkbox" name="categoria_ids" value="{{ c._id }}"
+                                                           {{ 'checked' if c._id|string in ids_marcados }}
+                                                           class="shrink-0 border-gray-300 rounded text-blue-600 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700">
+                                                    <span>{{ c.nombre }} <span class="text-xs text-gray-400">/p/categoria/{{ c.slug }}</span></span>
+                                                </label>
+                                                {% endfor %}
+                                            </div>
+                                            {% else %}
+                                            <p class="text-sm text-gray-500 dark:text-neutral-400">Aún no hay categorías creadas.</p>
+                                            {% endif %}
+                                            <p class="text-xs text-gray-400 mt-1.5">
+                                                Puedes seleccionar varias categorías. <a href="{{ url_for('publicaciones.listar_categorias') }}" class="text-blue-600 hover:text-blue-700">Gestionar categorías</a>
+                                            </p>
+                                        </div>
+
+                                        <!-- Imagen destacada -->
+                                        {% set destacada_prefijo = 'post' %}
+                                        {% set destacada_valor = (post.imagen_destacada or '') if post else '' %}
+                                        {% set destacada_subir_url = url_for('publicaciones.subir_imagen') %}
+                                        {% include '_imagen_destacada.html' %}
+                                    </aside>
                                 </div>
 
                                 <!-- Submit -->
