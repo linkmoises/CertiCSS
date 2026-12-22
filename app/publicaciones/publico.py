@@ -182,7 +182,16 @@ def ver_post_categoria(slug):
         and services.es_post_publico(p)
     ]
     posts.sort(key=lambda p: (p.get('titulo') or '').lower())
-    return render_template('publico_post_categoria.html', categoria=categoria, posts=posts)
+    pagina_items, total, total_paginas, pagina_actual = services.paginar_lista(
+        posts, request.args.get('page', type=int) or 1)
+    return render_template(
+        'publico_post_categoria.html',
+        categoria=categoria,
+        posts=pagina_items,
+        pagina=pagina_actual,
+        total_paginas=total_paginas,
+        total_posts=total,
+    )
 
 
 # --- Convocatorias ---

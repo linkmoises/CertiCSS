@@ -580,6 +580,42 @@ def test_categoria_listado_filtra_no_publicos_y_ordena(cliente):
     assert '/p/visible-a' in cuerpo
 
 
+def test_categoria_tarjetas_3_o_4_por_fila(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    _insertar_post(slug='post-grid', titulo='Post grid',
+                   categoria_ids=[str(categoria['_id'])])
+    cuerpo = _texto(cliente.get('/p/categoria/salud'))
+    listado = cuerpo[cuerpo.index('<!--====== LISTADO ======-->'):]
+    assert 'lg:grid-cols-3' in listado
+    assert 'xl:grid-cols-4' in listado
+    assert 'md:grid-cols-2' not in listado
+
+
+def test_categoria_listado_paginado(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    id_cat = str(categoria['_id'])
+    for i in range(1, 24):
+        _insertar_post(slug=f'cat-post-{i:02d}', titulo=f'Post cat {i:02d}',
+                       categoria_ids=[id_cat])
+    pagina_1 = cliente.get('/p/categoria/salud')
+    assert pagina_1.status_code == 200
+    cuerpo_1 = _texto(pagina_1)
+    assert 'Página 1 de 2' in cuerpo_1
+    assert 'Siguiente' in cuerpo_1
+    assert '/p/categoria/salud?page=2' in cuerpo_1
+    assert 'Post cat 01' in cuerpo_1
+    assert 'Post cat 21' not in cuerpo_1
+
+    pagina_2 = cliente.get('/p/categoria/salud?page=2')
+    assert pagina_2.status_code == 200
+    cuerpo_2 = _texto(pagina_2)
+    assert 'Página 2 de 2' in cuerpo_2
+    assert 'Anterior' in cuerpo_2
+    assert '/p/categoria/salud?page=1' in cuerpo_2
+    assert 'Post cat 21' in cuerpo_2
+    assert 'Post cat 01' not in cuerpo_2
+
+
 # --- Convocatorias publicas ---
 
 def test_convocatoria_borrador_detalle_e_ics_404(cliente):

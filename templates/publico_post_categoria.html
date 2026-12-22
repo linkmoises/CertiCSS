@@ -36,7 +36,7 @@
             <span class="rayita-institucional" aria-hidden="true"></span>
             <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ categoria.nombre }}</h1>
             {% if posts %}
-            <div class="mt-8 grid gap-6 md:grid-cols-2">
+            <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {% for post in posts %}
                 <article class="border border-gray-200 rounded-xl shadow-sm overflow-hidden">
                     <img src="{{ post.imagen_destacada or url_for('static', filename='assets/afiche-generico.jpg') }}" alt="" class="aspect-video w-full object-cover">
@@ -53,6 +53,25 @@
                     </div>
                 </article>
                 {% endfor %}
+            </div>
+
+            <div class="mt-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-t border-gray-200 pt-6">
+                <p class="text-sm text-gray-500">
+                    {{ total_posts }} {{ 'publicación' if total_posts == 1 else 'publicaciones' }}
+                </p>
+                <div class="inline-flex gap-x-2">
+                    {% if pagina > 1 %}
+                    <a href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug, page=pagina - 1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50">
+                        Anterior
+                    </a>
+                    {% endif %}
+                    <p class="px-3 py-2 text-sm text-gray-600">Página {{ pagina }} de {{ total_paginas }}</p>
+                    {% if pagina < total_paginas %}
+                    <a href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug, page=pagina + 1) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50">
+                        Siguiente
+                    </a>
+                    {% endif %}
+                </div>
             </div>
             {% else %}
             <p class="text-lg text-gray-500">Todavía no hay publicaciones en esta categoría.</p>
