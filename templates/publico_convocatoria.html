@@ -49,7 +49,13 @@
                     <div><dt class="font-semibold">Cierre</dt><dd>{{ (convocatoria.fecha_cierre|string)[:10] }}</dd></div>
                     {% endif %}
                     {% if convocatoria.fecha_examen %}
-                    <div><dt class="font-semibold">Examen</dt><dd>{{ (convocatoria.fecha_examen|string)[:10] }}</dd></div>
+                    <div><dt class="font-semibold">Examen</dt><dd>
+                        <div class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight" aria-label="Examen: {{ (convocatoria.fecha_examen|string)[:10] }}">
+                            <span class="bg-blue-900 py-1 text-xs font-bold text-white">{{ convocatoria.examen_anio }}</span>
+                            <span class="pt-1 text-2xl font-bold text-gray-900">{{ convocatoria.examen_dia }}</span>
+                            <span class="pb-1 text-xs font-semibold uppercase text-gray-500">{{ convocatoria.examen_mes }}</span>
+                        </div>
+                    </dd></div>
                     {% endif %}
                 </dl>
 

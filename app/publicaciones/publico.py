@@ -244,6 +244,12 @@ def ver_convocatoria(slug):
     if not convocatoria or convocatoria.get('estado') != 'publicada':
         abort(404)
     estado_derivado = services.estado_convocatoria(convocatoria)
+    # Mismo bloque de calendario de pared que las tarjetas del listado
+    fecha_examen = _fecha_date(convocatoria.get('fecha_examen'))
+    if fecha_examen:
+        convocatoria['examen_dia'] = str(fecha_examen.day)
+        convocatoria['examen_mes'] = MESES_ES[fecha_examen.month - 1][:3].lower()
+        convocatoria['examen_anio'] = str(fecha_examen.year)
     documentos = convocatoria.get('documentos') or []
     return render_template(
         'publico_convocatoria.html',

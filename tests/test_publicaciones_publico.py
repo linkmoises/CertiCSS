@@ -610,6 +610,22 @@ def test_convocatoria_detalle_publicada_200(cliente):
     assert '/static/uploads/documentos/x.pdf' in cuerpo
 
 
+def test_convocatoria_detalle_fecha_examen_calendario(cliente):
+    hoy = pub_services.ahora_panama().date()
+    examen = hoy.replace(month=11, day=25)
+    _insertar_convocatoria(slug='conv-calendario', titulo='Convocatoria calendario',
+                           fecha_examen=examen)
+    respuesta = cliente.get('/docencia/convocatorias/conv-calendario')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    # Mismo diseño de calendario de pared que las tarjetas del listado
+    assert ('flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border '
+            'border-gray-200 text-center leading-tight') in cuerpo
+    assert f'>{examen.year}</span>' in cuerpo
+    assert '>25</span>' in cuerpo
+    assert '>nov</span>' in cuerpo
+
+
 def test_convocatorias_listado_orden_grupos_y_cerradas(cliente):
     hoy = pub_services.ahora_panama().date()
     _insertar_convocatoria(slug='cierra-hoy', titulo='Convocatoria cierra hoy',
