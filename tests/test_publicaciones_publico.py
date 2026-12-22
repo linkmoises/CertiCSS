@@ -693,7 +693,7 @@ def test_prensa_paginacion_9_por_pagina(cliente):
 def test_prensa_extrae_resumen_o_texto_truncado(cliente):
     categoria = _insertar_categoria(nombre='Noticias', slug='noticias')
     cat_id = str(categoria['_id'])
-    _insertar_post(slug='con-resumen', titulo='Con resumen', resumen='R' * 100,
+    _insertar_post(slug='con-resumen', titulo='Con resumen', resumen='R' * 200,
                    contenido='<p>No se usa</p>',
                    fecha_programada=datetime(2026, 2, 1, 9, 0),
                    categoria_ids=[cat_id])
@@ -702,8 +702,8 @@ def test_prensa_extrae_resumen_o_texto_truncado(cliente):
                    fecha_programada=datetime(2026, 1, 1, 9, 0),
                    categoria_ids=[cat_id])
     cuerpo = _texto(cliente.get('/prensa'))
-    assert ('R' * 74 + '…') in cuerpo
-    assert ('R' * 100) not in cuerpo
+    assert ('R' * 149 + '…') in cuerpo
+    assert ('R' * 200) not in cuerpo
     assert 'Contenido largo Contenido largo' in cuerpo
 
 

@@ -466,7 +466,7 @@ def tarjetas_investigacion():
     }
 
 
-def extracto_post(post, limite=75):
+def extracto_post(post, limite=150):
     """Resumen del post o, si no lo tiene, su contenido en texto plano,
     truncado a `limite` caracteres (con elipsis si se corta)."""
     texto = (post.get('resumen') or '').strip()

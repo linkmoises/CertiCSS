@@ -436,10 +436,10 @@ def test_prensa_es_slug_reservado_en_raiz():
         pub.validar_slug_pagina('prensa', '')
 
 
-def test_extracto_post_usa_resumen_o_contenido_y_limita_a_75():
-    largo = 'a' * 100
-    assert pub.extracto_post({'resumen': largo, 'contenido': ''}) == 'a' * 74 + '…'
-    assert len(pub.extracto_post({'resumen': largo, 'contenido': ''})) == 75
+def test_extracto_post_usa_resumen_o_contenido_y_limita_a_150():
+    largo = 'a' * 200
+    assert pub.extracto_post({'resumen': largo, 'contenido': ''}) == 'a' * 149 + '…'
+    assert len(pub.extracto_post({'resumen': largo, 'contenido': ''})) == 150
     assert pub.extracto_post({'resumen': 'Corto', 'contenido': '<p>Otro</p>'}) == 'Corto'
     assert pub.extracto_post(
         {'resumen': '  ', 'contenido': '<p>Hola <strong>mundo</strong></p>'}) == 'Hola mundo'
