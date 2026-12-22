@@ -28,19 +28,26 @@
                         <li><a href="{{ url_for('unidades.hospitales_formadores_residentes') }}">Hospitales formadores de residentes</a></li>
                     </ul>
                 </li>
+                {% if tarjetas.normativa_url or tarjetas.convocatorias_url %}
+                <li class="css-navbar__item--desplegable">
+                    <a href="{{ url_for('docencia') }}" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="submenu-docencia">Docencia</a>
+                    <ul id="submenu-docencia" class="css-navbar__submenu">
+                        {% if tarjetas.normativa_url %}
+                        <li><a href="{{ tarjetas.normativa_url }}">Normativa</a></li>
+                        {% endif %}
+                        {% if tarjetas.convocatorias_url %}
+                        <li><a href="{{ tarjetas.convocatorias_url }}">Convocatorias</a></li>
+                        {% endif %}
+                    </ul>
+                </li>
+                {% else %}
                 <li><a href="{{ url_for('docencia') }}">Docencia</a></li>
+                {% endif %}
                 <li><a href="{{ url_for('investigacion') }}">Investigación</a></li>
                 <li><a href="https://revistamedicacss.edu.pa" target="_blank"
                     rel="noopener noreferrer">Revista</a></li>
                 {# Items ocultos hasta tener sus enlaces de producción:
-                <li class="css-navbar__item--desplegable">
-                    <a href="#" aria-haspopup="true" aria-expanded="false"
-                        aria-controls="submenu-docencia">Docencia</a>
-                    <ul id="submenu-docencia" class="css-navbar__submenu">
-                        <li><a href="#">Elemento 1</a></li>
-                        <li><a href="#">Elemento 2</a></li>
-                    </ul>
-                </li>
                 <li class="css-navbar__item--desplegable">
                     <a href="#" aria-haspopup="true" aria-expanded="false"
                         aria-controls="submenu-investigacion">Investigación</a>

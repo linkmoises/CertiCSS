@@ -5542,10 +5542,22 @@ def vision_mision_odontologo():
 ###
 ### Docencia (sección principal)
 ###
+@app.context_processor
+def tarjetas_docencia_contexto():
+    """Tarjetas de /docencia disponibles en todas las plantillas (navbar).
+
+    Si el contenido publicado no puede consultarse, ninguna tarjeta se muestra.
+    """
+    try:
+        from app.publicaciones.services import tarjetas_docencia
+        return {'tarjetas': tarjetas_docencia()}
+    except Exception:
+        return {'tarjetas': {'normativa_url': None, 'convocatorias_url': None}}
+
+
 @app.route('/docencia')
 def docencia():
-    from app.publicaciones.services import tarjetas_docencia
-    return render_template('docencia.html', tarjetas=tarjetas_docencia())
+    return render_template('docencia.html')
 
 ###
 ### Investigación (sección principal)
