@@ -508,6 +508,26 @@ def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
             assert 'cargar_como_html' not in ruta.read_text(encoding='utf-8'), nombre
 
 
+def test_editor_toggle_html_solo_en_publicaciones(cliente):
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'permitir_html' in editor
+    assert 'Ver HTML' in editor
+    assert 'Ocultar HTML' in editor
+    assert 'html_fuente' in editor
+    for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
+                   'publicaciones_convocatoria_form.html'):
+        texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
+        assert 'permitir_html = true' in texto, nombre
+    for ruta in ('/tablero/publicaciones/posts/nuevo',
+                 '/tablero/publicaciones/convocatorias/nueva',
+                 '/tablero/publicaciones/paginas/nueva'):
+        respuesta = cliente.get(ruta)
+        assert respuesta.status_code == 200
+        cuerpo = respuesta.get_data(as_text=True)
+        assert 'Ver HTML' in cuerpo, ruta
+        assert '_html_fuente' in cuerpo, ruta
+
+
 def test_imagen_enlazada_a_si_misma_para_verla_grande():
     salida = sanitizar_html(
         '<p>Antes</p><p><img src="/static/uploads/imagenes/x.png" alt="Foto"></p>')
