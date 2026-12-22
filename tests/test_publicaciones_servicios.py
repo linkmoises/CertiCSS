@@ -261,7 +261,17 @@ def test_cadena_ancestros_y_url_bajo_seccion():
     cadena = pub.cadena_ancestros(hija)
     assert cadena[0].get('es_seccion_virtual') is True
     assert cadena[0]['slug'] == 'docencia'
+    assert cadena[0]['titulo'] == 'Docencia'
     assert pub.construir_url_pagina(hija) == '/docencia/hija-doc'
+
+
+def test_cadena_ancestros_investigacion_con_tilde():
+    hija = _insertar_pagina(slug='normativa', titulo='Normativa',
+                            padre_tipo='seccion', padre_seccion='investigacion',
+                            padre_clave='seccion:investigacion')
+    cadena = pub.cadena_ancestros(hija)
+    assert cadena[0]['slug'] == 'investigacion'
+    assert cadena[0]['titulo'] == 'Investigación'
 
 
 def test_construir_url_raiz_y_anidada():

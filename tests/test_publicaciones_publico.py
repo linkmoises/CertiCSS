@@ -270,7 +270,11 @@ def test_pagina_hija_bajo_investigacion_200(cliente):
                      padre_clave='seccion:investigacion')
     respuesta = cliente.get('/investigacion/linea-investigacion')
     assert respuesta.status_code == 200
-    assert 'Linea de investigacion' in _texto(respuesta)
+    cuerpo = _texto(respuesta)
+    assert 'Linea de investigacion' in cuerpo
+    # El breadcrumb de la sección virtual lleva tilde.
+    assert '>Investigación</a>' in cuerpo
+    assert '>Investigacion</a>' not in cuerpo
 
 
 def test_pagina_borrador_404_e_inexistente_404(cliente):

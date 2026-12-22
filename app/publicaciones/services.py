@@ -187,6 +187,10 @@ def init_publicaciones_services(db):
 
 # Secciones públicas existentes que actúan como raíz virtual del árbol de páginas.
 SECCIONES_VIRTUALES = ('docencia', 'investigacion')
+TITULOS_SECCIONES_VIRTUALES = {
+    'docencia': 'Docencia',
+    'investigacion': 'Investigación',
+}
 
 # Primer segmento de URL ya ocupado por rutas existentes (app.py y blueprints):
 # una página raíz no puede usar estos slugs porque colisionarían con ellas.
@@ -296,7 +300,8 @@ def cadena_ancestros(pagina):
     resultado = []
     if seccion_virtual:
         resultado.append({
-            'titulo': seccion_virtual.capitalize(),
+            'titulo': TITULOS_SECCIONES_VIRTUALES.get(
+                seccion_virtual, seccion_virtual.capitalize()),
             'es_seccion_virtual': True,
             'slug': seccion_virtual,
         })
