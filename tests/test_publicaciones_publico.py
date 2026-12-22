@@ -624,6 +624,14 @@ def test_convocatoria_detalle_fecha_examen_calendario(cliente):
     assert f'>{examen.year}</span>' in cuerpo
     assert '>25</span>' in cuerpo
     assert '>nov</span>' in cuerpo
+    # La fecha va al lado del título, como en las tarjetas del listado
+    assert cuerpo.index('aria-label="Examen:') < cuerpo.index('<h1')
+    assert 'flex items-start gap-4' in cuerpo
+    # Badge y botón sin azul: no se confunden con el azul del calendario
+    assert 'rounded-full bg-blue-900' not in cuerpo
+    assert 'inline-block bg-blue-900' not in cuerpo
+    assert 'rounded-full bg-gray-800' in cuerpo
+    assert 'inline-block bg-gray-800' in cuerpo
 
 
 def test_convocatorias_listado_orden_grupos_y_cerradas(cliente):

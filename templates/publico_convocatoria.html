@@ -37,9 +37,18 @@
             <article class="max-w-prose">
                 <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
                 <span class="rayita-institucional" aria-hidden="true"></span>
-                <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ convocatoria.titulo }}</h1>
+                <div class="mt-2 flex items-start gap-4">
+                    {% if convocatoria.fecha_examen %}
+                    <div class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight" aria-label="Examen: {{ (convocatoria.fecha_examen|string)[:10] }}">
+                        <span class="bg-blue-900 py-1 text-xs font-bold text-white">{{ convocatoria.examen_anio }}</span>
+                        <span class="pt-1 text-2xl font-bold text-gray-900">{{ convocatoria.examen_dia }}</span>
+                        <span class="pb-1 text-xs font-semibold uppercase text-gray-500">{{ convocatoria.examen_mes }}</span>
+                    </div>
+                    {% endif %}
+                    <h1 class="text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ convocatoria.titulo }}</h1>
+                </div>
                 <p class="mt-4">
-                    <span class="inline-block rounded-full bg-blue-900 text-white px-3 py-1 text-xs font-semibold">{{ estado_derivado }}</span>
+                    <span class="inline-block rounded-full bg-gray-800 text-white px-3 py-1 text-xs font-semibold">{{ estado_derivado }}</span>
                 </p>
                 <dl class="mt-6 space-y-2 text-gray-700">
                     {% if convocatoria.fecha_apertura %}
@@ -48,19 +57,10 @@
                     {% if convocatoria.fecha_cierre %}
                     <div><dt class="font-semibold">Cierre</dt><dd>{{ (convocatoria.fecha_cierre|string)[:10] }}</dd></div>
                     {% endif %}
-                    {% if convocatoria.fecha_examen %}
-                    <div><dt class="font-semibold">Examen</dt><dd>
-                        <div class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight" aria-label="Examen: {{ (convocatoria.fecha_examen|string)[:10] }}">
-                            <span class="bg-blue-900 py-1 text-xs font-bold text-white">{{ convocatoria.examen_anio }}</span>
-                            <span class="pt-1 text-2xl font-bold text-gray-900">{{ convocatoria.examen_dia }}</span>
-                            <span class="pb-1 text-xs font-semibold uppercase text-gray-500">{{ convocatoria.examen_mes }}</span>
-                        </div>
-                    </dd></div>
-                    {% endif %}
                 </dl>
 
                 <p class="mt-6">
-                    <a class="inline-block bg-blue-900 text-white font-semibold px-6 py-3 rounded-full hover:bg-blue-800 transition duration-300" href="{{ url_for('publicaciones.descargar_convocatoria_ics', slug=convocatoria.slug) }}">Añadir al calendario</a>
+                    <a class="inline-block bg-gray-800 text-white font-semibold px-6 py-3 rounded-full hover:bg-gray-700 transition duration-300" href="{{ url_for('publicaciones.descargar_convocatoria_ics', slug=convocatoria.slug) }}">Añadir al calendario</a>
                 </p>
 
                 {% if convocatoria.resumen %}
