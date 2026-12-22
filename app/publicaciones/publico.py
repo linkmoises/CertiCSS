@@ -113,6 +113,8 @@ def render_pagina_publica(segmentos):
     pagina = services.resolver_pagina_publica(segmentos)
     if pagina is None:
         abort(404)
+    pagina = dict(pagina)
+    pagina['contenido'] = services.normalizar_parrafos(pagina.get('contenido') or '')
     contenido, indice = _indice_contenido(pagina.get('contenido') or '')
     hermanas, hijas = _paginas_relacionadas(pagina)
     return render_template(
@@ -154,6 +156,8 @@ def ver_post(slug):
     post = services.posts.find_one({'slug': slug})
     if not post or not services.es_post_publico(post):
         abort(404)
+    post = dict(post)
+    post['contenido'] = services.normalizar_parrafos(post.get('contenido') or '')
     ids_categorias = {str(x) for x in post.get('categoria_ids', [])}
     categorias = [
         c for c in services.categorias.find({})
@@ -282,6 +286,9 @@ def ver_convocatoria(slug):
     convocatoria = services.convocatorias.find_one({'slug': slug})
     if not convocatoria or convocatoria.get('estado') != 'publicada':
         abort(404)
+    convocatoria = dict(convocatoria)
+    convocatoria['contenido'] = services.normalizar_parrafos(
+        convocatoria.get('contenido') or '')
     estado_derivado = services.estado_convocatoria(convocatoria)
     # Mismo bloque de calendario de pared que las tarjetas del listado
     fecha_examen = _fecha_date(convocatoria.get('fecha_examen'))

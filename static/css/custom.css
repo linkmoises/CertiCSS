@@ -237,6 +237,23 @@ pre#log-content {
 .mensaje-rico h4 {
     font-weight: 600;
     margin: 0.75rem 0 0.5rem;
+    line-height: 1.3;
+}
+
+.mensaje-rico h1 {
+    font-size: 1.875rem;
+}
+
+.mensaje-rico h2 {
+    font-size: 1.5rem;
+}
+
+.mensaje-rico h3 {
+    font-size: 1.25rem;
+}
+
+.mensaje-rico h4 {
+    font-size: 1.125rem;
 }
 
 .mensaje-rico:empty::before {

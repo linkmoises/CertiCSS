@@ -17,6 +17,15 @@
         <button type="button" data-comando="underline" title="Subrayado" aria-label="Subrayado"
             class="editor-rico-boton underline">U</button>
         <span class="w-px h-5 bg-gray-300 dark:bg-neutral-500 mx-0.5"></span>
+        <button type="button" data-comando="bloque" data-bloque="p" title="Párrafo" aria-label="Párrafo"
+            class="editor-rico-boton">Párrafo</button>
+        <button type="button" data-comando="bloque" data-bloque="h2" title="Título 2" aria-label="Título 2"
+            class="editor-rico-boton font-bold">H2</button>
+        <button type="button" data-comando="bloque" data-bloque="h3" title="Título 3" aria-label="Título 3"
+            class="editor-rico-boton font-bold">H3</button>
+        <button type="button" data-comando="bloque" data-bloque="h4" title="Título 4" aria-label="Título 4"
+            class="editor-rico-boton font-bold">H4</button>
+        <span class="w-px h-5 bg-gray-300 dark:bg-neutral-500 mx-0.5"></span>
         <button type="button" data-comando="insertUnorderedList" title="Lista con viñetas" aria-label="Lista con viñetas"
             class="editor-rico-boton">• Lista</button>
         <button type="button" data-comando="insertOrderedList" title="Lista numerada" aria-label="Lista numerada"
@@ -96,10 +105,10 @@
     {% endif %}
     <div id="{{ editor_id }}" contenteditable="true" role="textbox" aria-multiline="true"
         data-placeholder="{{ placeholder }}"
-        class="mensaje-rico whitespace-pre-wrap min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
+        class="mensaje-rico min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
     {% if permitir_html %}
     <textarea id="{{ editor_id }}_html_fuente" rows="8" aria-label="HTML del contenido" spellcheck="false"
-        class="hidden mensaje-rico whitespace-pre-wrap min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm font-mono focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
+        class="hidden mensaje-rico min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm font-mono focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
     {% endif %}
     <input type="hidden" name="{{ campo_html }}" id="{{ editor_id }}_html" value="">
     </div>
@@ -132,7 +141,7 @@
 
     if (inicial && !editor.dataset.cargado) {
         if (cargarComoHtml) {
-            editor.innerHTML = inicial;
+            editor.innerHTML = normalizarContenido(inicial);
         } else {
             editor.innerText = inicial;
         }
@@ -147,7 +156,9 @@
         if (!fuenteHtml) { return; }
         var botonHtml = raiz.querySelector('[data-comando="verHtml"]');
         if (!enModoHtml) {
-            fuenteHtml.value = editor.innerHTML;
+            var normalizado = normalizarContenido(editor.innerHTML);
+            editor.innerHTML = normalizado;
+            fuenteHtml.value = normalizado;
             editor.classList.add('hidden');
             fuenteHtml.classList.remove('hidden');
             enModoHtml = true;
@@ -155,12 +166,161 @@
             fuenteHtml.focus();
             return;
         }
-        editor.innerHTML = fuenteHtml.value;
+        editor.innerHTML = normalizarContenido(fuenteHtml.value);
         fuenteHtml.classList.add('hidden');
         editor.classList.remove('hidden');
         enModoHtml = false;
         if (botonHtml) { botonHtml.textContent = 'Ver HTML'; }
         sincronizar();
+    }
+
+    // Bloques permitidos para normalizar el HTML del editor: convierte
+    // div en p, envuelve texto/inline suelto en p y conserva listas,
+    // citas y encabezados.
+    function normalizarContenido(html) {
+        var contenedor = document.createElement('div');
+        contenedor.innerHTML = html || '';
+        var salida = document.createElement('div');
+        var pendiente = null;
+        var bloques = ['p', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'pre', 'table', 'hr'];
+
+        function tieneContenido(parrafo) {
+            return !!(parrafo && (parrafo.textContent.trim() ||
+                parrafo.querySelector('img,iframe,a,br')));
+        }
+        function cerrarPendiente() {
+            if (tieneContenido(pendiente)) { salida.appendChild(pendiente); }
+            pendiente = null;
+        }
+        function agregarInline(nodo) {
+            if (!pendiente) { pendiente = document.createElement('p'); }
+            pendiente.appendChild(nodo);
+        }
+        function agregarTexto(texto) {
+            var partes = texto.replace(/\r\n?/g, '\n').split(/\n{2,}/);
+            partes.forEach(function (parte, indice) {
+                if (indice > 0) { cerrarPendiente(); }
+                parte.split('\n').forEach(function (linea, i) {
+                    if (i > 0) {
+                        if (!pendiente) { pendiente = document.createElement('p'); }
+                        pendiente.appendChild(document.createElement('br'));
+                    }
+                    if (linea) { agregarInline(document.createTextNode(linea)); }
+                });
+            });
+        }
+
+        Array.prototype.forEach.call(Array.prototype.slice.call(contenedor.childNodes), function (nodo) {
+            if (nodo.nodeType === 3) {
+                if (nodo.nodeValue.trim()) {
+                    agregarTexto(nodo.nodeValue);
+                } else if (pendiente && nodo.nodeValue) {
+                    pendiente.appendChild(document.createTextNode(' '));
+                }
+                return;
+            }
+            if (nodo.nodeType !== 1) { return; }
+            var tag = nodo.tagName.toLowerCase();
+            if (tag === 'div') {
+                var parrafo = document.createElement('p');
+                while (nodo.firstChild) { parrafo.appendChild(nodo.firstChild); }
+                cerrarPendiente();
+                if (tieneContenido(parrafo)) { salida.appendChild(parrafo); }
+                return;
+            }
+            if (bloques.indexOf(tag) !== -1) {
+                cerrarPendiente();
+                salida.appendChild(nodo);
+                return;
+            }
+            agregarInline(nodo);
+        });
+        cerrarPendiente();
+        return salida.innerHTML;
+    }
+
+    // Al pegar desde fuera se conserva solo HTML permitido (mismo criterio
+    // que el saneador del servidor); el texto plano se convierte a párrafos.
+    function limpiarPegado(html) {
+        var permitidas = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
+            'ul', 'ol', 'li', 'blockquote', 'a', 'code', 'pre', 'hr',
+            'h1', 'h2', 'h3', 'h4', 'img', 'iframe', 'span'];
+        var origen = document.createElement('div');
+        origen.innerHTML = html || '';
+        var salida = document.createElement('div');
+
+        function copiar(desde, hacia) {
+            Array.prototype.forEach.call(Array.prototype.slice.call(desde.childNodes), function (nodo) {
+                if (nodo.nodeType === 3) {
+                    hacia.appendChild(document.createTextNode(nodo.nodeValue));
+                    return;
+                }
+                if (nodo.nodeType !== 1) { return; }
+                var tag = nodo.tagName.toLowerCase();
+                if (tag === 'script' || tag === 'style' || tag === 'object' ||
+                    tag === 'embed' || tag === 'svg' || tag === 'math') {
+                    return;
+                }
+                if (permitidas.indexOf(tag) === -1) {
+                    copiar(nodo, hacia);
+                    return;
+                }
+                if (tag === 'iframe') {
+                    var srcIframe = nodo.getAttribute('src') || '';
+                    if (!/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[A-Za-z0-9_-]{6,20}/.test(srcIframe)) {
+                        return;
+                    }
+                    var iframe = document.createElement('iframe');
+                    iframe.setAttribute('src', srcIframe);
+                    hacia.appendChild(iframe);
+                    return;
+                }
+                if (tag === 'img') {
+                    var srcImg = nodo.getAttribute('src') || '';
+                    if (!/^(https?:\/\/|\/(?!\/))/i.test(srcImg)) { return; }
+                    var imagen = document.createElement('img');
+                    imagen.setAttribute('src', srcImg);
+                    if (nodo.getAttribute('alt')) { imagen.setAttribute('alt', nodo.getAttribute('alt')); }
+                    hacia.appendChild(imagen);
+                    return;
+                }
+                if (tag === 'a') {
+                    var href = nodo.getAttribute('href') || '';
+                    if (!/^(https?:|mailto:|tel:|\/)/i.test(href)) {
+                        copiar(nodo, hacia);
+                        return;
+                    }
+                    var enlace = document.createElement('a');
+                    enlace.setAttribute('href', href);
+                    enlace.setAttribute('rel', 'noopener noreferrer');
+                    if ((nodo.getAttribute('class') || '') === 'doc-tarjeta') {
+                        enlace.setAttribute('class', 'doc-tarjeta');
+                        enlace.setAttribute('target', '_blank');
+                    }
+                    copiar(nodo, enlace);
+                    hacia.appendChild(enlace);
+                    return;
+                }
+                if (tag === 'span') {
+                    var clase = nodo.getAttribute('class') || '';
+                    if (clase !== 'doc-tarjeta-titulo' && clase !== 'doc-tarjeta-desc') {
+                        copiar(nodo, hacia);
+                        return;
+                    }
+                    var span = document.createElement('span');
+                    span.setAttribute('class', clase);
+                    copiar(nodo, span);
+                    hacia.appendChild(span);
+                    return;
+                }
+                var nuevo = document.createElement(tag);
+                copiar(nodo, nuevo);
+                hacia.appendChild(nuevo);
+            });
+        }
+
+        copiar(origen, salida);
+        return salida.innerHTML;
     }
 
     function escaparHtml(texto) {
@@ -497,6 +657,15 @@
                 }
             } else if (comando === 'biblioteca') {
                 abrirBiblioteca();
+            } else if (comando === 'bloque') {
+                var bloque = boton.dataset.bloque;
+                var actual = '';
+                try {
+                    actual = String(document.queryCommandValue('formatBlock') || '')
+                        .replace(/[<>]/g, '').toLowerCase();
+                } catch (e) { actual = ''; }
+                var destino = (actual === bloque && bloque !== 'p') ? 'p' : bloque;
+                document.execCommand('formatBlock', false, '<' + destino + '>');
             } else if (comando === 'quitar') {
                 document.execCommand('removeFormat');
             } else if (comando === 'formatBlock') {
@@ -510,17 +679,36 @@
 
     editor.addEventListener('input', sincronizar);
     editor.addEventListener('blur', sincronizar);
+    editor.addEventListener('paste', function (evento) {
+        if (!evento.clipboardData) { return; }
+        evento.preventDefault();
+        var html = evento.clipboardData.getData('text/html');
+        var texto = evento.clipboardData.getData('text/plain');
+        var insertar = '';
+        if (html) {
+            insertar = normalizarContenido(limpiarPegado(html));
+        } else if (texto) {
+            var provisional = document.createElement('div');
+            provisional.textContent = texto;
+            insertar = normalizarContenido(provisional.innerHTML);
+        }
+        if (insertar) {
+            document.execCommand('insertHTML', false, insertar);
+            sincronizar();
+        }
+    });
 
     if (formulario) {
         formulario.addEventListener('submit', function (evento) {
             if (enModoHtml && fuenteHtml) {
-                editor.innerHTML = fuenteHtml.value;
+                editor.innerHTML = normalizarContenido(fuenteHtml.value);
+                fuenteHtml.value = editor.innerHTML;
+            } else {
+                editor.innerHTML = normalizarContenido(editor.innerHTML);
             }
             sincronizar();
-            var vacio = (enModoHtml && fuenteHtml)
-                ? !fuenteHtml.value.replace(/<[^>]*>/g, '').trim()
-                : !editor.innerText.trim();
-            if (vacio) {
+            var vacio = !editor.innerText.trim();
+            if (vacio && !editor.querySelector('img,iframe')) {
                 evento.preventDefault();
                 window.alert('Escribe el contenido del mensaje.');
                 (enModoHtml && fuenteHtml ? fuenteHtml : editor).focus();

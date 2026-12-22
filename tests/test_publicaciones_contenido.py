@@ -315,6 +315,46 @@ def test_normalizar_no_toca_bloques_ni_pre():
     assert pub_services.normalizar_parrafos(con_pre) == con_pre
 
 
+def test_normalizar_envuelve_texto_suelto_alrededor_de_bloques():
+    assert pub_services.normalizar_parrafos('Intro<p>Uno</p>Fin') == \
+        '<p>Intro</p><p>Uno</p><p>Fin</p>'
+    assert pub_services.normalizar_parrafos('Hola<div>Mundo</div>') == \
+        '<p>Hola</p><p>Mundo</p>'
+    assert pub_services.normalizar_parrafos('<div>Hola</div>') == '<p>Hola</p>'
+
+
+def test_normalizar_respeta_encabezados_listas_y_citas():
+    original = ('<h2>Título</h2><p>Texto</p><ul><li>Uno</li></ul>'
+                '<blockquote><p>Cita</p></blockquote>')
+    assert pub_services.normalizar_parrafos(original) == original
+    assert pub_services.normalizar_parrafos('<h2>Título</h2>Suelto') == \
+        '<h2>Título</h2><p>Suelto</p>'
+
+
+def test_editor_rico_tiene_bloques_de_titulo_sin_prewrap():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    for valor in ('p', 'h2', 'h3', 'h4'):
+        assert f'data-bloque="{valor}"' in editor
+    assert 'Párrafo' in editor
+    assert '>H2<' in editor and '>H3<' in editor
+    # El editor y la vista pública no dependen de espacios preformateados:
+    # el contenido se guarda con <p>/<br> reales.
+    assert 'whitespace-pre-wrap' not in editor
+    assert 'normalizarContenido' in editor
+    assert "editor.addEventListener('paste'" in editor
+    for nombre in ('publico_post.html', 'publico_pagina.html', 'publico_convocatoria.html'):
+        html = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
+        assert 'whitespace-pre-wrap' not in html, nombre
+
+
+def test_css_tamanos_de_encabezados_en_contenido_rico():
+    import re
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    for etiqueta, tam in (('h2', '1.5rem'), ('h3', '1.25rem'), ('h4', '1.125rem')):
+        patron = rf'\.mensaje-rico {etiqueta}\s*\{{[^}}]*font-size:\s*{re.escape(tam)}'
+        assert re.search(patron, css), etiqueta
+
+
 def test_guardar_post_saltos_de_linea_como_parrafos(cliente):
     respuesta = _guardar_post(cliente, cuerpo_html='Texto uno.\n\nTexto dos.')
     assert respuesta.status_code == 302
@@ -496,7 +536,7 @@ def test_procesar_metadatos_reemplaza_titulo_y_descripcion():
 def test_editor_carga_html_solo_si_la_plantilla_lo_pide():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'cargar_como_html' in editor
-    assert 'editor.innerHTML = inicial' in editor
+    assert 'editor.innerHTML = normalizarContenido(inicial)' in editor
     assert 'editor.innerText = inicial' in editor
     for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
                    'publicaciones_convocatoria_form.html'):

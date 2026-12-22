@@ -52,14 +52,101 @@ def reparar_html_codificado(texto):
     return actual
 
 
+_TAGS_BLOQUE_PARRAFO = {
+    'p', 'div', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4',
+    'pre', 'table', 'tr', 'td', 'th', 'hr',
+}
+_TAGS_AUTOCIERRE = {'br', 'img', 'hr'}
+_RE_ETIQUETA_HTML = re.compile(
+    r'<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>')
+
+
+def _envolver_tramos_sueltos(fragmento):
+    """Envuelve en <p> el texto o contenido inline suelto entre bloques y
+    convierte <div> en <p>; los bloques existentes se conservan."""
+    salida = []
+    pendiente = []
+    pila = []
+    pos = 0
+
+    def cerrar_pendiente():
+        if not pendiente:
+            return
+        contenido = ''.join(pendiente).strip()
+        pendiente.clear()
+        if contenido:
+            salida.append(f'<p>{contenido}</p>')
+
+    def agregar_texto(texto, en_bloque):
+        if not texto:
+            return
+        if en_bloque:
+            salida.append(texto)
+            return
+        for trozo in re.split(r'(\x00PRE\d+\x00)', texto):
+            if not trozo:
+                continue
+            if trozo.startswith('\x00PRE'):
+                cerrar_pendiente()
+                salida.append(trozo)
+                continue
+            if not trozo.strip():
+                if pendiente and trozo:
+                    pendiente.append(' ')
+                continue
+            pendiente.append(
+                trozo.replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>'))
+
+    for coincidencia in _RE_ETIQUETA_HTML.finditer(fragmento):
+        tag = coincidencia.group(2).lower()
+        cierra = bool(coincidencia.group(1))
+        atributos = coincidencia.group(3) or ''
+        autocerrada = atributos.rstrip().endswith('/') or tag in _TAGS_AUTOCIERRE
+        agregar_texto(fragmento[pos:coincidencia.start()], bool(pila))
+        pos = coincidencia.end()
+        token = coincidencia.group(0)
+        if tag == 'div':
+            token = '</p>' if cierra else '<p>'
+        if pila:
+            salida.append(token)
+            if autocerrada:
+                continue
+            if cierra:
+                if tag in pila:
+                    while pila:
+                        if pila.pop() == tag:
+                            break
+            else:
+                pila.append(tag)
+            continue
+        if tag in _TAGS_BLOQUE_PARRAFO:
+            if cierra:
+                continue
+            cerrar_pendiente()
+            salida.append(token)
+            if not autocerrada:
+                pila.append(tag)
+            continue
+        pendiente.append(token)
+
+    agregar_texto(fragmento[pos:], bool(pila))
+    if pila:
+        for tag in reversed(pila):
+            salida.append('</p>' if tag == 'div' else f'</{tag}>')
+    cerrar_pendiente()
+    return ''.join(salida)
+
+
 def normalizar_parrafos(texto):
     """Convierte los saltos de línea del editor en párrafos reales.
 
     Una línea en blanco (dos o más saltos seguidos, `<br>` repetidos o un
     bloque vacío `<p></p>`/`<div><br></div>`) separa párrafos; un solo
-    salto queda como `<br>` dentro del párrafo. El contenido que ya trae
-    bloques (`<p>`, listas, citas, `<pre>`) se respeta tal cual. Debe
-    aplicarse antes de `sanitizar_html` en el guardado de publicaciones.
+    salto queda como `<br>` dentro del párrafo. Convierte `<div>` en `<p>`
+    y envuelve en `<p>` el texto o contenido inline suelto entre bloques;
+    los bloques existentes (listas, citas, encabezados, `<pre>`) se
+    conservan. Debe aplicarse antes de `sanitizar_html` en el guardado de
+    publicaciones.
     """
     if not texto:
         return texto or ''
@@ -78,15 +165,7 @@ def normalizar_parrafos(texto):
         parte = parte.strip()
         if not parte:
             continue
-        es_bloque = (
-            '\x00PRE' in parte
-            or re.match(r'<(?:p|div|ul|ol|blockquote|h[1-4]|table|img|iframe)\b', parte, re.I)
-            or re.search(r'<(?:p|div|ul|ol|blockquote|h[1-4])\b', parte, re.I)
-        )
-        if es_bloque:
-            salida.append(parte)
-        else:
-            salida.append(f"<p>{parte.replace(chr(10), '<br>')}</p>")
+        salida.append(_envolver_tramos_sueltos(parte))
     actual = ''.join(salida)
     return re.sub(r'\x00PRE(\d+)\x00', lambda m: guardados[int(m.group(1))], actual)
 

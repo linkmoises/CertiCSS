@@ -335,13 +335,16 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
     assert 'eyebrow-institucional' not in hero
 
 
-def test_post_legado_con_saltos_planos_se_muestra_con_pre_wrap(cliente):
+def test_post_legado_con_saltos_planos_se_muestra_como_parrafos(cliente):
     _insertar_post(slug='legado-saltos', titulo='Legado',
                    contenido='Texto uno.\n\nTexto dos.')
     respuesta = cliente.get('/p/legado-saltos')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
-    assert 'whitespace-pre-wrap' in cuerpo
+    # El contenido legado sin etiquetas se normaliza al mostrarlo.
+    assert '<p>Texto uno.</p>' in cuerpo
+    assert '<p>Texto dos.</p>' in cuerpo
+    assert 'whitespace-pre-wrap' not in cuerpo
 
 
 def test_convocatoria_solo_examen_en_listado_y_detalle(cliente):
