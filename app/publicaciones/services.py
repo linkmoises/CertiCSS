@@ -348,6 +348,25 @@ def resolver_pagina_publica(segmentos):
     return documento
 
 
+def tarjetas_docencia():
+    """Enlaces de las tarjetas de la sección pública /docencia.
+
+    Normativa: página publicada «normativa» bajo la sección virtual
+    docencia (creada con el formulario de páginas). Convocatorias:
+    listado público, solo si existe al menos una convocatoria publicada.
+    Cada clave vale None cuando no hay contenido publicado que enlazar;
+    la plantilla solo renderiza la tarjeta si su URL no es None.
+    """
+    normativa = resolver_pagina_publica(['docencia', 'normativa'])
+    convocatorias_url = None
+    if convocatorias is not None and convocatorias.find_one({'estado': 'publicada'}):
+        convocatorias_url = '/docencia/convocatorias'
+    return {
+        'normativa_url': construir_url_pagina(normativa) if normativa else None,
+        'convocatorias_url': convocatorias_url,
+    }
+
+
 def _zona_panama():
     if ZoneInfo is not None:
         try:

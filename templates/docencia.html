@@ -151,8 +151,10 @@
             </div>
 
             <!--====== ACCESOS DOCENCIA ======-->
+            {% if tarjetas.normativa_url or tarjetas.convocatorias_url %}
             <div class="mt-14 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <a href="#" class="tarjeta-institucional group flex items-start gap-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+                {% if tarjetas.normativa_url %}
+                <a href="{{ tarjetas.normativa_url }}" class="tarjeta-institucional group flex items-start gap-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
                     <span class="tarjeta-institucional-icono" aria-hidden="true">
                         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
@@ -174,8 +176,10 @@
                             oficiales que regulan los procesos de docencia y formación médica en la Caja de Seguro Social.</span>
                     </span>
                 </a>
+                {% endif %}
 
-                <a href="#" class="tarjeta-institucional group flex items-start gap-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+                {% if tarjetas.convocatorias_url %}
+                <a href="{{ tarjetas.convocatorias_url }}" class="tarjeta-institucional group flex items-start gap-5 rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
                     <span class="tarjeta-institucional-icono" aria-hidden="true">
                         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
@@ -198,7 +202,9 @@
                             internado y residencias médicas, así como sus requisitos, cronogramas y resultados.</span>
                     </span>
                 </a>
+                {% endif %}
             </div>
+            {% endif %}
         </div>
     </section>
 

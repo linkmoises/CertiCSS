@@ -5544,7 +5544,8 @@ def vision_mision_odontologo():
 ###
 @app.route('/docencia')
 def docencia():
-    return render_template('docencia.html')
+    from app.publicaciones.services import tarjetas_docencia
+    return render_template('docencia.html', tarjetas=tarjetas_docencia())
 
 ###
 ### Investigación (sección principal)
