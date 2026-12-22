@@ -3,7 +3,7 @@ contenido es visible, columna «Fecha» en posts y pie con paginación y
 resumen como en la lista de eventos (20 por página)."""
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -85,6 +85,25 @@ def test_posts_paginacion_conserva_filtros(cliente):
     cuerpo = _texto(cliente.get('/tablero/publicaciones/posts?estado=publicado&page=2'))
     assert 'Página 2 de 2' in cuerpo
     assert 'estado=publicado' in cuerpo
+
+
+def test_posts_ordenados_por_fecha_descendente(cliente):
+    for titulo, slug, fecha in [
+        ('Alfa antiguo', 'alfa-antiguo', datetime(2026, 1, 5, 9, 0)),
+        ('Zeta reciente', 'zeta-reciente', datetime(2026, 3, 20, 9, 0)),
+        ('Medio actual', 'medio-actual', datetime(2026, 2, 10, 9, 0)),
+        ('Sin fecha', 'sin-fecha', None),
+    ]:
+        pub_services.posts.insert_one({
+            'titulo': titulo, 'slug': slug, 'resumen': '',
+            'contenido': '<p>x</p>', 'estado': 'publicado',
+            'fecha_programada': fecha, 'categoria_ids': [],
+        })
+    cuerpo = _texto(cliente.get('/tablero/publicaciones/posts'))
+    assert (cuerpo.index('Zeta reciente')
+            < cuerpo.index('Medio actual')
+            < cuerpo.index('Alfa antiguo')
+            < cuerpo.index('Sin fecha'))
 
 
 # --- Páginas ---

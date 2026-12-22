@@ -197,7 +197,12 @@ def listar_posts():
         q_minuscula = q.lower()
         todas = [p for p in todas if q_minuscula in (p.get('titulo') or '').lower()]
 
-    todas.sort(key=lambda p: (p.get('titulo') or '').lower())
+    def _clave_fecha(post):
+        fecha = services._a_datetime_naivo(post.get('fecha_programada'))
+        # Más recientes primero; los posts sin fecha van al final.
+        return (fecha is None, -fecha.timestamp() if fecha is not None else 0)
+
+    todas.sort(key=_clave_fecha)
 
     categorias = _todas_categorias()
     nombres_por_id = {str(c.get('_id')): c.get('nombre') or '' for c in categorias}
