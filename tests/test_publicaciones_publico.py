@@ -429,8 +429,8 @@ def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
     assert f'>{MESES_ES[examen.month - 1][:3].lower()}<' in cuerpo
     assert cuerpo.index(f'>{examen.year}<') < cuerpo.index('Convocatoria con foto')
     assert cuerpo.index(f'>{examen.day}<') < cuerpo.index('Convocatoria con foto')
-    # Sin cierre no se muestra la línea de cierre.
-    assert 'Cierre: None' not in cuerpo
+    # La tarjeta solo muestra título y fecha de examen, sin línea de cierre.
+    assert 'Cierre:' not in cuerpo
 
 
 def test_tarjetas_sin_destacada_usan_afiche_generico(cliente):
@@ -673,6 +673,8 @@ def test_convocatorias_listado_orden_grupos_relativos_y_archivo(cliente):
     assert 'Convocatoria cerrada antigua' not in cuerpo
     assert 'Archivo de convocatorias' in cuerpo
     assert '/docencia/convocatorias/archivo' in cuerpo
+    # La tarjeta no repite apertura ni cierre: título y fecha de examen bastan.
+    assert 'Cierre:' not in cuerpo
     # Borradores nunca aparecen.
     assert 'Convocatoria borrador lista' not in cuerpo
 
