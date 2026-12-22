@@ -44,18 +44,20 @@
                 {% else %}
                 <li><a href="{{ url_for('docencia') }}">Docencia</a></li>
                 {% endif %}
+                {% if tarjetas_investigacion.normativa_url %}
+                <li class="css-navbar__item--desplegable">
+                    <a href="{{ url_for('investigacion') }}" aria-haspopup="true" aria-expanded="false"
+                        aria-controls="submenu-investigacion">Investigación</a>
+                    <ul id="submenu-investigacion" class="css-navbar__submenu">
+                        <li><a href="{{ tarjetas_investigacion.normativa_url }}">Normativa</a></li>
+                    </ul>
+                </li>
+                {% else %}
                 <li><a href="{{ url_for('investigacion') }}">Investigación</a></li>
+                {% endif %}
                 <li><a href="https://revistamedicacss.edu.pa" target="_blank"
                     rel="noopener noreferrer">Revista</a></li>
                 {# Items ocultos hasta tener sus enlaces de producción:
-                <li class="css-navbar__item--desplegable">
-                    <a href="#" aria-haspopup="true" aria-expanded="false"
-                        aria-controls="submenu-investigacion">Investigación</a>
-                    <ul id="submenu-investigacion" class="css-navbar__submenu">
-                        <li><a href="#">Elemento 1</a></li>
-                        <li><a href="#">Elemento 2</a></li>
-                    </ul>
-                </li>
                 <li><a href="#">Prensa</a></li>
                 <li><a href="#">Contacto</a></li>
                 #}

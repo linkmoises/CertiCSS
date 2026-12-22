@@ -438,3 +438,17 @@ def test_investigacion_tarjeta_normativa_condicional():
     # El context processor expone las tarjetas como en /docencia.
     assert 'def tarjetas_investigacion_contexto' in fuente
     assert 'tarjetas_investigacion()' in fuente
+
+
+def test_navbar_investigacion_desplegable_condicional():
+    navbar = _leer('templates/_navbar_publico.html')
+    assert 'id="submenu-investigacion"' in navbar
+    assert 'tarjetas_investigacion.normativa_url' in navbar
+    assert "url_for('investigacion')" in navbar
+    # Mismo desplegable condicional que Docencia: si no hay normativa
+    # publicada se muestra el enlace simple.
+    bloque = navbar[navbar.index('submenu-investigacion') - 500:
+                    navbar.index('submenu-investigacion') + 500]
+    assert 'css-navbar__item--desplegable' in bloque
+    assert '{% if tarjetas_investigacion.normativa_url %}' in navbar
+    assert '{% else %}' in navbar
