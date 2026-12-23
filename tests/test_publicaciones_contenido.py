@@ -554,6 +554,12 @@ def test_editor_toggle_html_solo_en_publicaciones(cliente):
     assert 'Ver HTML' in editor
     assert 'Ocultar HTML' in editor
     assert 'html_fuente' in editor
+    # El modo fuente muestra el HTML formateado (un bloque por línea),
+    # sin cambiar lo que recibe el editor visual.
+    assert 'function formatearHtml(html)' in editor
+    assert 'fuenteHtml.value = formatearHtml(normalizado)' in editor
+    assert 'editor.innerHTML = normalizado' in editor
+    assert "if (tag === 'pre' || tag === 'hr')" in editor
     for nombre in ('publicaciones_pagina_form.html', 'publicaciones_post_form.html',
                    'publicaciones_convocatoria_form.html'):
         texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')

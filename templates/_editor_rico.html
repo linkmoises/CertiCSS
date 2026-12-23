@@ -158,7 +158,7 @@
         if (!enModoHtml) {
             var normalizado = normalizarContenido(editor.innerHTML);
             editor.innerHTML = normalizado;
-            fuenteHtml.value = normalizado;
+            fuenteHtml.value = formatearHtml(normalizado);
             editor.classList.add('hidden');
             fuenteHtml.classList.remove('hidden');
             enModoHtml = true;
@@ -237,6 +237,78 @@
         });
         cerrarPendiente();
         return salida.innerHTML;
+    }
+
+    // Da formato legible al HTML del modo fuente sin cambiar el contenido:
+    // un bloque por línea con sangría y el contenido inline en una línea.
+    // <pre> se conserva tal cual.
+    function formatearHtml(html) {
+        var contenedor = document.createElement('div');
+        contenedor.innerHTML = html || '';
+        var bloques = ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li',
+            'blockquote', 'pre', 'table', 'tr', 'td', 'th', 'hr'];
+
+        function esBloque(nodo) {
+            return nodo.nodeType === 1 &&
+                bloques.indexOf(nodo.tagName.toLowerCase()) !== -1;
+        }
+        function etiquetaApertura(nodo) {
+            return nodo.cloneNode(false).outerHTML.replace(/<\/[a-zA-Z0-9-]+>$/, '');
+        }
+        function formatearNodos(nodos, nivel) {
+            var lineas = [];
+            var pendiente = [];
+            var sangria = '';
+            for (var i = 0; i < nivel; i++) { sangria += '  '; }
+
+            function volcarPendiente() {
+                var texto = pendiente.join('').trim();
+                if (texto) { lineas.push(sangria + texto); }
+                pendiente = [];
+            }
+
+            Array.prototype.forEach.call(nodos, function (nodo) {
+                if (nodo.nodeType === 8) {
+                    volcarPendiente();
+                    lineas.push(sangria + '<!--' + nodo.nodeValue + '-->');
+                    return;
+                }
+                if (!esBloque(nodo)) {
+                    if (nodo.nodeType === 3) {
+                        if (nodo.nodeValue.trim()) { pendiente.push(nodo.nodeValue); }
+                    } else if (nodo.nodeType === 1) {
+                        pendiente.push(nodo.outerHTML);
+                    }
+                    return;
+                }
+                volcarPendiente();
+                var tag = nodo.tagName.toLowerCase();
+                if (tag === 'pre' || tag === 'hr') {
+                    lineas.push(sangria + nodo.outerHTML);
+                    return;
+                }
+                var hijos = Array.prototype.slice.call(nodo.childNodes);
+                var tieneBloques = hijos.some(esBloque);
+                var tieneTexto = hijos.some(function (hijo) {
+                    return hijo.nodeType === 3 && hijo.nodeValue.trim();
+                });
+                if (tieneBloques && tieneTexto) {
+                    // Contenido mixto raro: se deja tal cual en una línea.
+                    lineas.push(sangria + nodo.outerHTML);
+                    return;
+                }
+                if (!tieneBloques) {
+                    lineas.push(sangria + etiquetaApertura(nodo) + nodo.innerHTML + '</' + tag + '>');
+                    return;
+                }
+                lineas.push(sangria + etiquetaApertura(nodo));
+                lineas = lineas.concat(formatearNodos(hijos, nivel + 1));
+                lineas.push(sangria + '</' + tag + '>');
+            });
+            volcarPendiente();
+            return lineas;
+        }
+        return formatearNodos(contenedor.childNodes, 0).join('\n');
     }
 
     // Al pegar desde fuera se conserva solo HTML permitido (mismo criterio
