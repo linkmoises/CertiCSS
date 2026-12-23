@@ -102,7 +102,7 @@ def _procesar_guardado_post(post_existente):
         flash('El slug debe tener solo minúsculas, números y guiones simples (ej: mi-post).', 'danger')
         return _render_formulario_post(editando, post_existente)
     if slug == 'categoria':
-        flash('El slug «categoria» está reservado porque colisiona con la vista pública por categoría (/p/categoria/<slug>).', 'danger')
+        flash('El slug «categoria» está reservado para no confundirlo con la vista pública por categoría (/prensa/<slug>).', 'danger')
         return _render_formulario_post(editando, post_existente)
 
     propio_id = str(post_existente.get('_id')) if post_existente else ''

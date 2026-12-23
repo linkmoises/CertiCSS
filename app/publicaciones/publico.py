@@ -20,7 +20,7 @@ Precedencia de rutas (Werkzeug ordena por complejidad, no por registro):
 import re as _re
 from datetime import date, datetime
 
-from flask import Response, abort, render_template, request, url_for
+from flask import Response, abort, redirect, render_template, request, url_for
 
 from app.publicaciones import publicaciones_bp
 from app.publicaciones import services
@@ -174,7 +174,7 @@ def ver_post(slug):
                            fecha_post_texto=fecha_post_texto)
 
 
-@publicaciones_bp.route('/p/categoria/<slug>', endpoint='ver_post_categoria', methods=['GET'])
+@publicaciones_bp.route('/prensa/<slug>', endpoint='ver_post_categoria', methods=['GET'])
 def ver_post_categoria(slug):
     categoria = services.categorias.find_one({'slug': slug})
     if not categoria:
@@ -196,6 +196,17 @@ def ver_post_categoria(slug):
         total_paginas=total_paginas,
         total_posts=total,
     )
+
+
+@publicaciones_bp.route('/p/categoria/<slug>', endpoint='ver_post_categoria_antigua',
+                         methods=['GET'])
+def ver_post_categoria_antigua(slug):
+    """URL anterior de las categorías: redirige a la canónica /prensa/<slug>."""
+    destino = url_for('publicaciones.ver_post_categoria', slug=slug)
+    consulta = request.query_string.decode('utf-8')
+    if consulta:
+        destino = f'{destino}?{consulta}'
+    return redirect(destino, code=301)
 
 
 # --- Prensa ---

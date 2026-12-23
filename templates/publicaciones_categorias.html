@@ -56,7 +56,7 @@
                                 {% for c in categorias %}
                                 <tr class="hover:bg-gray-50 dark:hover:bg-neutral-800">
                                     <td class="px-4 py-3 text-sm font-medium text-gray-800 dark:text-neutral-200">{{ c.nombre }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{{ c.slug }} <span class="text-xs text-gray-400">(/p/categoria/{{ c.slug }})</span></td>
+                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{{ c.slug }} <span class="text-xs text-gray-400">(/prensa/{{ c.slug }})</span></td>
                                     <td class="px-4 py-3 text-end">
                                         <div class="inline-flex items-center gap-x-2">
                                             <a href="{{ url_for('publicaciones.editar_categoria', id=c._id) }}" class="text-sm font-medium text-blue-600 hover:text-blue-700" title="Editar">Editar</a>

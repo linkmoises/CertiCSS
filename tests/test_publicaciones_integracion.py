@@ -8,7 +8,7 @@ test_publicaciones_paginas.py (LoginManager con usuario falso).
 
 Nota sobre el smoke al pasar a borrador: las vistas de detalle (pagina,
 post, convocatoria e .ics) devuelven 404, pero las paginas de listado
-(/p/categoria/<slug> y /docencia/convocatorias) siguen 200 con el
+(/prensa/<slug> y /docencia/convocatorias) siguen 200 con el
 contenido oculto, que es el comportamiento ya fijado en C5
 (test_publicaciones_publico.py); aqui se afirma la ausencia del titulo.
 """
@@ -362,7 +362,7 @@ def test_smoke_publicado_200_y_borrador_no_publico(cliente):
         '/docencia/convocatorias/conv-integracion/calendario.ics',
     ]
     rutas_listado = [
-        '/p/categoria/integracion',
+        '/prensa/integracion',
         '/docencia/convocatorias',
     ]
     for ruta in rutas_detalle + rutas_listado:
@@ -379,7 +379,7 @@ def test_smoke_publicado_200_y_borrador_no_publico(cliente):
     for ruta in rutas_detalle:
         assert cliente.get(ruta).status_code == 404, ruta
     # Los listados permanecen 200 pero sin el contenido en borrador.
-    cuerpo_categoria = _texto(cliente.get('/p/categoria/integracion'))
+    cuerpo_categoria = _texto(cliente.get('/prensa/integracion'))
     assert 'Post integracion' not in cuerpo_categoria
     cuerpo_listado = _texto(cliente.get('/docencia/convocatorias'))
     assert 'Convocatoria integracion' not in cuerpo_listado

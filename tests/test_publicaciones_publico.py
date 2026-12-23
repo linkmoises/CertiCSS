@@ -311,7 +311,7 @@ def test_post_publicado_200_con_categoria(cliente):
     assert 'Hola mundo' in cuerpo
     assert 'Resumen hola' in cuerpo
     assert 'Cuerpo hola mundo' in cuerpo
-    assert '/p/categoria/docencia-salud' in cuerpo
+    assert '/prensa/docencia-salud' in cuerpo
 
 
 def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
@@ -324,7 +324,7 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
     cuerpo = _texto(respuesta)
     # El eyebrow es la categoría como enlace al archivo, y va con el
     # título dentro del cuerpo, antes del contenido.
-    pos_eyebrow = cuerpo.index('/p/categoria/docencia-salud')
+    pos_eyebrow = cuerpo.index('/prensa/docencia-salud')
     pos_titulo = cuerpo.index('<h1')
     pos_cuerpo = cuerpo.index('Cuerpo visible')
     assert pos_eyebrow < pos_titulo < pos_cuerpo
@@ -409,7 +409,7 @@ def test_tarjeta_post_muestra_imagen_destacada_16_9(cliente):
                    contenido='<p>x</p>',
                    imagen_destacada='/static/uploads/imagenes/foto.jpg',
                    categoria_ids=[str(categoria['_id'])])
-    respuesta = cliente.get('/p/categoria/salud')
+    respuesta = cliente.get('/prensa/salud')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     assert '/static/uploads/imagenes/foto.jpg' in cuerpo
@@ -446,7 +446,7 @@ def test_tarjetas_sin_destacada_usan_afiche_generico(cliente):
                    categoria_ids=[str(categoria['_id'])])
     _insertar_convocatoria(slug='conv-sin-foto', titulo='Conv sin foto',
                            estado='publicada')
-    cuerpo_cat = _texto(cliente.get('/p/categoria/salud'))
+    cuerpo_cat = _texto(cliente.get('/prensa/salud'))
     assert 'afiche-generico.jpg' in cuerpo_cat
     cuerpo_conv = _texto(cliente.get('/docencia/convocatorias'))
     assert 'afiche-generico.jpg' in cuerpo_conv
@@ -520,7 +520,7 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
     assert 'auditorio-cidelas-dark.jpg' not in hero
     # Breadcrumb en el hero, con tamaño destacado.
     assert 'Inicio' in hero
-    assert '/p/categoria/docencia-salud' in hero
+    assert '/prensa/docencia-salud' in hero
     assert 'Docencia salud' in hero
     assert 'text-base' in hero and 'font-semibold' in hero
     assert 'items-center' in hero
@@ -555,7 +555,14 @@ def test_post_programado_futuro_404_y_pasado_200(cliente):
 
 
 def test_categoria_inexistente_404(cliente):
-    assert cliente.get('/p/categoria/no-existe').status_code == 404
+    assert cliente.get('/prensa/no-existe').status_code == 404
+
+
+def test_categoria_antigua_redirige_a_prensa_301(cliente):
+    _insertar_categoria(nombre='Salud', slug='salud')
+    respuesta = cliente.get('/p/categoria/salud?page=2')
+    assert respuesta.status_code == 301
+    assert respuesta.headers['Location'].endswith('/prensa/salud?page=2')
 
 
 def test_categoria_listado_filtra_no_publicos_y_ordena(cliente):
@@ -574,7 +581,7 @@ def test_categoria_listado_filtra_no_publicos_y_ordena(cliente):
                    categoria_ids=[id_cat])
     _insertar_post(slug='post-otra-cat', titulo='De otra categoria',
                    categoria_ids=[str(otra['_id'])])
-    respuesta = cliente.get('/p/categoria/salud')
+    respuesta = cliente.get('/prensa/salud')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     assert 'Salud' in cuerpo
@@ -591,7 +598,7 @@ def test_categoria_tarjetas_3_o_4_por_fila(cliente):
     categoria = _insertar_categoria(nombre='Salud', slug='salud')
     _insertar_post(slug='post-grid', titulo='Post grid',
                    categoria_ids=[str(categoria['_id'])])
-    cuerpo = _texto(cliente.get('/p/categoria/salud'))
+    cuerpo = _texto(cliente.get('/prensa/salud'))
     listado = cuerpo[cuerpo.index('<!--====== LISTADO ======-->'):]
     assert 'lg:grid-cols-3' in listado
     assert 'xl:grid-cols-4' in listado
@@ -604,21 +611,21 @@ def test_categoria_listado_paginado(cliente):
     for i in range(1, 24):
         _insertar_post(slug=f'cat-post-{i:02d}', titulo=f'Post cat {i:02d}',
                        categoria_ids=[id_cat])
-    pagina_1 = cliente.get('/p/categoria/salud')
+    pagina_1 = cliente.get('/prensa/salud')
     assert pagina_1.status_code == 200
     cuerpo_1 = _texto(pagina_1)
     assert 'Página 1 de 2' in cuerpo_1
     assert 'Siguiente' in cuerpo_1
-    assert '/p/categoria/salud?page=2' in cuerpo_1
+    assert '/prensa/salud?page=2' in cuerpo_1
     assert 'Post cat 01' in cuerpo_1
     assert 'Post cat 21' not in cuerpo_1
 
-    pagina_2 = cliente.get('/p/categoria/salud?page=2')
+    pagina_2 = cliente.get('/prensa/salud?page=2')
     assert pagina_2.status_code == 200
     cuerpo_2 = _texto(pagina_2)
     assert 'Página 2 de 2' in cuerpo_2
     assert 'Anterior' in cuerpo_2
-    assert '/p/categoria/salud?page=1' in cuerpo_2
+    assert '/prensa/salud?page=1' in cuerpo_2
     assert 'Post cat 21' in cuerpo_2
     assert 'Post cat 01' not in cuerpo_2
 
@@ -653,7 +660,7 @@ def test_prensa_lista_posts_publicos_por_fecha_desc(cliente):
     assert 'Nota borrador' not in cuerpo
     assert 'Nota futura' not in cuerpo
     assert 'lg:grid-cols-3' in cuerpo
-    assert '/p/categoria/noticias' in cuerpo
+    assert '/prensa/noticias' in cuerpo
     assert '>Noticias</a>' in cuerpo
     assert '20 de marzo de 2026' in cuerpo
     assert '/static/uploads/imagenes/n1.jpg' in cuerpo

@@ -22,6 +22,8 @@
             <nav aria-label="Ruta de navegación" class="w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
                 <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('home') }}">Inicio</a>
                 <span aria-hidden="true" class="mx-1.5">›</span>
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('publicaciones.prensa_publica') }}">Prensa</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
                 <span aria-current="page" class="text-white">{{ categoria.nombre }}</span>
             </nav>
         </div>
