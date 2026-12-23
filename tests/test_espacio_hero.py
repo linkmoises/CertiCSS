@@ -74,6 +74,29 @@ class TestEspacioHero(unittest.TestCase):
         self.assertIn('py-24', leer('home.html'))
 
 
+class TestFooterPublico(unittest.TestCase):
+    def test_footer_marca_y_enlaces(self):
+        revisados = 0
+        for ruta in sorted(TEMPLATES.glob('*.html')):
+            html = ruta.read_text(encoding='utf-8')
+            if 'aria-label="Brand"' not in html:
+                continue
+            revisados += 1
+            footer = html[html.index('<footer class="mt-auto w-full max-w-[85rem]'):]
+            footer = footer[:footer.index('</footer>')]
+            with self.subTest(plantilla=ruta.name):
+                self.assertIn('>DENADOI-CertiCSS</a>', footer)
+                self.assertNotIn('>CertiCSS</a>', footer)
+                # Enlaces eliminados: DENADOI externo, Nosotros y Docentes.
+                self.assertNotIn('https://denadoi.css.gob.pa/', footer)
+                self.assertNotIn("url_for('nosotros')", footer)
+                self.assertNotIn("url_for('docentes')", footer)
+                # Privacidad y los íconos se mantienen.
+                self.assertIn("url_for('politica_privacidad')", footer)
+                self.assertIn('github.com/linkmoises/CertiCSS', footer)
+        self.assertGreater(revisados, 0)
+
+
 class TestContacto(unittest.TestCase):
     def test_endpoint_contacto_y_navbar(self):
         fuente = (TEMPLATES.parent / 'app.py').read_text(encoding='utf-8')
