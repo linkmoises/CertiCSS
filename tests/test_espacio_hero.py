@@ -85,14 +85,16 @@ class TestFooterPublico(unittest.TestCase):
             footer = html[html.index('<footer class="mt-auto w-full max-w-[85rem]'):]
             footer = footer[:footer.index('</footer>')]
             with self.subTest(plantilla=ruta.name):
-                self.assertIn('>DENADOI-CertiCSS</a>', footer)
-                self.assertNotIn('>CertiCSS</a>', footer)
+                self.assertIn('>CertiCSS</a>', footer)
+                self.assertNotIn('DENADOI-CertiCSS', footer)
                 # Enlaces eliminados: DENADOI externo, Nosotros y Docentes.
                 self.assertNotIn('https://denadoi.css.gob.pa/', footer)
                 self.assertNotIn("url_for('nosotros')", footer)
                 self.assertNotIn("url_for('docentes')", footer)
                 # Privacidad y los íconos se mantienen.
                 self.assertIn("url_for('politica_privacidad')", footer)
+                self.assertIn('Política de Privacidad', footer)
+                self.assertNotIn('\n                        Privacidad\n', footer)
                 self.assertIn('github.com/linkmoises/CertiCSS', footer)
         self.assertGreater(revisados, 0)
 
