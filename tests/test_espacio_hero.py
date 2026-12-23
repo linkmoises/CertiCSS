@@ -96,29 +96,44 @@ class TestNavbarMovilJs(unittest.TestCase):
         self.assertEqual(faltan, [])
 
 
+PAGINAS_CON_FOOTER_EDITORIAL = [
+    'catalogo.html', 'catalogo_abiertos.html', 'catalogo_mapa.html',
+    'catalogo_region.html', 'catalogo_unidad.html', 'catalogo_unidades.html',
+    'catalogo_unidades_administrativas.html', 'coordinadores.html',
+    'contacto.html', 'docencia.html', 'home.html', 'hospitales_formadores.html',
+    'imagen_del_medico.html', 'investigacion.html', 'nosotros.html',
+    'politica_privacidad.html', 'vision_mision_odontologo.html',
+]
+
+
 class TestFooterPublico(unittest.TestCase):
-    def test_footer_marca_y_enlaces(self):
-        revisados = 0
-        for ruta in sorted(TEMPLATES.glob('*.html')):
-            html = ruta.read_text(encoding='utf-8')
-            if 'aria-label="Brand"' not in html:
-                continue
-            revisados += 1
-            footer = html[html.index('<footer class="mt-auto w-full max-w-[85rem]'):]
-            footer = footer[:footer.index('</footer>')]
-            with self.subTest(plantilla=ruta.name):
-                self.assertIn('>CertiCSS</a>', footer)
-                self.assertNotIn('DENADOI-CertiCSS', footer)
-                # Enlaces eliminados: DENADOI externo, Nosotros y Docentes.
-                self.assertNotIn('https://denadoi.css.gob.pa/', footer)
-                self.assertNotIn("url_for('nosotros')", footer)
-                self.assertNotIn("url_for('docentes')", footer)
-                # Privacidad y los íconos se mantienen.
-                self.assertIn("url_for('politica_privacidad')", footer)
-                self.assertIn('Política de Privacidad', footer)
-                self.assertNotIn('\n                        Privacidad\n', footer)
-                self.assertIn('github.com/linkmoises/CertiCSS', footer)
-        self.assertGreater(revisados, 0)
+    def test_footer_publico_parcial(self):
+        parcial = leer('_footer_publico.html')
+        self.assertIn('>CertiCSS</a>', parcial)
+        self.assertNotIn('DENADOI-CertiCSS', parcial)
+        # Mismo footer en todos: solo Política de Privacidad (sin CSS).
+        self.assertIn("url_for('politica_privacidad')", parcial)
+        self.assertIn('Política de Privacidad', parcial)
+        self.assertNotIn('https://css.gob.pa/', parcial)
+        self.assertNotIn('https://denadoi.css.gob.pa/', parcial)
+        self.assertNotIn("url_for('nosotros')", parcial)
+        self.assertNotIn("url_for('docentes')", parcial)
+        # Íconos mantenidos.
+        self.assertIn('github.com/linkmoises/CertiCSS', parcial)
+        self.assertIn("url_for('tablero_coordinadores')", parcial)
+        self.assertIn("url_for('usuarios.login')", parcial)
+
+    def test_footer_y_proceso_compartidos_en_paginas_editoriales(self):
+        for nombre in PAGINAS_CON_FOOTER_EDITORIAL:
+            html = leer(nombre)
+            with self.subTest(plantilla=nombre):
+                self.assertIn("{% include '_footer_publico.html' %}", html)
+                self.assertIn("{% include '_seccion_proceso.html' %}", html)
+                self.assertNotIn('<footer class="mt-auto w-full max-w-[85rem]', html)
+        proceso = leer('_seccion_proceso.html')
+        self.assertIn('Nuestro Proceso', proceso)
+        self.assertIn('Como funciona CertiCSS', proceso)
+        self.assertIn('Regístrate', proceso)
 
 
 class TestContacto(unittest.TestCase):

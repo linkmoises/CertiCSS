@@ -93,6 +93,10 @@
         </div>
     </section>
 
+    {% include '_seccion_proceso.html' %}
+
+    {% include '_footer_publico.html' %}
+
     {% include '_footer_oscuro.html' %}
     <script src="{{ url_for('static', filename='js/site-publico.js') }}?v={{ version }}" defer></script>
 </body>
