@@ -51,7 +51,12 @@
                     <h1 class="text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ convocatoria.titulo }}</h1>
                 </div>
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <span class="inline-block rounded-full bg-gray-800 text-white px-3 py-1 text-xs font-semibold">{{ estado_derivado }}</span>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="inline-block rounded-full bg-gray-800 text-white px-3 py-1 text-xs font-semibold">{{ estado_derivado }}</span>
+                        {% if puede_editar_publicaciones %}
+                        <a class="text-sm font-semibold text-blue-700 hover:underline" href="{{ url_for('publicaciones.editar_convocatoria', id=convocatoria._id) }}">Editar convocatoria</a>
+                        {% endif %}
+                    </div>
                     <a class="inline-block bg-gray-800 text-white font-semibold px-6 py-3 rounded-full hover:bg-gray-700 transition duration-300" href="{{ url_for('publicaciones.descargar_convocatoria_ics', slug=convocatoria.slug) }}">Añadir al calendario</a>
                 </div>
                 <dl class="mt-6 space-y-2 text-gray-700">

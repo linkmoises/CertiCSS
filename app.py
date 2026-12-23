@@ -5598,6 +5598,16 @@ def menu_publico_contexto():
         }}
 
 
+@app.context_processor
+def permisos_publicaciones_contexto():
+    """Expone si el usuario actual puede editar contenido de publicaciones."""
+    try:
+        from app.publicaciones.decoradores import usuario_puede_editar_publicaciones
+        return {'puede_editar_publicaciones': usuario_puede_editar_publicaciones()}
+    except Exception:
+        return {'puede_editar_publicaciones': False}
+
+
 @app.route('/investigacion')
 def investigacion():
     return render_template('investigacion.html')

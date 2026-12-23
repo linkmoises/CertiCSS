@@ -53,6 +53,11 @@
                 {% if fecha_post_texto %}
                 <p class="mt-2 text-sm text-gray-500">Publicado el {{ fecha_post_texto }}</p>
                 {% endif %}
+                {% if puede_editar_publicaciones %}
+                <p class="mt-2 text-sm">
+                    <a class="font-semibold text-blue-700 hover:underline" href="{{ url_for('publicaciones.editar_post', id=post._id) }}">Editar post</a>
+                </p>
+                {% endif %}
                 {% if post.resumen %}
                 <p class="mt-4 text-lg text-gray-500">{{ post.resumen }}</p>
                 {% endif %}

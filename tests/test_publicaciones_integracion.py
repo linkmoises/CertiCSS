@@ -440,6 +440,46 @@ def test_investigacion_tarjeta_normativa_condicional():
     assert 'tarjetas_investigacion()' in fuente
 
 
+def test_enlaces_edicion_publica_solo_para_roles_de_publicaciones():
+    from app.publicaciones.decoradores import (
+        ROLES_PUBLICACIONES, usuario_puede_editar_publicaciones)
+
+    class Usuario:
+        def __init__(self, rol=None, autenticado=True, role=None):
+            self.is_authenticated = autenticado
+            self.rol = rol
+            if role is not None:
+                self.role = role
+
+    assert ROLES_PUBLICACIONES == ('administrador', 'denadoi')
+    assert usuario_puede_editar_publicaciones(Usuario('denadoi'))
+    assert usuario_puede_editar_publicaciones(Usuario('administrador'))
+    assert not usuario_puede_editar_publicaciones(Usuario('participante'))
+    assert not usuario_puede_editar_publicaciones(Usuario('denadoi', autenticado=False))
+    assert usuario_puede_editar_publicaciones(Usuario(None, role='denadoi'))
+
+    fuente = _leer('app.py')
+    assert 'def permisos_publicaciones_contexto' in fuente
+    assert 'usuario_puede_editar_publicaciones()' in fuente
+
+    post = _leer('templates/publico_post.html')
+    assert "{% if puede_editar_publicaciones %}" in post
+    assert "url_for('publicaciones.editar_post', id=post._id)" in post
+    assert post.index('<h1') < post.index('Publicado el') < post.index('Editar post')
+
+    conv = _leer('templates/publico_convocatoria.html')
+    assert "{% if puede_editar_publicaciones %}" in conv
+    assert "url_for('publicaciones.editar_convocatoria', id=convocatoria._id)" in conv
+    assert conv.index('{{ estado_derivado }}') < conv.index('Editar convocatoria') \
+        < conv.index('Añadir al calendario')
+
+    pagina = _leer('templates/publico_pagina.html')
+    assert "{% if puede_editar_publicaciones %}" in pagina
+    assert "url_for('publicaciones.editar_pagina', id=pagina._id)" in pagina
+    assert pagina.index('eyebrow-institucional') < pagina.index('<h1') \
+        < pagina.index('Editar página')
+
+
 def test_navbar_prensa_entre_investigacion_y_revista():
     navbar = _leer('templates/_navbar_publico.html')
     assert "url_for('publicaciones.prensa_publica')" in navbar

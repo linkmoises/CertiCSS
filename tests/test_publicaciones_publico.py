@@ -558,6 +558,22 @@ def test_categoria_inexistente_404(cliente):
     assert cliente.get('/prensa/no-existe').status_code == 404
 
 
+def test_detalle_publico_no_muestra_enlace_edicion_sin_permiso(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    _insertar_post(slug='sin-edicion', titulo='Sin edicion',
+                   categoria_ids=[str(categoria['_id'])])
+    _insertar_convocatoria(slug='conv-sin-edicion', titulo='Conv sin edicion')
+    _insertar_pagina(slug='pag-sin-edicion', titulo='Pag sin edicion',
+                     estado='publicada')
+    for ruta in ('/p/sin-edicion', '/docencia/convocatorias/conv-sin-edicion',
+                 '/pag-sin-edicion'):
+        cuerpo = _texto(cliente.get(ruta))
+        assert 'Editar post' not in cuerpo
+        assert 'Editar convocatoria' not in cuerpo
+        assert 'Editar página' not in cuerpo
+        assert '/tablero/publicaciones/' not in cuerpo
+
+
 def test_categoria_antigua_redirige_a_prensa_301(cliente):
     _insertar_categoria(nombre='Salud', slug='salud')
     respuesta = cliente.get('/p/categoria/salud?page=2')
@@ -749,11 +765,11 @@ def test_convocatoria_detalle_publicada_200(cliente):
     assert '/docencia/convocatorias/conv-detalle/calendario.ics' in cuerpo
     # Badge de estado y botón del calendario en la misma fila: badge a la
     # izquierda y botón a la derecha.
-    assert 'mt-4 flex flex-wrap items-center justify-between gap-3' in cuerpo
-    fila = cuerpo[cuerpo.index('mt-4 flex flex-wrap items-center justify-between gap-3'):]
-    fila = fila[:fila.index('</div>')]
+    inicio_fila = cuerpo.index('mt-4 flex flex-wrap items-center justify-between gap-3')
+    fila = cuerpo[inicio_fila:cuerpo.index('<dl', inicio_fila)]
     assert 'rounded-full bg-gray-800' in fila
     assert 'Añadir al calendario' in fila
+    assert fila.index('rounded-full bg-gray-800') < fila.index('Añadir al calendario')
     assert 'https://example.com/bases.pdf' in cuerpo
     assert '/static/uploads/documentos/x.pdf' in cuerpo
 

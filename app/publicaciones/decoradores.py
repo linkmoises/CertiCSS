@@ -13,6 +13,16 @@ from flask_login import current_user
 ROLES_PUBLICACIONES = ('administrador', 'denadoi')
 
 
+def usuario_puede_editar_publicaciones(usuario=None):
+    """True si el usuario (por defecto current_user) puede administrar
+    el contenido de publicaciones (roles denadoi / administrador)."""
+    usuario = current_user if usuario is None else usuario
+    if not getattr(usuario, 'is_authenticated', False):
+        return False
+    rol = getattr(usuario, 'rol', None) or getattr(usuario, 'role', None)
+    return rol in ROLES_PUBLICACIONES
+
+
 def publicaciones_required(func):
     @wraps(func)
     def vista_protegida(*args, **kwargs):
