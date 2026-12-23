@@ -88,6 +88,7 @@ class TestContacto(unittest.TestCase):
         )
 
     def test_contacto_estilo_post_y_datos_de_politica(self):
+        import html as html_lib
         html = leer('contacto.html')
         # Mismo hero que el post individual: solo breadcrumb y sin h1.
         self.assertIn('hero-fondo', html)
@@ -99,8 +100,13 @@ class TestContacto(unittest.TestCase):
         self.assertIn('eyebrow-institucional', cuerpo)
         self.assertIn('<h1', cuerpo)
         self.assertIn('grid-cols-1 lg:grid-cols-2', cuerpo)
-        self.assertIn('docenciacss@css.gob.pa', cuerpo)
-        self.assertIn('mailto:docenciacss@css.gob.pa', cuerpo)
+        self.assertIn('css.denadoi@gmail.com', cuerpo)
+        self.assertIn('mailto:css.denadoi@gmail.com', cuerpo)
+        self.assertNotIn('docenciacss@css.gob.pa', cuerpo)
+        # La página de términos usa el mismo correo (allí va ofuscado).
+        politica = html_lib.unescape(leer('politica_privacidad.html'))
+        self.assertIn('css.denadoi@gmail.com', politica)
+        self.assertNotIn('docenciacss@css.gob.pa', politica)
         # Datos sincronizados con la página de términos (política de privacidad).
         for dato in ('513-9736 (VoIP: 19736)',
                      'Planta Baja. Edificio 4A (Instituto de Investigación',
