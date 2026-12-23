@@ -74,6 +74,18 @@ class TestEspacioHero(unittest.TestCase):
         self.assertIn('py-24', leer('home.html'))
 
 
+class TestNavbarMovilJs(unittest.TestCase):
+    def test_todas_las_vistas_con_navbar_cargan_site_publico(self):
+        faltan = []
+        for ruta in sorted(TEMPLATES.glob('*.html')):
+            html = ruta.read_text(encoding='utf-8')
+            if "{% include '_navbar_publico.html' %}" not in html:
+                continue
+            if 'js/site-publico.js' not in html:
+                faltan.append(ruta.name)
+        self.assertEqual(faltan, [])
+
+
 class TestFooterPublico(unittest.TestCase):
     def test_footer_marca_y_enlaces(self):
         revisados = 0
