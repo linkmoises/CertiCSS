@@ -85,6 +85,16 @@ class TestNavbarMovilJs(unittest.TestCase):
                 faltan.append(ruta.name)
         self.assertEqual(faltan, [])
 
+    def test_todas_las_vistas_publicas_cargan_umami(self):
+        faltan = []
+        for ruta in sorted(TEMPLATES.glob('*.html')):
+            html = ruta.read_text(encoding='utf-8')
+            if "{% include '_navbar_publico.html' %}" not in html:
+                continue
+            if 'UMAMI_URL' not in html:
+                faltan.append(ruta.name)
+        self.assertEqual(faltan, [])
+
 
 class TestFooterPublico(unittest.TestCase):
     def test_footer_marca_y_enlaces(self):
