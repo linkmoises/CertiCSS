@@ -16,6 +16,7 @@ _TAGS_PERMITIDOS = {
     'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
     'ul', 'ol', 'li', 'blockquote', 'a', 'code', 'pre', 'hr',
     'h1', 'h2', 'h3', 'h4', 'img', 'iframe', 'span',
+    'figure', 'figcaption',
 }
 
 # Clases de la tarjeta de documento adjunto (editor de publicaciones):
@@ -55,7 +56,7 @@ _LOADING_PERMITIDO = {'lazy', 'eager'}
 
 _BLOQUES_TEXTO = {
     'p', 'div', 'li', 'h1', 'h2', 'h3', 'h4',
-    'blockquote', 'pre', 'tr',
+    'blockquote', 'pre', 'tr', 'figure', 'figcaption',
 }
 
 # Caracteres invisibles que no cuentan como contenido real.

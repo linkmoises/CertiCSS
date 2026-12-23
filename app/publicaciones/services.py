@@ -29,7 +29,7 @@ multimedia = None
 
 
 _RE_CODIFICADO = re.compile(
-    r'&(?:amp;)?lt;/?(?:p|br|img|a|strong|em|b|i|u|s|ul|ol|li|blockquote|iframe|div|span|h[1-4])\b',
+    r'&(?:amp;)?lt;/?(?:p|br|img|a|strong|em|b|i|u|s|ul|ol|li|blockquote|iframe|div|span|figure|figcaption|h[1-4])\b',
     re.IGNORECASE)
 
 
@@ -56,7 +56,7 @@ def reparar_html_codificado(texto):
 
 _TAGS_BLOQUE_PARRAFO = {
     'p', 'div', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4',
-    'pre', 'table', 'tr', 'td', 'th', 'hr',
+    'pre', 'table', 'tr', 'td', 'th', 'hr', 'figure', 'figcaption',
 }
 _TAGS_AUTOCIERRE = {'br', 'img', 'hr'}
 _RE_ETIQUETA_HTML = re.compile(

@@ -88,7 +88,7 @@
                     <input type="text" id="{{ editor_id }}_adjunto_titulo" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 </div>
                 <div id="{{ editor_id }}_adjunto_desc_wrap" class="mb-4">
-                    <label for="{{ editor_id }}_adjunto_desc" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Descripción breve del documento</label>
+                    <label for="{{ editor_id }}_adjunto_desc" id="{{ editor_id }}_adjunto_desc_label" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Descripción breve del documento</label>
                     <textarea id="{{ editor_id }}_adjunto_desc" rows="3" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
                 </div>
                 <div id="{{ editor_id }}_adjunto_alt_wrap" class="mb-4 hidden">
@@ -182,7 +182,7 @@
         contenedor.innerHTML = html || '';
         var salida = document.createElement('div');
         var pendiente = null;
-        var bloques = ['p', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'pre', 'table', 'hr'];
+        var bloques = ['p', 'ul', 'ol', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'pre', 'table', 'hr', 'figure'];
 
         function tieneContenido(parrafo) {
             return !!(parrafo && (parrafo.textContent.trim() ||
@@ -246,7 +246,7 @@
         var contenedor = document.createElement('div');
         contenedor.innerHTML = html || '';
         var bloques = ['p', 'div', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li',
-            'blockquote', 'pre', 'table', 'tr', 'td', 'th', 'hr'];
+            'blockquote', 'pre', 'table', 'tr', 'td', 'th', 'hr', 'figure'];
 
         function esBloque(nodo) {
             return nodo.nodeType === 1 &&
@@ -316,7 +316,8 @@
     function limpiarPegado(html) {
         var permitidas = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'del',
             'ul', 'ol', 'li', 'blockquote', 'a', 'code', 'pre', 'hr',
-            'h1', 'h2', 'h3', 'h4', 'img', 'iframe', 'span'];
+            'h1', 'h2', 'h3', 'h4', 'img', 'iframe', 'span',
+            'figure', 'figcaption'];
         var origen = document.createElement('div');
         origen.innerHTML = html || '';
         var salida = document.createElement('div');
@@ -422,10 +423,16 @@
         }
     }
 
-    function insertarImagen(url, alt) {
+    function insertarImagen(url, alt, descripcion) {
         editor.focus();
-        document.execCommand('insertHTML', false,
-            '<img src="' + escaparHtml(url) + '" alt="' + escaparHtml(alt || '') + '">');
+        var imagen = '<img src="' + escaparHtml(url) + '" alt="' + escaparHtml(alt || '') + '">';
+        if (descripcion) {
+            document.execCommand('insertHTML', false,
+                '<figure>' + imagen +
+                '<figcaption>' + escaparHtml(descripcion) + '</figcaption></figure><p></p>');
+        } else {
+            document.execCommand('insertHTML', false, imagen);
+        }
         sincronizar();
     }
 
@@ -494,6 +501,7 @@
         var vista = document.getElementById('{{ editor_id }}_adjunto_vista');
         var tituloWrap = document.getElementById('{{ editor_id }}_adjunto_titulo_wrap');
         var descWrap = document.getElementById('{{ editor_id }}_adjunto_desc_wrap');
+        var descLabel = document.getElementById('{{ editor_id }}_adjunto_desc_label');
         var altWrap = document.getElementById('{{ editor_id }}_adjunto_alt_wrap');
         var tituloInput = document.getElementById('{{ editor_id }}_adjunto_titulo');
         var altInput = document.getElementById('{{ editor_id }}_adjunto_alt');
@@ -501,7 +509,10 @@
             ? '<img src="' + escaparHtml(adjuntoPendiente.url) + '" alt="" class="max-h-48 rounded-lg">'
             : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-3 py-2 text-sm font-semibold">DOC</span> <span class="text-sm text-gray-700 dark:text-neutral-300">' + escaparHtml(adjuntoPendiente.nombre) + '</span>';
         tituloWrap.classList.toggle('hidden', esImagen);
-        descWrap.classList.toggle('hidden', esImagen);
+        descWrap.classList.remove('hidden');
+        if (descLabel) {
+            descLabel.textContent = esImagen ? 'Pie de foto (opcional)' : 'Descripción breve del documento';
+        }
         altWrap.classList.toggle('hidden', !esImagen);
         tituloInput.value = adjuntoPendiente.titulo || adjuntoPendiente.nombre;
         document.getElementById('{{ editor_id }}_adjunto_desc').value = adjuntoPendiente.descripcion || '';
@@ -523,9 +534,9 @@
     }
 
     function guardarMetadatosAdjunto(titulo, descripcion) {
-        // Los metadatos solo aplican a documentos: la tarjeta viva se
-        // alimenta de ellos. Las imágenes usan su texto alternativo tal cual.
-        if (!adjuntoPendiente || adjuntoPendiente.tipo !== 'documento') {
+        // Documentos: título/descripción de la tarjeta. Imágenes: texto
+        // alternativo y pie de foto de la biblioteca.
+        if (!adjuntoPendiente) {
             return Promise.resolve();
         }
         return fetch(bibliotecaUrl.replace(/\/biblioteca$/, '/biblioteca/metadatos'), {
@@ -546,9 +557,16 @@
         if (!adjuntoPendiente) { return; }
         var pendiente = adjuntoPendiente;
         var esEdicion = pendiente.modo === 'editar';
-        var titulo = document.getElementById('{{ editor_id }}_adjunto_titulo').value.trim() || pendiente.nombre;
+        var esImagen = pendiente.tipo === 'imagen';
+        var alt = document.getElementById('{{ editor_id }}_adjunto_alt').value.trim();
+        var titulo = esImagen
+            ? (alt || pendiente.nombre)
+            : (document.getElementById('{{ editor_id }}_adjunto_titulo').value.trim() || pendiente.nombre);
         var descripcion = document.getElementById('{{ editor_id }}_adjunto_desc').value.trim();
-        guardarMetadatosAdjunto(titulo, descripcion).then(function () {
+        var guardar = (!esImagen || esEdicion || alt || descripcion)
+            ? guardarMetadatosAdjunto(titulo, descripcion)
+            : Promise.resolve();
+        guardar.then(function () {
             if (esEdicion) {
                 adjuntoPendiente = null;
                 archivosBiblioteca = [];
@@ -556,9 +574,8 @@
                 cargarBiblioteca();
                 return;
             }
-            if (pendiente.tipo === 'imagen') {
-                insertarImagen(pendiente.url,
-                    document.getElementById('{{ editor_id }}_adjunto_alt').value);
+            if (esImagen) {
+                insertarImagen(pendiente.url, alt, descripcion);
             } else {
                 insertarDocumento(pendiente.url, titulo, descripcion);
             }

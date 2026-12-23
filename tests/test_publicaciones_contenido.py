@@ -331,6 +331,33 @@ def test_normalizar_respeta_encabezados_listas_y_citas():
         '<h2>Título</h2><p>Suelto</p>'
 
 
+def test_normalizar_respeta_figura_con_pie_de_foto():
+    original = ('<figure><img src="/static/uploads/imagenes/foto.jpg" alt="Foto">'
+                '<figcaption>Pie de foto</figcaption></figure>')
+    assert pub_services.normalizar_parrafos(original) == original
+
+
+def test_sanitizer_conserva_figura_con_pie_de_foto():
+    salida = sanitizar_html(
+        '<figure><img src="/static/uploads/imagenes/foto.jpg" alt="Foto">'
+        '<figcaption>Pie de foto</figcaption></figure>')
+    assert '<figure>' in salida
+    assert '<figcaption>Pie de foto</figcaption>' in salida
+    assert '<img src="/static/uploads/imagenes/foto.jpg" alt="Foto"' in salida
+
+
+def test_imagenes_con_borde_redondeado_y_pie_en_editor():
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    inicio = css.index('.mensaje-rico img')
+    bloque = css[inicio:css.index('}', inicio)]
+    assert 'border-radius' in bloque
+    assert '.mensaje-rico figcaption' in css
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'Pie de foto (opcional)' in editor
+    assert 'function insertarImagen(url, alt, descripcion)' in editor
+    assert '<figcaption>' in editor
+
+
 def test_editor_rico_tiene_bloques_de_titulo_sin_prewrap():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     for valor in ('p', 'h2', 'h3', 'h4'):
