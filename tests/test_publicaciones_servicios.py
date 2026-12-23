@@ -436,6 +436,11 @@ def test_prensa_es_slug_reservado_en_raiz():
         pub.validar_slug_pagina('prensa', '')
 
 
+def test_contacto_es_slug_reservado_en_raiz():
+    with pytest.raises(ValueError):
+        pub.validar_slug_pagina('contacto', '')
+
+
 def test_extracto_post_usa_resumen_o_contenido_y_limita_a_150():
     largo = 'a' * 200
     assert pub.extracto_post({'resumen': largo, 'contenido': ''}) == 'a' * 149 + '…'

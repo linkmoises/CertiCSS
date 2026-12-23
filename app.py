@@ -5526,6 +5526,13 @@ def politica_privacidad():
     return render_template('politica_privacidad.html')
 
 ###
+### Contacto
+###
+@app.route('/contacto', methods=['GET'])
+def contacto():
+    return render_template('contacto.html')
+
+###
 ### La imagen del médico (submenú de Nosotros)
 ###
 @app.route('/nosotros/imagen-del-medico', methods=['GET'])

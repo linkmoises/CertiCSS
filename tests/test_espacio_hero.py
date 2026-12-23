@@ -15,8 +15,9 @@ TEMPLATES = Path(__file__).resolve().parent.parent / 'templates'
 CUERPO_ESTANDAR = [
     'catalogo_abiertos.html', 'catalogo.html', 'catalogo_mapa.html',
     'catalogo_region.html', 'catalogo_unidad.html', 'coordinadores.html',
-    'docencia.html', 'imagen_del_medico.html', 'investigacion.html',
-    'nosotros.html', 'politica_privacidad.html', 'vision_mision_odontologo.html',
+    'contacto.html', 'docencia.html', 'imagen_del_medico.html',
+    'investigacion.html', 'nosotros.html', 'politica_privacidad.html',
+    'vision_mision_odontologo.html',
 ]
 CONTENEDOR_ESTANDAR_NUEVO = (
     'max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto')
@@ -71,6 +72,41 @@ class TestEspacioHero(unittest.TestCase):
     def test_landing_no_se_toca(self):
         # home.html conserva su hero tal cual (py-24 md:py-24).
         self.assertIn('py-24', leer('home.html'))
+
+
+class TestContacto(unittest.TestCase):
+    def test_endpoint_contacto_y_navbar(self):
+        fuente = (TEMPLATES.parent / 'app.py').read_text(encoding='utf-8')
+        self.assertIn("@app.route('/contacto'", fuente)
+        self.assertIn("render_template('contacto.html')", fuente)
+        navbar = leer('_navbar_publico.html')
+        self.assertIn("url_for('contacto')", navbar)
+        self.assertIn('>Contacto</a>', navbar)
+        self.assertLess(
+            navbar.index("url_for('publicaciones.prensa_publica')"),
+            navbar.index("url_for('contacto')"),
+        )
+
+    def test_contacto_estilo_post_y_datos_de_politica(self):
+        html = leer('contacto.html')
+        # Mismo hero que el post individual: solo breadcrumb y sin h1.
+        self.assertIn('hero-fondo', html)
+        self.assertIn('Ruta de navegación', html)
+        hero = html[:html.index('</section>')]
+        self.assertNotIn('<h1', hero)
+        # Eyebrow y título en el cuerpo, con la rejilla de contacto.
+        cuerpo = html[html.index('</section>'):]
+        self.assertIn('eyebrow-institucional', cuerpo)
+        self.assertIn('<h1', cuerpo)
+        self.assertIn('grid-cols-1 lg:grid-cols-2', cuerpo)
+        self.assertIn('docenciacss@css.gob.pa', cuerpo)
+        self.assertIn('mailto:docenciacss@css.gob.pa', cuerpo)
+        # Datos sincronizados con la página de términos (política de privacidad).
+        for dato in ('513-9736 (VoIP: 19736)',
+                     'Planta Baja. Edificio 4A (Instituto de Investigación',
+                     'Ciudad de la Salud, Panamá'):
+            self.assertIn(dato, cuerpo)
+        self.assertIn('tel:+5075139736', cuerpo)
 
 
 if __name__ == '__main__':

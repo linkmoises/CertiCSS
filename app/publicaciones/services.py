@@ -277,7 +277,7 @@ TITULOS_SECCIONES_VIRTUALES = {
 # una página raíz no puede usar estos slugs porque colisionarían con ellas.
 SLUGS_RESERVADOS_RAIZ = {
     'p', 'static', 'tablero', 'catalogo', 'nosotros', 'docencia',
-    'investigacion', 'prensa', 'api', 'iniciar_sesion', 'salir', 'registrar',
+    'investigacion', 'prensa', 'contacto', 'api', 'iniciar_sesion', 'salir', 'registrar',
     'inscripcion', 'votacion', 'nube', 'eventos', 'certificado',
     'constancia', 'repositorio', 'encuesta', 'buscar_certificados',
     'validar_certificado', 'descargar_archivo', 'get-otp', 'carrusel',

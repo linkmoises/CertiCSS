@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Contacto - DENADOI CertiCSS</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+</head>
+<body class="sitio-publico">
+
+    {% include '_navbar_publico.html' %}
+
+    <!--====== HERO ======-->
+    <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
+        <div class="hero-fondo" aria-hidden="true">
+            <div class="hero-fondo__capa hero-fondo__capa--activa"
+                style="background-image: url('{{ url_for('static', filename='assets/denadoi-4a.jpg') }}');"></div>
+        </div>
+
+        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10 relative z-10 flex flex-wrap items-center gap-3 min-h-48 md:min-h-56">
+            <nav aria-label="Ruta de navegación" class="w-full text-base md:text-lg font-semibold tracking-wide text-white/85">
+                <a class="hover:text-white hover:underline underline-offset-4" href="{{ url_for('home') }}">Inicio</a>
+                <span aria-hidden="true" class="mx-1.5">›</span>
+                <span aria-current="page" class="text-white">Contacto</span>
+            </nav>
+        </div>
+
+        {% include '_hero_curva_patria.html' %}
+    </section>
+
+    <!--====== CONTACTO ======-->
+    <section class="bg-white">
+        <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
+            <div class="max-w-prose">
+                <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+                <span class="rayita-institucional" aria-hidden="true"></span>
+                <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Contacto</h1>
+            </div>
+
+            <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 lg:items-center gap-6 md:gap-8 lg:gap-12">
+                <div class="aspect-[16/6] lg:aspect-[16/14] overflow-hidden bg-gray-100 rounded-2xl">
+                    <img class="size-full object-cover rounded-2xl" src="{{ url_for('static', filename='assets/denadoi-4a.jpg') }}" alt="Edificio de la Caja de Seguro Social">
+                </div>
+
+                <div class="space-y-8">
+                    <div>
+                        <h2 class="mb-5 text-lg font-semibold text-gray-900">Nuestra dirección</h2>
+                        <div class="flex gap-4">
+                            <svg class="shrink-0 size-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                            <div class="grow">
+                                <p class="text-sm text-gray-500">Dirección</p>
+                                <address class="mt-1 text-gray-900 not-italic">
+                                    Planta Baja. Edificio 4A (Instituto de Investigación, Innovación y Gestión del Conocimiento),<br>
+                                    Ciudad de la Salud, Panamá
+                                </address>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h2 class="mb-5 text-lg font-semibold text-gray-900">Nuestros contactos</h2>
+                        <div class="grid sm:grid-cols-2 gap-4 sm:gap-6 md:gap-8">
+                            <div class="flex gap-4">
+                                <svg class="shrink-0 size-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"></path><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"></path></svg>
+                                <div class="grow">
+                                    <p class="text-sm text-gray-500">Correo electrónico</p>
+                                    <p class="mt-1">
+                                        <a class="font-medium text-blue-700 hover:underline" href="mailto:docenciacss@css.gob.pa">docenciacss@css.gob.pa</a>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-4">
+                                <svg class="shrink-0 size-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <div class="grow">
+                                    <p class="text-sm text-gray-500">Teléfono</p>
+                                    <p class="mt-1">
+                                        <a class="font-medium text-blue-700 hover:underline" href="tel:+5075139736">513-9736 (VoIP: 19736)</a>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% include '_footer_oscuro.html' %}
+</body>
+</html>
