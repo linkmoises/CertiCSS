@@ -305,7 +305,7 @@ def test_post_publicado_200_con_categoria(cliente):
     _insertar_post(slug='hola-mundo', titulo='Hola mundo', resumen='Resumen hola',
                    contenido='<p>Cuerpo hola mundo</p>',
                    categoria_ids=[str(categoria['_id'])])
-    respuesta = cliente.get('/p/hola-mundo')
+    respuesta = cliente.get('/prensa/hola-mundo')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     assert 'Hola mundo' in cuerpo
@@ -319,7 +319,7 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
     _insertar_post(slug='con-eyebrow', titulo='Titulo visible',
                    contenido='<p>Cuerpo visible</p>',
                    categoria_ids=[str(categoria['_id'])])
-    respuesta = cliente.get('/p/con-eyebrow')
+    respuesta = cliente.get('/prensa/con-eyebrow')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     # El eyebrow es la categoría como enlace al archivo, y va con el
@@ -338,7 +338,7 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
 def test_post_legado_con_saltos_planos_se_muestra_como_parrafos(cliente):
     _insertar_post(slug='legado-saltos', titulo='Legado',
                    contenido='Texto uno.\n\nTexto dos.')
-    respuesta = cliente.get('/p/legado-saltos')
+    respuesta = cliente.get('/prensa/legado-saltos')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     # El contenido legado sin etiquetas se normaliza al mostrarlo.
@@ -395,7 +395,7 @@ def test_post_tarjeta_documento_refleja_metadatos_actuales(cliente):
         contenido=(f'<p>Texto</p><a class="doc-tarjeta" href="{destino}" '
                    'target="_blank" rel="noopener noreferrer">'
                    '<span class="doc-tarjeta-titulo">Título viejo</span></a>'))
-    respuesta = cliente.get('/p/con-tarjeta')
+    respuesta = cliente.get('/prensa/con-tarjeta')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     assert 'Título actualizado' in cuerpo
@@ -511,7 +511,7 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
                    contenido='<p>Cuerpo</p>',
                    fecha_programada=datetime(2026, 9, 25, 10, 30),
                    categoria_ids=[str(categoria['_id'])])
-    respuesta = cliente.get('/p/con-hero')
+    respuesta = cliente.get('/prensa/con-hero')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     hero = cuerpo[cuerpo.index('<!--====== HERO ======-->'):cuerpo.index('<!--====== CONTENIDO ======-->')]
@@ -538,7 +538,7 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
 
 def test_post_borrador_404(cliente):
     _insertar_post(slug='post-borrador', estado='borrador')
-    assert cliente.get('/p/post-borrador').status_code == 404
+    assert cliente.get('/prensa/post-borrador').status_code == 404
 
 
 def test_post_programado_futuro_404_y_pasado_200(cliente):
@@ -548,10 +548,55 @@ def test_post_programado_futuro_404_y_pasado_200(cliente):
     _insertar_post(slug='post-pasado', titulo='Post pasado', estado='programado',
                    contenido='<p>Cuerpo pasado</p>',
                    fecha_programada=ahora - timedelta(days=1))
-    assert cliente.get('/p/post-futuro').status_code == 404
-    respuesta = cliente.get('/p/post-pasado')
+    assert cliente.get('/prensa/post-futuro').status_code == 404
+    respuesta = cliente.get('/prensa/post-pasado')
     assert respuesta.status_code == 200
     assert 'Post pasado' in _texto(respuesta)
+
+
+def test_prensa_slug_resuelve_post_publicado_y_categoria(cliente):
+    categoria = _insertar_categoria(nombre='Salud', slug='salud')
+    _insertar_post(slug='nota-salud', titulo='Nota de salud',
+                   contenido='<p>Cuerpo de la nota</p>',
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta_post = cliente.get('/prensa/nota-salud')
+    assert respuesta_post.status_code == 200
+    cuerpo_post = _texto(respuesta_post)
+    assert '>Nota de salud</h1>' in cuerpo_post
+    assert 'Cuerpo de la nota' in cuerpo_post
+
+    respuesta_categoria = cliente.get('/prensa/salud')
+    assert respuesta_categoria.status_code == 200
+    cuerpo_categoria = _texto(respuesta_categoria)
+    assert 'Nota de salud' in cuerpo_categoria
+    assert '>Nota de salud</h1>' not in cuerpo_categoria
+    assert 'Leer más' in cuerpo_categoria
+    assert '/prensa/nota-salud' in cuerpo_categoria
+
+
+def test_prensa_slug_colision_legada_gana_la_categoria(cliente):
+    # Dato anterior a la unicidad cruzada: el mismo slug existe como
+    # categoría y como post publicado. Gana la categoría para no romper
+    # las URLs /prensa/<slug> que ya eran canónicas de categoría.
+    categoria = _insertar_categoria(nombre='Compartido', slug='compartido')
+    _insertar_post(slug='compartido', titulo='Post compartido',
+                   contenido='<p>Cuerpo compartido</p>',
+                   categoria_ids=[str(categoria['_id'])])
+    respuesta = cliente.get('/prensa/compartido')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Post compartido' in cuerpo
+    assert '>Post compartido</h1>' not in cuerpo
+    assert 'Leer más' in cuerpo
+
+
+def test_antigua_ruta_p_de_post_ya_no_resuelve(cliente):
+    _insertar_post(slug='solo-en-prensa', titulo='Solo prensa',
+                   contenido='<p>Cuerpo solo prensa</p>')
+    assert cliente.get('/p/solo-en-prensa').status_code == 404
+    respuesta = cliente.get('/prensa/solo-en-prensa')
+    assert respuesta.status_code == 200
+    assert 'Cuerpo solo prensa' in _texto(respuesta)
 
 
 def test_categoria_inexistente_404(cliente):
@@ -565,7 +610,7 @@ def test_detalle_publico_no_muestra_enlace_edicion_sin_permiso(cliente):
     _insertar_convocatoria(slug='conv-sin-edicion', titulo='Conv sin edicion')
     _insertar_pagina(slug='pag-sin-edicion', titulo='Pag sin edicion',
                      estado='publicada')
-    for ruta in ('/p/sin-edicion', '/docencia/convocatorias/conv-sin-edicion',
+    for ruta in ('/prensa/sin-edicion', '/docencia/convocatorias/conv-sin-edicion',
                  '/pag-sin-edicion'):
         cuerpo = _texto(cliente.get(ruta))
         assert 'Editar post' not in cuerpo
@@ -607,7 +652,7 @@ def test_categoria_listado_filtra_no_publicos_y_ordena(cliente):
     assert 'Borrador oculto' not in cuerpo
     assert 'Futuro oculto' not in cuerpo
     assert 'De otra categoria' not in cuerpo
-    assert '/p/visible-a' in cuerpo
+    assert '/prensa/visible-a' in cuerpo
 
 
 def test_categoria_tarjetas_3_o_4_por_fila(cliente):
@@ -681,7 +726,7 @@ def test_prensa_lista_posts_publicos_por_fecha_desc(cliente):
     assert '20 de marzo de 2026' in cuerpo
     assert '/static/uploads/imagenes/n1.jpg' in cuerpo
     assert 'afiche-generico.jpg' in cuerpo
-    assert '/p/prensa-nueva' in cuerpo
+    assert '/prensa/prensa-nueva' in cuerpo
 
 
 def test_prensa_paginacion_9_por_pagina(cliente):

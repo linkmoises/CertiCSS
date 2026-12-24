@@ -106,9 +106,10 @@ def _procesar_guardado_post(post_existente):
         return _render_formulario_post(editando, post_existente)
 
     propio_id = str(post_existente.get('_id')) if post_existente else ''
-    existente = services.posts.find_one({'slug': slug}) if services.posts is not None else None
-    if existente and str(existente.get('_id')) != propio_id:
-        flash('Ya existe un post con ese slug.', 'danger')
+    if services.slug_ocupado_en_prensa(
+            slug, excluir_post_id=propio_id or None):
+        flash('Ya existe un post o una categoría con ese slug; ambos '
+              'comparten /prensa/<slug> y deben ser únicos.', 'danger')
         return _render_formulario_post(editando, post_existente)
 
     resumen = (request.form.get('resumen') or '').strip()
@@ -164,13 +165,13 @@ def _procesar_guardado_post(post_existente):
 
     if editando:
         services.posts.update_one({'_id': post_existente.get('_id')}, {'$set': datos})
-        log_event(f'Post de publicación actualizado: {titulo} (/p/{slug}).')
+        log_event(f'Post de publicación actualizado: {titulo} (/prensa/{slug}).')
         flash('Post actualizado correctamente.', 'success')
     else:
         datos['creado_en'] = ahora
         datos['autor_id'] = str(current_user.id) if getattr(current_user, 'id', None) is not None else ''
         services.posts.insert_one(datos)
-        log_event(f'Post de publicación creado: {titulo} (/p/{slug}).')
+        log_event(f'Post de publicación creado: {titulo} (/prensa/{slug}).')
         flash('Post creado correctamente.', 'success')
 
     return redirect(url_for('publicaciones.listar_posts'))
@@ -256,7 +257,7 @@ def publicar_post(id):
     if not post.get('fecha_programada'):
         cambios['fecha_programada'] = services.ahora_panama()
     services.posts.update_one({'_id': post.get('_id')}, {'$set': cambios})
-    log_event(f'Post de publicación publicado: {post.get("titulo")} (/p/{post.get("slug")}).')
+    log_event(f'Post de publicación publicado: {post.get("titulo")} (/prensa/{post.get("slug")}).')
     flash('Post publicado correctamente.', 'success')
     return redirect(url_for('publicaciones.listar_posts'))
 
@@ -269,7 +270,7 @@ def despublicar_post(id):
     if not post.get('fecha_programada'):
         cambios['fecha_programada'] = services.ahora_panama()
     services.posts.update_one({'_id': post.get('_id')}, {'$set': cambios})
-    log_event(f'Post de publicación despublicado (borrador): {post.get("titulo")} (/p/{post.get("slug")}).')
+    log_event(f'Post de publicación despublicado (borrador): {post.get("titulo")} (/prensa/{post.get("slug")}).')
     flash('Post despublicado (quedó en borrador).', 'success')
     return redirect(url_for('publicaciones.listar_posts'))
 
@@ -279,7 +280,7 @@ def despublicar_post(id):
 def eliminar_post(id):
     post = _obtener_post_o_404(id)
     services.posts.delete_one({'_id': post.get('_id')})
-    log_event(f'Post de publicación eliminado: {post.get("titulo")} (/p/{post.get("slug")}).')
+    log_event(f'Post de publicación eliminado: {post.get("titulo")} (/prensa/{post.get("slug")}).')
     flash('Post eliminado correctamente.', 'success')
     return redirect(url_for('publicaciones.listar_posts'))
 
@@ -309,9 +310,10 @@ def _procesar_guardado_categoria(categoria_existente):
         return _render_formulario_categoria(editando, categoria_existente)
 
     propio_id = str(categoria_existente.get('_id')) if categoria_existente else ''
-    existente = services.categorias.find_one({'slug': slug}) if services.categorias is not None else None
-    if existente and str(existente.get('_id')) != propio_id:
-        flash('Ya existe una categoría con ese slug.', 'danger')
+    if services.slug_ocupado_en_prensa(
+            slug, excluir_categoria_id=propio_id or None):
+        flash('Ya existe un post o una categoría con ese slug; ambos '
+              'comparten /prensa/<slug> y deben ser únicos.', 'danger')
         return _render_formulario_categoria(editando, categoria_existente)
 
     ahora = datetime.utcnow()

@@ -357,7 +357,7 @@ def test_smoke_publicado_200_y_borrador_no_publico(cliente):
 
     rutas_detalle = [
         '/docencia/pagina-integracion',
-        '/p/post-integracion',
+        '/prensa/post-integracion',
         '/docencia/convocatorias/conv-integracion',
         '/docencia/convocatorias/conv-integracion/calendario.ics',
     ]

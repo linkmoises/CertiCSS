@@ -13,7 +13,7 @@
                                 <h2 class="text-xl font-bold text-gray-800 dark:text-neutral-200">
                                     {% if editando %}Editar post{% else %}Nuevo post{% endif %}
                                 </h2>
-                                <p class="text-sm text-gray-600 dark:text-neutral-400">Post público bajo /p/&lt;slug&gt;, agrupado por categorías seleccionables.</p>
+                                <p class="text-sm text-gray-600 dark:text-neutral-400">Post público bajo /prensa/&lt;slug&gt;, agrupado por categorías seleccionables.</p>
                             </div>
                             <a href="{{ url_for('publicaciones.listar_posts') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700">
                                 <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
@@ -49,7 +49,7 @@
                                            value="{{ post.slug if post else '' }}"
                                            placeholder="Vacío = se genera desde el título"
                                            class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
-                                    <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: mi-post). Único entre todos los posts; la URL pública será /p/&lt;slug&gt;.</p>
+                                    <p class="text-xs text-gray-400 mt-1.5">Solo minúsculas, números y guiones (ej: mi-post). Único entre todos los posts y categorías (comparten /prensa/&lt;slug&gt;); la URL pública será /prensa/&lt;slug&gt;.</p>
                                 </div>
 
                                 <div class="grid gap-6 lg:grid-cols-3">

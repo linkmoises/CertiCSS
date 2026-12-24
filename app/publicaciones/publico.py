@@ -151,11 +151,7 @@ def ver_pagina_investigacion(ruta):
 
 # --- Posts y categorias ---
 
-@publicaciones_bp.route('/p/<slug>', endpoint='ver_post', methods=['GET'])
-def ver_post(slug):
-    post = services.posts.find_one({'slug': slug})
-    if not post or not services.es_post_publico(post):
-        abort(404)
+def _renderizar_post_publico(post):
     post = dict(post)
     post['contenido'] = services.normalizar_parrafos(post.get('contenido') or '')
     ids_categorias = {str(x) for x in post.get('categoria_ids', [])}
@@ -174,11 +170,7 @@ def ver_post(slug):
                            fecha_post_texto=fecha_post_texto)
 
 
-@publicaciones_bp.route('/prensa/<slug>', endpoint='ver_post_categoria', methods=['GET'])
-def ver_post_categoria(slug):
-    categoria = services.categorias.find_one({'slug': slug})
-    if not categoria:
-        abort(404)
+def _renderizar_categoria_publica(categoria):
     id_categoria = str(categoria.get('_id'))
     posts = [
         p for p in services.posts.find({})
@@ -196,6 +188,26 @@ def ver_post_categoria(slug):
         total_paginas=total_paginas,
         total_posts=total,
     )
+
+
+# Posts y categorías comparten el espacio /prensa/<slug>: los slugs son
+# únicos entre ambas colecciones (validado al guardar) y esta ruta resuelve
+# a cuál corresponde el slug pedido. Se registran los dos nombres de
+# endpoint existentes (ver_post y ver_post_categoria) sobre la misma vista
+# para que los enlaces actuales al detalle de post y de categoría sigan
+# generando la URL canónica compartida. Ante una colisión legada (un slug
+# anterior a la unicidad cruzada presente en ambas colecciones) gana la
+# categoría, para no romper las URLs /prensa/<slug> ya publicadas.
+@publicaciones_bp.route('/prensa/<slug>', endpoint='ver_post', methods=['GET'])
+@publicaciones_bp.route('/prensa/<slug>', endpoint='ver_post_categoria', methods=['GET'])
+def ver_prensa_slug(slug):
+    categoria = services.categorias.find_one({'slug': slug}) if services.categorias is not None else None
+    if categoria:
+        return _renderizar_categoria_publica(categoria)
+    post = services.posts.find_one({'slug': slug}) if services.posts is not None else None
+    if post and services.es_post_publico(post):
+        return _renderizar_post_publico(post)
+    abort(404)
 
 
 @publicaciones_bp.route('/p/categoria/<slug>', endpoint='ver_post_categoria_antigua',

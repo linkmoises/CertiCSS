@@ -265,6 +265,48 @@ def test_slug_categoria_reservado_rechazado(cliente):
     assert len(pub_services.posts.docs) == 0
 
 
+def test_post_no_puede_usar_slug_de_categoria(cliente):
+    _entrar(cliente)
+    assert _crear_categoria(cliente, nombre='Salud', slug='salud').status_code == 302
+    respuesta = _crear_post(cliente, titulo='Saludable', slug='salud')
+    assert respuesta.status_code == 200
+    assert pub_services.posts.docs == []
+
+
+def test_categoria_no_puede_usar_slug_de_post(cliente):
+    _entrar(cliente)
+    assert _crear_post(cliente, titulo='Nota', slug='mi-nota').status_code == 302
+    respuesta = _crear_categoria(cliente, nombre='Mi nota', slug='mi-nota')
+    assert respuesta.status_code == 200
+    assert pub_services.categorias.docs == []
+
+
+def test_editar_post_no_puede_tomar_slug_de_categoria(cliente):
+    _entrar(cliente)
+    assert _crear_categoria(cliente, nombre='Salud', slug='salud').status_code == 302
+    assert _crear_post(cliente, titulo='Nota', slug='mi-nota').status_code == 302
+    doc = pub_services.posts.docs[0]
+    respuesta = cliente.post(f"/tablero/publicaciones/posts/{doc['_id']}/editar", data={
+        'titulo': 'Nota', 'slug': 'salud', 'resumen': '',
+        'estado': 'borrador', 'fecha_programada': '',
+        'cuerpo_html': '<p>X</p>',
+    })
+    assert respuesta.status_code == 200
+    assert doc['slug'] == 'mi-nota'
+
+
+def test_editar_categoria_no_puede_tomar_slug_de_post(cliente):
+    _entrar(cliente)
+    assert _crear_categoria(cliente, nombre='Salud', slug='salud').status_code == 302
+    assert _crear_post(cliente, titulo='Nota', slug='mi-nota').status_code == 302
+    doc = pub_services.categorias.docs[0]
+    respuesta = cliente.post(
+        f"/tablero/publicaciones/categorias/{doc['_id']}/editar",
+        data={'nombre': 'Salud', 'slug': 'mi-nota'})
+    assert respuesta.status_code == 200
+    assert doc['slug'] == 'salud'
+
+
 def test_categoria_ids_desconocidos_se_descartan(cliente):
     _entrar(cliente)
     assert _crear_categoria(cliente, nombre='Valida').status_code == 302

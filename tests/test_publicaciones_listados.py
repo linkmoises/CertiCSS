@@ -57,10 +57,10 @@ def test_posts_slug_enlazado_solo_si_es_publico(cliente):
         'fecha_programada': None, 'categoria_ids': [],
     })
     cuerpo = _texto(cliente.get('/tablero/publicaciones/posts'))
-    assert 'href="/p/post-01"' in cuerpo
+    assert 'href="/prensa/post-01"' in cuerpo
     assert 'target="_blank"' in cuerpo
-    assert '/p/borrador-x' in cuerpo
-    assert 'href="/p/borrador-x"' not in cuerpo
+    assert '/prensa/borrador-x' in cuerpo
+    assert 'href="/prensa/borrador-x"' not in cuerpo
 
 
 def test_posts_columna_fecha_y_paginacion_con_resumen(cliente):

@@ -343,6 +343,28 @@ def validar_slug_pagina(slug, clave_padre):
         )
 
 
+def slug_ocupado_en_prensa(slug, excluir_post_id=None, excluir_categoria_id=None):
+    """True si el slug ya lo usa un post o una categoría.
+
+    Posts y categorías comparten el espacio público /prensa/<slug>, así
+    que el slug debe ser único entre ambas colecciones. Al editar se
+    pasa el id propio para no colisionar consigo mismo.
+    """
+    exclusion_post = str(excluir_post_id) if excluir_post_id is not None else None
+    if posts is not None:
+        post = posts.find_one({'slug': slug})
+        if post and (exclusion_post is None or str(post.get('_id')) != exclusion_post):
+            return True
+    exclusion_categoria = (str(excluir_categoria_id)
+                            if excluir_categoria_id is not None else None)
+    if categorias is not None:
+        categoria = categorias.find_one({'slug': slug})
+        if categoria and (exclusion_categoria is None
+                           or str(categoria.get('_id')) != exclusion_categoria):
+            return True
+    return False
+
+
 def _buscar_pagina_por_id(padre_id):
     if paginas is None or not padre_id:
         return None
