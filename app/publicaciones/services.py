@@ -479,17 +479,20 @@ def extracto_post(post, limite=150):
 
 
 def menu_publico():
-    """Árbol de páginas publicadas visibles en el menú del navbar.
+    """Árbol de páginas publicadas visibles en el navbar y enlaces del pie.
 
     Respeta el árbol de páginas (raíz o sección virtual), el orden entre
-    hermanos y la marca `mostrar_menu` (ausente = visible). Una página
-    oculta oculta también su subárbol. Devuelve
-    {'raiz': [...], 'secciones': {'docencia': [...], 'investigacion': [...]}}
-    con nodos {'titulo', 'url', 'hijos'}.
+    hermanos y las marcas `mostrar_menu` / `mostrar_pie` (ausentes =
+    visibles). Una página oculta en una marca oculta también su subárbol
+    en esa marca. Devuelve
+    {'raiz': [...], 'secciones': {'docencia': [...], 'investigacion': [...]},
+    'pie': [...]} con nodos {'titulo', 'url', 'hijos'} en raiz/secciones
+    y enlaces planos {'titulo', 'url'} en pie.
     """
     vacio = {
         'raiz': [],
         'secciones': {seccion: [] for seccion in SECCIONES_VIRTUALES},
+        'pie': [],
     }
     if paginas is None:
         return vacio
@@ -501,35 +504,47 @@ def menu_publico():
             orden = 0
         return (orden, (pagina.get('titulo') or '').lower())
 
-    visibles = []
-    for pagina in paginas.find({'estado': 'publicada'}):
-        if pagina.get('mostrar_menu', True) is False:
-            continue
-        visibles.append(pagina)
-    hijos_por_padre = {}
-    for pagina in visibles:
-        clave = pagina.get('padre_clave') or ''
-        hijos_por_padre.setdefault(clave, []).append(pagina)
+    publicadas = list(paginas.find({'estado': 'publicada'}))
 
-    def construir(pagina):
-        hijos = hijos_por_padre.get(f"pagina:{pagina.get('_id')}", [])
-        return {
-            'titulo': pagina.get('titulo') or '',
-            'url': construir_url_pagina(pagina),
-            'hijos': [construir(h) for h in sorted(hijos, key=clave_orden)],
-        }
+    def armar(campo):
+        visibles = [p for p in publicadas if p.get(campo, True) is not False]
+        hijos_por_padre = {}
+        for pagina in visibles:
+            clave = pagina.get('padre_clave') or ''
+            hijos_por_padre.setdefault(clave, []).append(pagina)
 
-    resultado = {
-        'raiz': [
+        def construir(pagina):
+            hijos = hijos_por_padre.get(f"pagina:{pagina.get('_id')}", [])
+            return {
+                'titulo': pagina.get('titulo') or '',
+                'url': construir_url_pagina(pagina),
+                'hijos': [construir(h) for h in sorted(hijos, key=clave_orden)],
+            }
+
+        raiz = [
             construir(p) for p in sorted(hijos_por_padre.get('', []), key=clave_orden)
-        ],
-        'secciones': {},
-    }
+        ]
+        secciones = {}
+        for seccion in SECCIONES_VIRTUALES:
+            hijos = hijos_por_padre.get(f'seccion:{seccion}', [])
+            secciones[seccion] = [
+                construir(p) for p in sorted(hijos, key=clave_orden)]
+        return raiz, secciones
+
+    raiz, secciones = armar('mostrar_menu')
+    raiz_pie, secciones_pie = armar('mostrar_pie')
+
+    def aplanar(nodos):
+        enlaces = []
+        for nodo in nodos:
+            enlaces.append({'titulo': nodo['titulo'], 'url': nodo['url']})
+            enlaces.extend(aplanar(nodo['hijos']))
+        return enlaces
+
+    pie = aplanar(raiz_pie)
     for seccion in SECCIONES_VIRTUALES:
-        hijos = hijos_por_padre.get(f'seccion:{seccion}', [])
-        resultado['secciones'][seccion] = [
-            construir(p) for p in sorted(hijos, key=clave_orden)]
-    return resultado
+        pie.extend(aplanar(secciones_pie[seccion]))
+    return {'raiz': raiz, 'secciones': secciones, 'pie': pie}
 
 
 def _zona_panama():

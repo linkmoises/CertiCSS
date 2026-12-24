@@ -142,6 +142,8 @@ def _insertar_pagina(**kwargs):
         doc['_id'] = kwargs['_id']
     if 'mostrar_menu' in kwargs:
         doc['mostrar_menu'] = kwargs['mostrar_menu']
+    if 'mostrar_pie' in kwargs:
+        doc['mostrar_pie'] = kwargs['mostrar_pie']
     resultado = pub.paginas.insert_one(doc)
     doc['_id'] = resultado.inserted_id
     return doc
@@ -492,3 +494,38 @@ def test_menu_publico_anida_hijas_y_oculta_subarbol_no_visible():
     assert [i['titulo'] for i in menu['raiz']] == ['Padre']
     assert menu['raiz'][0]['hijos'][0]['titulo'] == 'Hija'
     assert menu['raiz'][0]['hijos'][0]['url'] == '/padre/hija'
+
+
+def test_menu_publico_pie_plano_con_su_propia_marca():
+    raiz = _insertar_pagina(slug='raiz-pie', titulo='Raíz pie', orden=2)
+    _insertar_pagina(slug='hija-pie', titulo='Hija pie', padre_tipo='pagina',
+                     padre_id=str(raiz['_id']), padre_clave=f"pagina:{raiz['_id']}")
+    _insertar_pagina(slug='doc-pie', titulo='Docencia pie', orden=1,
+                     padre_tipo='seccion', padre_seccion='docencia',
+                     padre_clave='seccion:docencia')
+    _insertar_pagina(slug='inves-pie', titulo='Investigación pie',
+                     padre_tipo='seccion', padre_seccion='investigacion',
+                     padre_clave='seccion:investigacion')
+    _insertar_pagina(slug='no-pie', titulo='No pie', mostrar_pie=False)
+    _insertar_pagina(slug='borrador-pie', titulo='Borrador pie', estado='borrador')
+    _insertar_pagina(slug='oculto-padre', titulo='Oculto padre', mostrar_pie=False)
+    _insertar_pagina(slug='hija-oculta', titulo='Hija oculta', padre_tipo='pagina',
+                     padre_id=str(_buscar_id_por_slug('oculto-padre')),
+                     padre_clave=f"pagina:{_buscar_id_por_slug('oculto-padre')}")
+
+    menu = pub.menu_publico()
+    pie = menu['pie']
+    assert [i['titulo'] for i in pie] == [
+        'Raíz pie', 'Hija pie', 'Docencia pie', 'Investigación pie']
+    assert pie[0]['url'] == '/raiz-pie'
+    assert pie[1]['url'] == '/raiz-pie/hija-pie'
+    # Las marcas de menú y pie son independientes.
+    assert any(i['titulo'] == 'No pie' for i in menu['raiz'])
+    assert all(i['titulo'] != 'No pie' for i in pie)
+
+
+def _buscar_id_por_slug(slug):
+    for doc in pub.paginas.find({}):
+        if doc.get('slug') == slug:
+            return str(doc['_id'])
+    raise AssertionError(f'No se encontró la página {slug}')

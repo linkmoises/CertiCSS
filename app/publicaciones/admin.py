@@ -168,6 +168,7 @@ def _procesar_guardado(pagina_existente):
         orden = 0
 
     mostrar_menu = bool(request.form.get('mostrar_menu'))
+    mostrar_pie = bool(request.form.get('mostrar_pie'))
 
     ahora = datetime.utcnow()
     datos = {
@@ -181,6 +182,7 @@ def _procesar_guardado(pagina_existente):
         'padre_clave': clave_padre,
         'orden': orden,
         'mostrar_menu': mostrar_menu,
+        'mostrar_pie': mostrar_pie,
         'actualizado_en': ahora,
     }
 

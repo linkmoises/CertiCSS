@@ -6,7 +6,17 @@
                 href="{{ url_for('home') }}" aria-label="Brand">CertiCSS</a>
         </div>
         <!-- End Col -->
-        <ul class="text-center">
+        {% set enlaces_pie = [] %}
+        {% if menu_nav is defined and menu_nav.pie is defined %}
+        {% set enlaces_pie = menu_nav.pie %}
+        {% endif %}
+        <ul class="text-center flex flex-wrap justify-center">
+            {% for enlace in enlaces_pie %}
+            <li class="inline-block relative pe-6 last:pe-0 last-of-type:before:hidden before:absolute before:top-1/2 before:end-3 before:-translate-y-1/2 before:content-['/'] before:text-gray-300 dark:before:text-neutral-600">
+                <a class="inline-flex gap-x-2 text-xs sm:text-sm text-gray-500 hover:text-gray-800 focus:outline-none focus:text-gray-800 dark:text-neutral-500 dark:hover:text-neutral-200 dark:focus:text-neutral-200"
+                    href="{{ enlace.url }}">{{ enlace.titulo }}</a>
+            </li>
+            {% endfor %}
             <li class="inline-block relative pe-6 last:pe-0 last-of-type:before:hidden before:absolute before:top-1/2 before:end-3 before:-translate-y-1/2 before:content-['/'] before:text-gray-300 dark:before:text-neutral-600">
                 <a class="inline-flex gap-x-2 text-xs sm:text-sm text-gray-500 hover:text-gray-800 focus:outline-none focus:text-gray-800 dark:text-neutral-500 dark:hover:text-neutral-200 dark:focus:text-neutral-200"
                     href="{{ url_for('politica_privacidad') }}">

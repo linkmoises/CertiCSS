@@ -195,6 +195,7 @@ def _crear_pagina(client, **kwargs):
         'padre_seccion': kwargs.get('padre_seccion', ''),
         'orden': kwargs.get('orden', '0'),
         'mostrar_menu': kwargs.get('mostrar_menu', '1'),
+        'mostrar_pie': kwargs.get('mostrar_pie', '1'),
         'cuerpo_html': kwargs.get('cuerpo_html', '<p>Contenido</p>'),
     }
     return client.post('/tablero/publicaciones/paginas/nueva', data=datos)
@@ -210,13 +211,25 @@ def test_pagina_mostrar_menu_por_defecto_y_desmarcado(cliente):
     assert docs['oculta']['mostrar_menu'] is False
 
 
+def test_pagina_mostrar_pie_por_defecto_y_desmarcado(cliente):
+    _entrar(cliente)
+    assert _crear_pagina(cliente, titulo='Pie visible', slug='pie-visible').status_code == 302
+    assert _crear_pagina(cliente, titulo='Pie oculto', slug='pie-oculto',
+                         mostrar_pie='').status_code == 302
+    docs = {d['slug']: d for d in pub_services.paginas.docs}
+    assert docs['pie-visible']['mostrar_pie'] is True
+    assert docs['pie-oculto']['mostrar_pie'] is False
+
+
 def test_formulario_pagina_tiene_checkbox_mostrar_menu(cliente):
     _entrar(cliente)
     respuesta = cliente.get('/tablero/publicaciones/paginas/nueva')
     assert respuesta.status_code == 200
     cuerpo = respuesta.get_data(as_text=True)
     assert 'name="mostrar_menu"' in cuerpo
-    assert 'Mostrar en el menú' in cuerpo
+    assert 'Mostrar en el menú de navegación' in cuerpo
+    assert 'name="mostrar_pie"' in cuerpo
+    assert 'Mostrar en el pie de página' in cuerpo
 
 
 # --- Acceso por rol (S2) ---

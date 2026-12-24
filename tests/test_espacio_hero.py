@@ -111,9 +111,12 @@ class TestFooterPublico(unittest.TestCase):
         parcial = leer('_footer_publico.html')
         self.assertIn('>CertiCSS</a>', parcial)
         self.assertNotIn('DENADOI-CertiCSS', parcial)
-        # Mismo footer en todos: solo Política de Privacidad (sin CSS).
+        # Mismo footer en todos: enlaces de páginas del pie + Política (sin CSS).
         self.assertIn("url_for('politica_privacidad')", parcial)
         self.assertIn('Política de Privacidad', parcial)
+        self.assertIn('enlaces_pie', parcial)
+        self.assertIn('href="{{ enlace.url }}"', parcial)
+        self.assertIn('{{ enlace.titulo }}', parcial)
         self.assertNotIn('https://css.gob.pa/', parcial)
         self.assertNotIn('https://denadoi.css.gob.pa/', parcial)
         self.assertNotIn("url_for('nosotros')", parcial)

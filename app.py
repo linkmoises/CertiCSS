@@ -5595,6 +5595,7 @@ def menu_publico_contexto():
         return {'menu_nav': {
             'raiz': [],
             'secciones': {'docencia': [], 'investigacion': []},
+            'pie': [],
         }}
 
 
