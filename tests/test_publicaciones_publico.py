@@ -877,6 +877,11 @@ def test_convocatoria_detalle_calendario_examenes_rango_y_marcadores(cliente):
     assert 'Calendario de exámenes' in cuerpo
     assert 'data-cal-anterior' in cuerpo
     assert 'data-cal-siguiente' in cuerpo
+    # El encabezado de weekdays no debe depender de la clase Tailwind
+    # `grid-cols-7`: no existe en el CSS compilado (solo xl:), así que el
+    # encabezado se apilaba en una sola columna. Usa la rejilla propia.
+    assert 'grid-cols-7' not in cuerpo
+    assert cuerpo.count('calendario-dias') >= 2
     assert 'Sin exámenes en este mes' in cuerpo
     assert 'SIN_EXAMEN_NO_VISIBLE' not in cuerpo
     assert 'BORRADOR_NO_VISIBLE' not in cuerpo
