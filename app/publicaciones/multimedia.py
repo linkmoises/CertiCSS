@@ -26,6 +26,7 @@ import app.rich_text as _rich_text
 from app.publicaciones import publicaciones_bp
 from app.publicaciones import services
 from app.publicaciones.decoradores import publicaciones_required
+from app.publicaciones.variantes_imagen import generar_variante, ruta_variante
 
 # Las tarjetas de documento ya insertadas se refrescan al mostrarse con
 # el título/descripción actuales del archivo en la biblioteca.
@@ -48,6 +49,58 @@ def _tamano_archivo(archivo):
         return len(datos)
 
 
+def _carpeta_imagenes():
+    return os.path.join(current_app.static_folder, 'uploads', 'imagenes')
+
+
+def _nombre_archivo_valido(nombre):
+    return bool(nombre) and nombre not in ('.', '..') and os.path.basename(nombre) == nombre
+
+
+def url_variante_para_nombre(nombre_archivo):
+    return f'/static/uploads/imagenes/variantes/{nombre_archivo}.webp'
+
+
+def resolver_imagen_contenido(src):
+    """Devuelve (url_original, url_vista) para una imagen local.
+
+    Si la imagen pertenece a la biblioteca de publicaciones y existe su
+    variante optimizada, la vista usa la variante y el original se conserva
+    para el enlace de tamaño completo. Cualquier otra URL se devuelve tal cual.
+    """
+    try:
+        partes = urlsplit(src or '')
+    except (TypeError, ValueError):
+        return src, src
+    if not src or partes.scheme or partes.netloc:
+        return src, src
+    segmentos = [p for p in partes.path.split('/') if p]
+    if len(segmentos) == 4 and segmentos[:3] == ['static', 'uploads', 'imagenes']:
+        nombre = segmentos[3]
+        if not _nombre_archivo_valido(nombre):
+            return src, src
+        original = f'/static/uploads/imagenes/{nombre}'
+        variante = ruta_variante(os.path.join(_carpeta_imagenes(), nombre))
+        if os.path.isfile(variante):
+            return original, url_variante_para_nombre(nombre)
+        return original, original
+    if (len(segmentos) == 5
+            and segmentos[:4] == ['static', 'uploads', 'imagenes', 'variantes']
+            and segmentos[4].endswith('.webp')):
+        nombre = segmentos[4][:-len('.webp')]
+        if not _nombre_archivo_valido(nombre):
+            return src, src
+        carpeta = _carpeta_imagenes()
+        if (os.path.isfile(os.path.join(carpeta, nombre))
+                and os.path.isfile(os.path.join(carpeta, 'variantes', segmentos[4]))):
+            return (f'/static/uploads/imagenes/{nombre}',
+                    f'/static/uploads/imagenes/variantes/{segmentos[4]}')
+    return src, src
+
+
+_rich_text.establecer_proveedor_imagen(resolver_imagen_contenido)
+
+
 def _subir_multimedia(tipo, validador_extension, mimetypes, tamano_maximo, etiqueta):
     archivo = request.files.get('archivo')
     if archivo is None or not archivo.filename:
@@ -68,12 +121,22 @@ def _subir_multimedia(tipo, validador_extension, mimetypes, tamano_maximo, etiqu
     os.makedirs(carpeta, exist_ok=True)
     nombre_seguro = secure_filename(nombre_original) or 'archivo'
     nombre_unico = f'{secrets.token_hex(8)}_{nombre_seguro}'
-    archivo.save(os.path.join(carpeta, nombre_unico))
+    ruta_guardada = os.path.join(carpeta, nombre_unico)
+    archivo.save(ruta_guardada)
+    url = f'/static/uploads/{tipo}/{nombre_unico}'
+    url_vista = url
+    if tipo == 'imagenes':
+        try:
+            generar_variante(ruta_guardada)
+            url_vista = url_variante_para_nombre(nombre_unico)
+        except Exception as error:
+            current_app.logger.warning(
+                'No se pudo generar la variante de %s: %s', nombre_unico, error)
 
     correo = getattr(current_user, 'email', '') or getattr(current_user, 'id', '')
     log_event(f'Usuario [{correo}] subió {"una imagen" if tipo == "imagenes" else "un documento"} '
               f'de publicaciones: {nombre_original}.')
-    return jsonify({'url': f'/static/uploads/{tipo}/{nombre_unico}',
+    return jsonify({'url': url, 'url_vista': url_vista,
                     'nombre': nombre_original})
 
 
@@ -108,9 +171,14 @@ def listar_biblioteca():
             mtime = os.path.getmtime(ruta)
             # El nombre guardado es <token>_<original>; se muestra el original.
             original = nombre_archivo.split('_', 1)[1] if '_' in nombre_archivo else nombre_archivo
+            url_archivo = f'/static/uploads/{subcarpeta}/{nombre_archivo}'
+            url_vista = url_archivo
+            if tipo == 'imagen' and os.path.isfile(ruta_variante(ruta)):
+                url_vista = url_variante_para_nombre(nombre_archivo)
             archivos.append({
                 'tipo': tipo,
-                'url': f'/static/uploads/{subcarpeta}/{nombre_archivo}',
+                'url': url_archivo,
+                'url_vista': url_vista,
                 'nombre': original,
                 'fecha': datetime.fromtimestamp(mtime).isoformat(timespec='seconds'),
                 '_mtime': mtime,
@@ -158,6 +226,11 @@ def eliminar_biblioteca():
     if not os.path.isfile(ruta):
         return jsonify({'error': 'El archivo no existe.'}), 404
     os.remove(ruta)
+    segmentos = [p for p in urlsplit(url).path.split('/') if p]
+    if len(segmentos) == 4 and segmentos[2] == 'imagenes':
+        variante = ruta_variante(ruta)
+        if os.path.isfile(variante):
+            os.remove(variante)
     correo = getattr(current_user, 'email', '') or getattr(current_user, 'id', '')
     log_event(f'Usuario [{correo}] eliminó de la biblioteca: {os.path.basename(ruta)}.')
     return jsonify({'ok': True})

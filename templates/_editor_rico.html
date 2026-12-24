@@ -581,10 +581,11 @@
             return;
         }
         galeriaBiblioteca.innerHTML = visibles.map(function (a) {
-            var agregada = enGaleria.indexOf(a.url) !== -1;
+            var vista = a.url_vista || a.url;
+            var agregada = enGaleria.indexOf(a.url) !== -1 || enGaleria.indexOf(vista) !== -1;
             return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3">' +
-                '<button type="button" data-agregar-url="' + escaparHtml(a.url) + '" data-agregar-alt="' + escaparHtml(a.titulo || '') + '" data-agregar-desc="' + escaparHtml(a.descripcion || '') + '"' + (agregada ? ' disabled' : '') + ' class="block w-full text-left' + (agregada ? ' opacity-50 cursor-not-allowed' : '') + '">' +
-                '<img src="' + escaparHtml(a.url) + '" alt="" class="h-28 w-full object-cover rounded-lg">' +
+                '<button type="button" data-agregar-url="' + escaparHtml(a.url) + '" data-agregar-vista="' + escaparHtml(vista) + '" data-agregar-alt="' + escaparHtml(a.titulo || '') + '" data-agregar-desc="' + escaparHtml(a.descripcion || '') + '"' + (agregada ? ' disabled' : '') + ' class="block w-full text-left' + (agregada ? ' opacity-50 cursor-not-allowed' : '') + '">' +
+                '<img src="' + escaparHtml(vista) + '" alt="" class="h-28 w-full object-cover rounded-lg">' +
                 '<span class="block mt-2 text-sm font-medium text-gray-800 dark:text-neutral-200 break-words">' + escaparHtml(a.nombre) + '</span>' +
                 '<span class="block text-xs ' + (agregada ? 'text-green-700' : 'text-blue-600') + '">' + (agregada ? 'En la galería' : 'Añadir a la galería') + '</span>' +
                 '</button></div>';
@@ -609,10 +610,12 @@
 
     function agregarImagenGaleria(datos) {
         if (!galeriaActiva || !datos || !datos.url) { return; }
-        if (urlsEnGaleria().indexOf(datos.url) !== -1) { return; }
+        var vista = datos.urlVista || datos.url;
+        var enGaleria = urlsEnGaleria();
+        if (enGaleria.indexOf(datos.url) !== -1 || enGaleria.indexOf(vista) !== -1) { return; }
         var figura = document.createElement('figure');
         var imagen = document.createElement('img');
-        imagen.setAttribute('src', datos.url);
+        imagen.setAttribute('src', vista);
         imagen.setAttribute('alt', datos.alt || '');
         imagen.setAttribute('loading', 'lazy');
         figura.appendChild(imagen);
@@ -645,7 +648,12 @@
                         });
                     })
                     .then(function (cuerpo) {
-                        agregarImagenGaleria({ url: cuerpo.url, alt: '', descripcion: '' });
+                        agregarImagenGaleria({
+                            url: cuerpo.url,
+                            urlVista: cuerpo.url_vista || cuerpo.url,
+                            alt: '',
+                            descripcion: ''
+                        });
                     });
             });
         });
@@ -719,6 +727,7 @@
                 adjuntoPendiente = {
                     tipo: esImagen ? 'imagen' : 'documento',
                     url: cuerpo.url,
+                    url_vista: cuerpo.url_vista || cuerpo.url,
                     nombre: cuerpo.nombre
                 };
                 mostrarDetalleAdjunto();
@@ -761,7 +770,7 @@
         var tituloInput = document.getElementById('{{ editor_id }}_adjunto_titulo');
         var altInput = document.getElementById('{{ editor_id }}_adjunto_alt');
         vista.innerHTML = esImagen
-            ? '<img src="' + escaparHtml(adjuntoPendiente.url) + '" alt="" class="max-h-48 rounded-lg">'
+            ? '<img src="' + escaparHtml(adjuntoPendiente.url_vista || adjuntoPendiente.url) + '" alt="" class="max-h-48 rounded-lg">'
             : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-3 py-2 text-sm font-semibold">DOC</span> <span class="text-sm text-gray-700 dark:text-neutral-300">' + escaparHtml(adjuntoPendiente.nombre) + '</span>';
         tituloWrap.classList.toggle('hidden', esImagen);
         descWrap.classList.remove('hidden');
@@ -830,7 +839,7 @@
                 return;
             }
             if (esImagen) {
-                insertarImagen(pendiente.url, alt, descripcion);
+                insertarImagen(pendiente.url_vista || pendiente.url, alt, descripcion);
             } else {
                 insertarDocumento(pendiente.url, titulo, descripcion);
             }
@@ -849,10 +858,11 @@
             return;
         }
         listaBiblioteca.innerHTML = visibles.map(function (a) {
+            var vista = a.url_vista || a.url;
             var encabezado = a.tipo === 'imagen'
-                ? '<img src="' + escaparHtml(a.url) + '" alt="" class="h-28 w-full object-cover rounded-lg">'
+                ? '<img src="' + escaparHtml(vista) + '" alt="" class="h-28 w-full object-cover rounded-lg">'
                 : '<span class="inline-block rounded bg-blue-100 text-blue-800 px-2 py-1 text-xs font-semibold">DOC</span>';
-            var datosAdjunto = ' data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-nombre="' + escaparHtml(a.nombre) + '" data-titulo="' + escaparHtml(a.titulo || a.nombre) + '" data-descripcion="' + escaparHtml(a.descripcion || '') + '"';
+            var datosAdjunto = ' data-tipo="' + escaparHtml(a.tipo) + '" data-url="' + escaparHtml(a.url) + '" data-url-vista="' + escaparHtml(vista) + '" data-nombre="' + escaparHtml(a.nombre) + '" data-titulo="' + escaparHtml(a.titulo || a.nombre) + '" data-descripcion="' + escaparHtml(a.descripcion || '') + '"';
             return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3 hover:border-blue-400">' +
                 '<button type="button"' + datosAdjunto + ' class="block w-full text-left">' +
                 encabezado +
@@ -930,6 +940,7 @@
                 adjuntoPendiente = {
                     tipo: editar.dataset.tipo,
                     url: editar.dataset.url,
+                    url_vista: editar.dataset.urlVista || editar.dataset.url,
                     nombre: editar.dataset.nombre,
                     titulo: editar.dataset.titulo,
                     descripcion: editar.dataset.descripcion,
@@ -943,6 +954,7 @@
             adjuntoPendiente = {
                 tipo: boton.dataset.tipo,
                 url: boton.dataset.url,
+                url_vista: boton.dataset.urlVista || boton.dataset.url,
                 nombre: boton.dataset.nombre,
                 titulo: boton.dataset.titulo,
                 descripcion: boton.dataset.descripcion,
@@ -1001,6 +1013,7 @@
                 if (!boton || boton.disabled || !galeriaActiva) { return; }
                 agregarImagenGaleria({
                     url: boton.dataset.agregarUrl,
+                    urlVista: boton.dataset.agregarVista || boton.dataset.agregarUrl,
                     alt: boton.dataset.agregarAlt || '',
                     descripcion: boton.dataset.agregarDesc || ''
                 });

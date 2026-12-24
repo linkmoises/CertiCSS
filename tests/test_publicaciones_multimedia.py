@@ -382,3 +382,108 @@ def test_css_editor_imagen_e_iframe():
     assert '.mensaje-rico img' in contenido
     assert '.mensaje-rico iframe' in contenido
     assert 'max-width: 100%' in contenido
+
+
+# --- Variantes optimizadas de imágenes ---
+
+def _jpeg_grande(ancho=2000, alto=1000):
+    from PIL import Image
+    buffer = io.BytesIO()
+    Image.new('RGB', (ancho, alto), (30, 80, 140)).save(buffer, 'JPEG', quality=90)
+    return buffer.getvalue()
+
+
+def _ruta_variante(tmp_path, url_imagen):
+    nombre = os.path.basename(url_imagen)
+    return tmp_path / 'static' / 'uploads' / 'imagenes' / 'variantes' / (nombre + '.webp')
+
+
+def test_subir_imagen_genera_variante_webp_redimensionada(cliente, tmp_path):
+    from PIL import Image
+    _entrar(cliente, 'denadoi')
+    respuesta = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                       _jpeg_grande(2000, 1000), 'image/jpeg')
+    assert respuesta.status_code == 200
+    datos = respuesta.get_json()
+    assert datos['url'].startswith('/static/uploads/imagenes/')
+    assert datos['url_vista'].startswith('/static/uploads/imagenes/variantes/')
+    variante = _ruta_variante(tmp_path, datos['url'])
+    assert variante.is_file()
+    with Image.open(variante) as imagen:
+        assert imagen.format == 'WEBP'
+        assert imagen.size == (1600, 800)
+
+
+def test_biblioteca_incluye_url_vista_de_imagen(cliente):
+    _entrar(cliente, 'denadoi')
+    datos = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                   _jpeg_grande(), 'image/jpeg').get_json()
+    archivos = cliente.get('/tablero/publicaciones/biblioteca').get_json()['archivos']
+    imagen = [a for a in archivos if a['tipo'] == 'imagen'][0]
+    assert imagen['url'] == datos['url']
+    assert imagen['url_vista'] == datos['url_vista']
+
+
+def test_eliminar_imagen_borra_su_variante(cliente, tmp_path):
+    _entrar(cliente, 'denadoi')
+    datos = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                   _jpeg_grande(), 'image/jpeg').get_json()
+    variante = _ruta_variante(tmp_path, datos['url'])
+    assert variante.is_file()
+    respuesta = cliente.post('/tablero/publicaciones/biblioteca/eliminar',
+                             json={'url': datos['url']})
+    assert respuesta.status_code == 200
+    assert not variante.exists()
+
+
+def test_contenido_muestra_variante_y_enlaza_al_original(cliente):
+    _entrar(cliente, 'denadoi')
+    datos = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                   _jpeg_grande(), 'image/jpeg').get_json()
+    with cliente.application.app_context():
+        limpio = sanitizar_html('<p>Antes</p><img src="' + datos['url'] + '" alt="Foto">')
+    assert 'src="' + datos['url_vista'] + '"' in limpio
+    assert 'href="' + datos['url'] + '"' in limpio
+    assert 'alt="Foto"' in limpio
+
+
+def test_contenido_guardado_con_original_muestra_variante(cliente):
+    _entrar(cliente, 'denadoi')
+    datos = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                   _jpeg_grande(), 'image/jpeg').get_json()
+    guardado = ('<p><a href="' + datos['url'] + '" target="_blank" rel="noopener noreferrer">'
+                '<img src="' + datos['url'] + '" alt="Foto"></a></p>')
+    with cliente.application.app_context():
+        limpio = sanitizar_html(guardado)
+    assert 'src="' + datos['url_vista'] + '"' in limpio
+    assert 'href="' + datos['url'] + '"' in limpio
+
+
+def test_contenido_con_url_de_variante_enlaza_al_original(cliente):
+    _entrar(cliente, 'denadoi')
+    datos = _subir(cliente, '/tablero/publicaciones/subir-imagen', 'grande.jpg',
+                   _jpeg_grande(), 'image/jpeg').get_json()
+    with cliente.application.app_context():
+        limpio = sanitizar_html('<figure><img src="' + datos['url_vista'] + '" alt="Foto"></figure>')
+    assert 'href="' + datos['url'] + '"' in limpio
+    assert 'src="' + datos['url_vista'] + '"' in limpio
+
+
+def test_imagen_sin_variante_o_externa_conserva_su_url(cliente, tmp_path):
+    carpeta = tmp_path / 'static' / 'uploads' / 'imagenes'
+    carpeta.mkdir(parents=True, exist_ok=True)
+    (carpeta / 'vieja.jpg').write_bytes(b'no-es-variante')
+    with cliente.application.app_context():
+        vieja = sanitizar_html('<img src="/static/uploads/imagenes/vieja.jpg" alt="Vieja">')
+        externa = sanitizar_html('<img src="https://example.com/a.jpg" alt="Externa">')
+    assert 'src="/static/uploads/imagenes/vieja.jpg"' in vieja
+    assert 'href="/static/uploads/imagenes/vieja.jpg"' in vieja
+    assert 'src="https://example.com/a.jpg"' in externa
+    assert 'variantes' not in externa
+
+
+def test_editor_usa_url_vista_en_biblioteca_y_galeria():
+    editor = _leer('templates/_editor_rico.html')
+    assert 'url_vista' in editor
+    assert 'data-url-vista' in editor
+    assert 'data-agregar-vista' in editor

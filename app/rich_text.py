@@ -149,13 +149,38 @@ def _atributo_escapado(nombre, valor):
     return f' {nombre}="{escape(valor, quote=True)}"'
 
 
+# Proveedor opcional de imágenes (variantes optimizadas): recibe el src
+# pedido y devuelve (url_original, url_vista) para mostrar la vista y
+# enlazar al original.
+_proveedor_imagen = None
+
+
+def establecer_proveedor_imagen(proveedor):
+    global _proveedor_imagen
+    _proveedor_imagen = proveedor
+
+
+def _resolver_imagen(src):
+    if _proveedor_imagen is None:
+        return src, src
+    try:
+        resultado = _proveedor_imagen(src)
+    except Exception:
+        return src, src
+    if (isinstance(resultado, tuple) and len(resultado) == 2
+            and resultado[0] and resultado[1]):
+        return resultado[0], resultado[1]
+    return src, src
+
+
 def _atributos_img(attrs):
-    """Atributos seguros para <img>, o None si el src no es seguro."""
+    """Devuelve (atributos, url_original) para <img>, o None si el src no es seguro."""
     datos = _atributos_dict(attrs)
     src = _src_img_seguro(datos.get('src'))
     if src is None:
         return None
-    salida = _atributo_escapado('src', src)
+    src_original, src_vista = _resolver_imagen(src)
+    salida = _atributo_escapado('src', src_vista)
     for nombre in ('alt', 'title'):
         if datos.get(nombre) is not None:
             salida += _atributo_escapado(nombre, datos[nombre])
@@ -167,7 +192,7 @@ def _atributos_img(attrs):
         salida += ' loading="lazy"'
     elif (datos.get('loading') or '').strip().lower() in _LOADING_PERMITIDO:
         salida += _atributo_escapado('loading', datos['loading'].strip().lower())
-    return salida
+    return salida, src_original
 
 
 def _atributos_iframe(attrs):
@@ -270,18 +295,17 @@ class _LimpiadorHTML(HTMLParser):
             if ident and _RE_ID_ANCLA.match(ident.strip()):
                 atributos = f' id="{escape(ident.strip(), quote=True)}"'
         elif tag == 'img':
-            atributos = _atributos_img(attrs)
-            if atributos is None:
+            resuelto = _atributos_img(attrs)
+            if resuelto is None:
                 return
-            # La imagen se enlaza a sí misma (nueva pestaña) para poder
+            atributos, src_original = resuelto
+            # La imagen se enlaza a su original (nueva pestaña) para poder
             # verla en tamaño completo; si ya está dentro de un enlace
             # del autor, se respeta ese destino sin anidar otro <a>.
             if 'a' not in self._en_pila:
-                src = _src_img_seguro(
-                    next((v for k, v in attrs if k.lower() == 'src'), None))
-                if src:
+                if src_original:
                     self._salida.append(
-                        f'<a href="{escape(src, quote=True)}" target="_blank" '
+                        f'<a href="{escape(src_original, quote=True)}" target="_blank" '
                         'rel="noopener noreferrer">')
                     self._salida.append(f'<img{atributos}></a>')
                     return
