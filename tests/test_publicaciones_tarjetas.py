@@ -69,6 +69,19 @@ class TestTarjetasFormularios(unittest.TestCase):
                 self.assertNotIn(TARJETA_INTERNA_VIEJA, texto)
 
 
+class TestListadoPaginasConsistente(unittest.TestCase):
+    def test_url_de_la_pagina_dentro_de_la_columna_titulo(self):
+        texto = leer('publicaciones_paginas.html')
+        # La URL ya no tiene columna aparte ni se duplica el slug debajo
+        # del título: vive en la misma celda que el título, como posts y
+        # convocatorias.
+        self.assertNotIn('URL pública', texto)
+        self.assertNotIn('>/{{ p.slug }}<', texto)
+        self.assertIn('href="{{ p.url_publica }}"', texto)
+        self.assertIn('{{ p.url_publica }}</a>', texto)
+        self.assertIn("{% if p.estado == 'publicada' %}<a href=\"{{ p.url_publica }}\"", texto)
+
+
 class TestFooterDelContenido(unittest.TestCase):
     def test_footer_dentro_del_contenedor_con_offset(self):
         # Como en eventos.html: el include del footer va dentro del

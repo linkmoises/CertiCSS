@@ -45,7 +45,6 @@
                             <thead class="bg-gray-50 dark:bg-neutral-800">
                                 <tr>
                                     <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Título</th>
-                                    <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">URL pública</th>
                                     <th class="px-4 py-3 text-start text-xs font-medium text-gray-500 uppercase">Padre</th>
                                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Orden</th>
                                     <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase">Estado</th>
@@ -57,9 +56,8 @@
                                 <tr class="hover:bg-gray-50 dark:hover:bg-neutral-800">
                                     <td class="px-4 py-3">
                                         <span class="block text-sm font-medium text-gray-800 dark:text-neutral-200">{{ p.titulo }}</span>
-                                        <span class="block text-xs text-gray-400">/{{ p.slug }}</span>
+                                        {% if p.estado == 'publicada' %}<a href="{{ p.url_publica }}" target="_blank" class="block text-xs text-gray-400 hover:text-blue-600 hover:underline">{{ p.url_publica }}</a>{% else %}<span class="block text-xs text-gray-400">{{ p.url_publica }}</span>{% endif %}
                                     </td>
-                                    <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{% if p.estado == 'publicada' %}<a href="{{ p.url_publica }}" target="_blank" class="text-blue-600 hover:underline">{{ p.url_publica }}</a>{% else %}{{ p.url_publica }}{% endif %}</td>
                                     <td class="px-4 py-3 text-sm text-gray-600 dark:text-neutral-400">{{ p.padre_etiqueta }}</td>
                                     <td class="px-4 py-3 text-sm text-center text-gray-600 dark:text-neutral-400">{{ p.orden or 0 }}</td>
                                     <td class="px-4 py-3 text-center">
