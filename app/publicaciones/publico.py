@@ -17,8 +17,9 @@ Precedencia de rutas (Werkzeug ordena por complejidad, no por registro):
   (multi-segmento), para las que no hay ruta competidora.
 """
 
+import calendar as _calendario_fb
 import re as _re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask import Response, abort, redirect, render_template, request, url_for
 
@@ -166,8 +167,52 @@ def _renderizar_post_publico(post):
             f'{fecha_post.day} de {MESES_ES[fecha_post.month - 1].lower()} '
             f'de {fecha_post.year}'
         )
+
+    posts_publicos = []
+    if services.posts is not None:
+        posts_publicos = [p for p in services.posts.find({}) if services.es_post_publico(p)]
+        posts_publicos.sort(key=_clave_fecha_post)
+    id_actual = str(post.get('_id'))
+    otros = [p for p in posts_publicos if str(p.get('_id')) != id_actual]
+
+    def _comparte_categoria(p):
+        return bool(ids_categorias & {str(x) for x in (p.get('categoria_ids') or [])})
+
+    relacionados = [p for p in otros if _comparte_categoria(p)][:4]
+    if len(relacionados) < 4:
+        vistos = {id_actual} | {str(p.get('_id')) for p in relacionados}
+        for p in otros:
+            if len(relacionados) >= 4:
+                break
+            if str(p.get('_id')) not in vistos:
+                relacionados.append(p)
+                vistos.add(str(p.get('_id')))
+    contenido_relacionado = []
+    for p in relacionados:
+        item = dict(p)
+        item['fecha_publicacion_texto'] = _fecha_larga(
+            services._a_datetime_naivo(p.get('fecha_programada'))
+            or services._a_datetime_naivo(p.get('creado_en')))
+        contenido_relacionado.append(item)
+
+    categorias_explorar = []
+    if services.categorias is not None:
+        todas = sorted(
+            services.categorias.find({}),
+            key=lambda c: (c.get('nombre') or '').lower())
+        for c in todas:
+            item = dict(c)
+            id_categoria = str(c.get('_id'))
+            item['conteo_posts'] = sum(
+                1 for p in posts_publicos
+                if id_categoria in {str(x) for x in (p.get('categoria_ids') or [])})
+            categorias_explorar.append(item)
+
     return render_template('publico_post.html', post=post, categorias=categorias,
-                           fecha_post_texto=fecha_post_texto)
+                           fecha_post_texto=fecha_post_texto,
+                           contenido_relacionado=contenido_relacionado,
+                           categorias_explorar=categorias_explorar,
+                           categorias_actuales_ids=ids_categorias)
 
 
 def _renderizar_categoria_publica(categoria):
@@ -276,6 +321,55 @@ def prensa_publica():
 
 # --- Convocatorias ---
 
+CALENDARIO_MESES_ATRAS = 3
+CALENDARIO_MESES_ADELANTE = 6
+
+
+def _desplazar_meses(base, desplazamiento):
+    """Fecha `desplazamiento` meses después de `base` (día acotado al mes)."""
+    total = base.year * 12 + (base.month - 1) + desplazamiento
+    anio, mes = divmod(total, 12)
+    dia = min(base.day, _calendario_fb.monthrange(anio, mes + 1)[1])
+    return date(anio, mes + 1, dia)
+
+
+def _calendario_examenes(slug_actual, hoy):
+    """Datos del mini calendario de exámenes del aside de convocatoria.
+
+    Ventana navegable: 3 meses atrás y 6 meses adelante desde el mes
+    actual. Marcadores solo sobre la fecha de examen de convocatorias
+    publicadas; apertura y cierre no se marcan.
+    """
+    primero_actual = date(hoy.year, hoy.month, 1)
+    inicio = _desplazar_meses(primero_actual, -CALENDARIO_MESES_ATRAS)
+    fin = _desplazar_meses(
+        primero_actual, CALENDARIO_MESES_ADELANTE + 1) - timedelta(days=1)
+    examenes = []
+    if services.convocatorias is not None:
+        for conv in services.convocatorias.find({}):
+            if conv.get('estado') != 'publicada':
+                continue
+            fecha_examen = _fecha_date(conv.get('fecha_examen'))
+            if not fecha_examen or fecha_examen < inicio or fecha_examen > fin:
+                continue
+            examenes.append({
+                'titulo': conv.get('titulo') or '',
+                'slug': conv.get('slug') or '',
+                'fecha': fecha_examen.isoformat(),
+                'estado_derivado': services.estado_convocatoria(conv, hoy),
+                'actual': (conv.get('slug') or '') == slug_actual,
+                'url': url_for('publicaciones.ver_convocatoria',
+                               slug=conv.get('slug') or ''),
+            })
+    examenes.sort(key=lambda e: (e['fecha'], e['titulo'].lower()))
+    return {
+        'inicio': inicio.isoformat(),
+        'fin': fin.isoformat(),
+        'hoy': hoy.isoformat(),
+        'examenes': examenes,
+    }
+
+
 def _enriquecer_convocatoria(conv):
     """Agrega estado derivado y los campos del calendario de examen."""
     conv['estado_derivado'] = services.estado_convocatoria(conv)
@@ -373,11 +467,14 @@ def ver_convocatoria(slug):
         convocatoria['examen_mes'] = MESES_ES[fecha_examen.month - 1][:3].lower()
         convocatoria['examen_anio'] = str(fecha_examen.year)
     documentos = convocatoria.get('documentos') or []
+    calendario = _calendario_examenes(
+        convocatoria.get('slug') or '', services.ahora_panama().date())
     return render_template(
         'publico_convocatoria.html',
         convocatoria=convocatoria,
         estado_derivado=estado_derivado,
         documentos=documentos,
+        calendario=calendario,
     )
 
 

@@ -40,7 +40,9 @@
     <!--====== CONTENIDO ======-->
     <section class="bg-white">
         <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
-            <article class="max-w-prose">
+            {% set hay_aside = contenido_relacionado or categorias_explorar %}
+            <div class="{% if hay_aside %}grid gap-10 lg:grid-cols-12 lg:gap-12{% endif %}">
+            <article class="{% if hay_aside %}lg:col-span-8 {% endif %}max-w-prose">
                 {% if categorias %}
                 <p class="eyebrow-institucional text-sm font-semibold uppercase tracking-wide">
                     {% for categoria in categorias %}
@@ -63,6 +65,41 @@
                 {% endif %}
                 <div class="mensaje-rico mt-6 space-y-5 text-[1.0625rem] leading-relaxed text-gray-700">{{ post.contenido | rich_text | safe }}</div>
             </article>
+
+            {% if hay_aside %}
+            <aside class="lg:col-span-4">
+                <div class="lg:sticky lg:top-24 space-y-6">
+                    {% if contenido_relacionado %}
+                    <nav aria-label="Contenido relacionado" class="rounded-xl border border-gray-200 bg-gray-50 p-6 dark:border-neutral-700 dark:bg-neutral-800">
+                        <p class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Contenido relacionado</p>
+                        <ul class="mt-3 space-y-3 text-sm">
+                            {% for nota in contenido_relacionado %}
+                            <li>
+                                <a href="{{ url_for('publicaciones.ver_post', slug=nota.slug) }}" class="block font-medium text-blue-600 hover:underline">{{ nota.titulo }}</a>
+                                {% if nota.fecha_publicacion_texto %}<span class="block text-xs text-gray-400">{{ nota.fecha_publicacion_texto }}</span>{% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                    {% if categorias_explorar %}
+                    <nav aria-label="Explorar categorías" class="rounded-xl border border-gray-200 bg-gray-50 p-6 dark:border-neutral-700 dark:bg-neutral-800">
+                        <p class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Explorar categorías</p>
+                        <ul class="mt-3 space-y-2 text-sm">
+                            {% for categoria in categorias_explorar %}
+                            {% set es_actual = (categoria._id|string) in categorias_actuales_ids %}
+                            <li class="flex items-baseline justify-between gap-3">
+                                <a href="{{ url_for('publicaciones.ver_post_categoria', slug=categoria.slug) }}"{% if es_actual %} aria-current="true"{% endif %} class="{% if es_actual %}font-semibold text-gray-800 dark:text-neutral-100{% else %}text-blue-600{% endif %} hover:underline">{{ categoria.nombre }}</a>
+                                <span class="text-xs text-gray-400">({{ categoria.conteo_posts }})</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </aside>
+            {% endif %}
+            </div>
         </div>
     </section>
 

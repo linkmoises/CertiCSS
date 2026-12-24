@@ -277,6 +277,82 @@ pre#log-content {
     pointer-events: none;
 }
 
+/* Mini calendario de exámenes (aside de convocatorias): rejilla mensual
+   con puntos de color por estado; la lista del mes va en el HTML junto al
+   calendario para que el color nunca sea la única información. */
+.calendario-dias {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+}
+
+.calendario-dia {
+    position: relative;
+    display: flex;
+    min-height: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    color: #374151;
+}
+
+.dark .calendario-dia {
+    color: #d1d5db;
+}
+
+.calendario-dia--hoy {
+    box-shadow: inset 0 0 0 1.5px #2563eb;
+    font-weight: 600;
+}
+
+.calendario-dia--actual {
+    background-color: #dbeafe;
+    font-weight: 700;
+}
+
+.dark .calendario-dia--actual {
+    background-color: #1e3a5f;
+}
+
+.calendario-dia--vacio {
+    visibility: hidden;
+}
+
+.calendario-puntos {
+    position: absolute;
+    bottom: 0.2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.125rem;
+}
+
+.calendario-punto {
+    display: block;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+}
+
+.calendario-punto--vigente {
+    background-color: #16a34a;
+}
+
+.calendario-punto--por-abrir {
+    background-color: #2563eb;
+}
+
+.calendario-punto--archivado,
+.calendario-punto--cerrada {
+    background-color: #9ca3af;
+}
+
+.calendario-nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 /* Tarjeta de documento adjunto (páginas, posts y convocatorias): título
    enlazado al archivo y descripción breve debajo. */
 .doc-tarjeta {

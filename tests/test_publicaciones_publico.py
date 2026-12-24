@@ -6,7 +6,10 @@ se sustituye por stubs vacios via ChoiceLoader porque los parciales reales
 referencian endpoints de toda la app principal.
 """
 
+import calendar as _calendario
+import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta
 
@@ -229,6 +232,13 @@ def _insertar_convocatoria(**kwargs):
 
 MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
+
+
+def _sumar_meses(base, desplazamiento):
+    total = base.year * 12 + (base.month - 1) + desplazamiento
+    anio, mes = divmod(total, 12)
+    dia = min(base.day, _calendario.monthrange(anio, mes + 1)[1])
+    return date(anio, mes + 1, dia)
 
 
 # --- Paginas publicas ---
@@ -554,6 +564,51 @@ def test_post_programado_futuro_404_y_pasado_200(cliente):
     assert 'Post pasado' in _texto(respuesta)
 
 
+def test_post_detalle_aside_contenido_relacionado_y_explorar_categorias(cliente):
+    salud = _insertar_categoria(nombre='Salud', slug='salud')
+    otra = _insertar_categoria(nombre='Otra área', slug='otra-area')
+    _insertar_post(slug='nota-actual', titulo='Nota actual',
+                   contenido='<p>Cuerpo actual</p>',
+                   fecha_programada=datetime(2026, 3, 10, 9, 0),
+                   categoria_ids=[str(salud['_id'])])
+    _insertar_post(slug='nota-relacionada', titulo='Nota relacionada',
+                   contenido='<p>x</p>',
+                   fecha_programada=datetime(2026, 3, 9, 9, 0),
+                   categoria_ids=[str(salud['_id'])])
+    _insertar_post(slug='nota-otra', titulo='Nota otra categoría',
+                   contenido='<p>x</p>',
+                   fecha_programada=datetime(2026, 3, 11, 9, 0),
+                   categoria_ids=[str(otra['_id'])])
+    _insertar_post(slug='nota-borrador', titulo='Borrador no visible',
+                   estado='borrador',
+                   fecha_programada=datetime(2026, 3, 12, 9, 0),
+                   categoria_ids=[str(salud['_id'])])
+    respuesta = cliente.get('/prensa/nota-actual')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert '>Nota actual</h1>' in cuerpo
+    assert 'Borrador no visible' not in cuerpo
+    aside = cuerpo[cuerpo.index('Contenido relacionado'):]
+    assert 'Nota relacionada' in aside
+    assert aside.index('Nota relacionada') < aside.index('Nota otra categoría')
+    assert '/prensa/nota-relacionada' in aside
+    assert 'Explorar categorías' in cuerpo
+    assert '(2)' in cuerpo
+    assert '(1)' in cuerpo
+    assert 'aria-current="true"' in cuerpo
+
+
+def test_post_detalle_sin_relacionados_ni_categorias_no_muestra_aside(cliente):
+    _insertar_post(slug='nota-sola', titulo='Nota sola',
+                   contenido='<p>Cuerpo solo</p>')
+    respuesta = cliente.get('/prensa/nota-sola')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Cuerpo solo' in cuerpo
+    assert 'Contenido relacionado' not in cuerpo
+    assert 'Explorar categorías' not in cuerpo
+
+
 def test_prensa_slug_resuelve_post_publicado_y_categoria(cliente):
     categoria = _insertar_categoria(nombre='Salud', slug='salud')
     _insertar_post(slug='nota-salud', titulo='Nota de salud',
@@ -782,6 +837,76 @@ def test_prensa_sin_posts_mensaje(cliente):
 
 
 # --- Convocatorias publicas ---
+
+def test_convocatoria_detalle_calendario_examenes_rango_y_marcadores(cliente):
+    hoy = pub_services.ahora_panama().date()
+    dia15 = hoy.replace(day=15)
+    _insertar_convocatoria(
+        slug='conv-hoy', titulo='Convocatoria de hoy', fecha_examen=hoy,
+        fecha_apertura=None, fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-menos-3', titulo='Examen hace tres meses',
+        fecha_examen=_sumar_meses(dia15, -3),
+        fecha_apertura=None, fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-menos-4', titulo='Examen hace cuatro meses',
+        fecha_examen=_sumar_meses(dia15, -4),
+        fecha_apertura=None, fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-mas-6', titulo='Examen en seis meses',
+        fecha_examen=_sumar_meses(dia15, 6),
+        fecha_apertura=None, fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-mas-7', titulo='Examen en siete meses',
+        fecha_examen=_sumar_meses(dia15, 7),
+        fecha_apertura=None, fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-por-abrir', titulo='Convocatoria por abrir',
+        fecha_examen=_sumar_meses(dia15, 1),
+        fecha_apertura=_sumar_meses(dia15, 1), fecha_cierre=None)
+    _insertar_convocatoria(
+        slug='conv-sin-examen', titulo='SIN_EXAMEN_NO_VISIBLE')
+    _insertar_convocatoria(
+        slug='conv-borrador-cal', titulo='BORRADOR_NO_VISIBLE',
+        estado='borrador', fecha_examen=hoy,
+        fecha_apertura=None, fecha_cierre=None)
+
+    respuesta = cliente.get('/docencia/convocatorias/conv-hoy')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert 'Calendario de exámenes' in cuerpo
+    assert 'data-cal-anterior' in cuerpo
+    assert 'data-cal-siguiente' in cuerpo
+    assert 'Sin exámenes en este mes' in cuerpo
+    assert 'SIN_EXAMEN_NO_VISIBLE' not in cuerpo
+    assert 'BORRADOR_NO_VISIBLE' not in cuerpo
+
+    coincidencia = re.search(
+        r'<script type="application/json" data-calendario-examenes>(.*?)</script>',
+        cuerpo, re.S)
+    assert coincidencia is not None
+    datos = json.loads(coincidencia.group(1))
+    assert datos['hoy'] == hoy.isoformat()
+    assert datos['inicio'] == _sumar_meses(
+        date(hoy.year, hoy.month, 1), -3).isoformat()
+    assert datos['fin'] == (
+        _sumar_meses(date(hoy.year, hoy.month, 1), 7) - timedelta(days=1)).isoformat()
+    por_slug = {e['slug']: e for e in datos['examenes']}
+    assert set(por_slug) == {
+        'conv-hoy', 'conv-menos-3', 'conv-mas-6', 'conv-por-abrir'}
+    assert por_slug['conv-hoy']['actual'] is True
+    assert por_slug['conv-hoy']['estado_derivado'] == 'Vigente'
+    assert por_slug['conv-por-abrir']['estado_derivado'] == 'Por abrir'
+    assert por_slug['conv-menos-3']['estado_derivado'] == 'Archivado'
+    assert por_slug['conv-mas-6']['url'].endswith('/docencia/convocatorias/conv-mas-6')
+
+    ruta_js = os.path.join(
+        os.path.dirname(__file__), '..', 'static', 'js', 'site-publico.js')
+    with open(ruta_js, encoding='utf-8') as archivo:
+        javascript = archivo.read()
+    assert 'data-calendario-examenes' in javascript
+    assert 'calendario-punto' in javascript
+
 
 def test_convocatoria_borrador_detalle_e_ics_404(cliente):
     _insertar_convocatoria(slug='conv-borrador', estado='borrador')
