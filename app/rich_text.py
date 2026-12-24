@@ -23,6 +23,10 @@ _TAGS_PERMITIDOS = {
 # único class permitido en <a>/<span> del contenido enriquecido.
 _CLASES_TARJETA_DOC = {'doc-tarjeta-titulo', 'doc-tarjeta-desc'}
 
+# Bloque de galería de imágenes (editor de publicaciones): único <div>
+# que se conserva como bloque en lugar de convertirse en <p>.
+_CLASE_GALERIA = 'galeria-imagenes'
+
 # Etiquetas cuyo contenido se descarta por completo. `iframe` solo es válido
 # como embed de YouTube (ver _src_youtube_seguro); el resto siempre se descarta.
 _TAGS_DESCARTADOS = {
@@ -239,6 +243,12 @@ class _LimpiadorHTML(HTMLParser):
         if tag in _TAGS_TRANSPARENTES:
             return
         if tag == 'div':
+            clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
+            if clase == _CLASE_GALERIA:
+                self._salida.append(f'<div class="{_CLASE_GALERIA}">')
+                self._pila.append('div')
+                self._en_pila.add('div')
+                return
             tag = 'p'
         if tag not in _TAGS_PERMITIDOS:
             return
@@ -307,6 +317,14 @@ class _LimpiadorHTML(HTMLParser):
                 self._saltar -= 1
             return
         if self._saltar:
+            return
+        if tag == 'div' and 'div' in self._en_pila:
+            while self._pila:
+                actual = self._pila.pop()
+                self._en_pila.discard(actual)
+                self._salida.append(f'</{actual}>')
+                if actual == 'div':
+                    break
             return
         if tag == 'div':
             tag = 'p'

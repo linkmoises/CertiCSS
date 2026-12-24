@@ -39,6 +39,10 @@
         <button type="button" data-comando="imagen" title="Insertar imagen" aria-label="Insertar imagen"
             class="editor-rico-boton">Imagen</button>
         {% endif %}
+        {% if biblioteca_url %}
+        <button type="button" data-comando="galeria" title="Insertar galería de imágenes" aria-label="Insertar galería de imágenes"
+            class="editor-rico-boton">Galería</button>
+        {% endif %}
         {% if subir_documento_url %}
         <button type="button" data-comando="documento" title="Insertar documento" aria-label="Insertar documento"
             class="editor-rico-boton">Documento</button>
@@ -103,6 +107,36 @@
         </div>
     </div>
     {% endif %}
+    {% if biblioteca_url %}
+    <div id="{{ editor_id }}_galeria_modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl w-full max-w-3xl max-h-[80vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-neutral-700 flex items-center justify-between gap-3">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-neutral-100">Galería de imágenes</h3>
+                <div class="inline-flex gap-x-2">
+                    {% if subir_imagen_url %}
+                    <button type="button" id="{{ editor_id }}_galeria_subir" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Subir imágenes</button>
+                    {% endif %}
+                    <button type="button" id="{{ editor_id }}_galeria_listo" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Listo</button>
+                </div>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5">
+                <section>
+                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Imágenes de esta galería</p>
+                    <div id="{{ editor_id }}_galeria_actual" class="grid gap-3 sm:grid-cols-3 md:grid-cols-4"></div>
+                </section>
+                <section>
+                    <label for="{{ editor_id }}_galeria_buscar" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Añadir desde la biblioteca</label>
+                    <input type="text" id="{{ editor_id }}_galeria_buscar" placeholder="Buscar por nombre..." autocomplete="off"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                    <div id="{{ editor_id }}_galeria_biblioteca" class="mt-3 grid gap-3 sm:grid-cols-3 md:grid-cols-4"></div>
+                </section>
+            </div>
+            {% if subir_imagen_url %}
+            <input type="file" id="{{ editor_id }}_galeria_archivo" accept="image/png,image/jpeg,image/jpg" multiple hidden>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
     <div id="{{ editor_id }}" contenteditable="true" role="textbox" aria-multiline="true"
         data-placeholder="{{ placeholder }}"
         class="mensaje-rico min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
@@ -136,20 +170,35 @@
     var fuenteHtml = document.getElementById('{{ editor_id }}_html_fuente');
     var enModoHtml = false;
     var formulario = editor.closest('form');
+    var galeriaModal = document.getElementById('{{ editor_id }}_galeria_modal');
+    var galeriaActual = document.getElementById('{{ editor_id }}_galeria_actual');
+    var galeriaBiblioteca = document.getElementById('{{ editor_id }}_galeria_biblioteca');
+    var galeriaBuscar = document.getElementById('{{ editor_id }}_galeria_buscar');
+    var archivosGaleria = [];
+    var galeriaActiva = null;
 
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
 
     if (inicial && !editor.dataset.cargado) {
         if (cargarComoHtml) {
             editor.innerHTML = normalizarContenido(inicial);
+            marcarGalerias();
         } else {
             editor.innerText = inicial;
         }
         editor.dataset.cargado = '1';
     }
 
+    function htmlParaGuardar() {
+        var copia = editor.cloneNode(true);
+        Array.prototype.forEach.call(copia.querySelectorAll('.galeria-imagenes'), function (galeria) {
+            galeria.removeAttribute('contenteditable');
+        });
+        return copia.innerHTML;
+    }
+
     function sincronizar() {
-        oculto.value = (enModoHtml && fuenteHtml) ? fuenteHtml.value : editor.innerHTML;
+        oculto.value = (enModoHtml && fuenteHtml) ? fuenteHtml.value : htmlParaGuardar();
     }
 
     function alternarHtml() {
@@ -158,6 +207,7 @@
         if (!enModoHtml) {
             var normalizado = normalizarContenido(editor.innerHTML);
             editor.innerHTML = normalizado;
+            marcarGalerias();
             fuenteHtml.value = formatearHtml(normalizado);
             editor.classList.add('hidden');
             fuenteHtml.classList.remove('hidden');
@@ -167,6 +217,7 @@
             return;
         }
         editor.innerHTML = normalizarContenido(fuenteHtml.value);
+        marcarGalerias();
         fuenteHtml.classList.add('hidden');
         editor.classList.remove('hidden');
         enModoHtml = false;
@@ -175,8 +226,8 @@
     }
 
     // Bloques permitidos para normalizar el HTML del editor: convierte
-    // div en p, envuelve texto/inline suelto en p y conserva listas,
-    // citas y encabezados.
+    // div en p (salvo el bloque de galería), envuelve texto/inline suelto
+    // en p y conserva listas, citas y encabezados.
     function normalizarContenido(html) {
         var contenedor = document.createElement('div');
         contenedor.innerHTML = html || '';
@@ -222,6 +273,12 @@
             if (nodo.nodeType !== 1) { return; }
             var tag = nodo.tagName.toLowerCase();
             if (tag === 'div') {
+                if ((nodo.getAttribute('class') || '').trim() === 'galeria-imagenes') {
+                    cerrarPendiente();
+                    nodo.removeAttribute('contenteditable');
+                    salida.appendChild(nodo);
+                    return;
+                }
                 var parrafo = document.createElement('p');
                 while (nodo.firstChild) { parrafo.appendChild(nodo.firstChild); }
                 cerrarPendiente();
@@ -444,6 +501,204 @@
             '</a><p></p>';
         document.execCommand('insertHTML', false, tarjeta);
         sincronizar();
+    }
+
+    // --- Galería de imágenes ---
+
+    function marcarGalerias() {
+        Array.prototype.forEach.call(editor.querySelectorAll('.galeria-imagenes'), function (galeria) {
+            galeria.setAttribute('contenteditable', 'false');
+        });
+    }
+
+    function itemsGaleria(galeria) {
+        if (!galeria) { return []; }
+        return Array.prototype.filter.call(galeria.children, function (hijo) {
+            return hijo.tagName && hijo.tagName.toLowerCase() === 'figure';
+        });
+    }
+
+    function normalizarGaleria(galeria) {
+        if (!galeria) { return; }
+        Array.prototype.slice.call(galeria.childNodes).forEach(function (nodo) {
+            if (nodo.nodeType === 3) {
+                if (!nodo.nodeValue.trim()) { galeria.removeChild(nodo); }
+                return;
+            }
+            if (nodo.nodeType !== 1) { galeria.removeChild(nodo); return; }
+            var tag = nodo.tagName.toLowerCase();
+            if (tag === 'figure') { return; }
+            var imagen = tag === 'img' ? nodo : (nodo.querySelector ? nodo.querySelector('img') : null);
+            if (!imagen) { galeria.removeChild(nodo); return; }
+            var figura = document.createElement('figure');
+            figura.appendChild(nodo);
+            galeria.replaceChild(figura, nodo);
+        });
+    }
+
+    function urlsEnGaleria() {
+        if (!galeriaActiva) { return []; }
+        return itemsGaleria(galeriaActiva).map(function (figura) {
+            var imagen = figura.querySelector('img');
+            return imagen ? (imagen.getAttribute('src') || '') : '';
+        });
+    }
+
+    function renderGaleriaActual() {
+        if (!galeriaActual) { return; }
+        if (!galeriaActiva) { galeriaActual.innerHTML = ''; return; }
+        var items = itemsGaleria(galeriaActiva);
+        if (!items.length) {
+            galeriaActual.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Aún no hay imágenes. Añádelas desde la biblioteca o súbelas.</p>';
+            return;
+        }
+        galeriaActual.innerHTML = items.map(function (figura, indice) {
+            var imagen = figura.querySelector('img');
+            var src = imagen ? (imagen.getAttribute('src') || '') : '';
+            var pie = figura.querySelector('figcaption');
+            var pieTexto = pie ? pie.textContent.trim() : '';
+            return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3">' +
+                '<img src="' + escaparHtml(src) + '" alt="" class="h-24 w-full object-cover rounded-lg">' +
+                (pieTexto ? '<span class="block mt-1 text-xs text-gray-500 break-words">' + escaparHtml(pieTexto) + '</span>' : '') +
+                '<button type="button" data-quitar-indice="' + indice + '" class="mt-2 py-1 px-2 w-full text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100">Quitar</button>' +
+                '</div>';
+        }).join('');
+    }
+
+    function renderBibliotecaGaleria() {
+        if (!galeriaBiblioteca) { return; }
+        var q = (galeriaBuscar.value || '').toLowerCase();
+        var enGaleria = urlsEnGaleria();
+        var visibles = archivosGaleria.filter(function (a) {
+            return !q || a.nombre.toLowerCase().indexOf(q) !== -1 || a.url.toLowerCase().indexOf(q) !== -1;
+        });
+        if (!archivosGaleria.length) {
+            galeriaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">La biblioteca no tiene imágenes.</p>';
+            return;
+        }
+        if (!visibles.length) {
+            galeriaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Sin imágenes que coincidan.</p>';
+            return;
+        }
+        galeriaBiblioteca.innerHTML = visibles.map(function (a) {
+            var agregada = enGaleria.indexOf(a.url) !== -1;
+            return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3">' +
+                '<button type="button" data-agregar-url="' + escaparHtml(a.url) + '" data-agregar-alt="' + escaparHtml(a.titulo || '') + '" data-agregar-desc="' + escaparHtml(a.descripcion || '') + '"' + (agregada ? ' disabled' : '') + ' class="block w-full text-left' + (agregada ? ' opacity-50 cursor-not-allowed' : '') + '">' +
+                '<img src="' + escaparHtml(a.url) + '" alt="" class="h-28 w-full object-cover rounded-lg">' +
+                '<span class="block mt-2 text-sm font-medium text-gray-800 dark:text-neutral-200 break-words">' + escaparHtml(a.nombre) + '</span>' +
+                '<span class="block text-xs ' + (agregada ? 'text-green-700' : 'text-blue-600') + '">' + (agregada ? 'En la galería' : 'Añadir a la galería') + '</span>' +
+                '</button></div>';
+        }).join('');
+    }
+
+    function cargarBibliotecaGaleria() {
+        if (!galeriaBiblioteca) { return; }
+        galeriaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Cargando…</p>';
+        fetch(bibliotecaUrl)
+            .then(function (r) { return r.json(); })
+            .then(function (datos) {
+                archivosGaleria = ((datos && datos.archivos) || []).filter(function (a) {
+                    return a.tipo === 'imagen';
+                });
+                renderBibliotecaGaleria();
+            })
+            .catch(function () {
+                galeriaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">No se pudo cargar la biblioteca.</p>';
+            });
+    }
+
+    function agregarImagenGaleria(datos) {
+        if (!galeriaActiva || !datos || !datos.url) { return; }
+        if (urlsEnGaleria().indexOf(datos.url) !== -1) { return; }
+        var figura = document.createElement('figure');
+        var imagen = document.createElement('img');
+        imagen.setAttribute('src', datos.url);
+        imagen.setAttribute('alt', datos.alt || '');
+        imagen.setAttribute('loading', 'lazy');
+        figura.appendChild(imagen);
+        if (datos.descripcion) {
+            var pie = document.createElement('figcaption');
+            pie.textContent = datos.descripcion;
+            figura.appendChild(pie);
+        }
+        galeriaActiva.appendChild(figura);
+        renderGaleriaActual();
+        renderBibliotecaGaleria();
+        sincronizar();
+    }
+
+    function subirImagenesGaleria(archivos) {
+        if (!galeriaActiva || !subirImagenUrl || !archivos || !archivos.length) { return; }
+        var pendientes = Array.prototype.slice.call(archivos);
+        var cadena = Promise.resolve();
+        pendientes.forEach(function (archivo) {
+            cadena = cadena.then(function () {
+                var datos = new FormData();
+                datos.append('archivo', archivo);
+                return fetch(subirImagenUrl, { method: 'POST', body: datos })
+                    .then(function (respuesta) {
+                        return respuesta.json().catch(function () { return {}; }).then(function (cuerpo) {
+                            if (!respuesta.ok) {
+                                throw new Error((cuerpo && cuerpo.error) || 'No se pudo subir la imagen.');
+                            }
+                            return cuerpo;
+                        });
+                    })
+                    .then(function (cuerpo) {
+                        agregarImagenGaleria({ url: cuerpo.url, alt: '', descripcion: '' });
+                    });
+            });
+        });
+        cadena.catch(function (error) {
+            window.alert(error.message || 'No se pudo subir la imagen.');
+        }).then(function () {
+            cargarBibliotecaGaleria();
+        });
+    }
+
+    function abrirGaleria(galeria) {
+        if (!galeriaModal) { return; }
+        galeriaActiva = galeria;
+        normalizarGaleria(galeria);
+        if (galeriaBuscar) { galeriaBuscar.value = ''; }
+        renderGaleriaActual();
+        cargarBibliotecaGaleria();
+        galeriaModal.classList.remove('hidden');
+        sincronizar();
+    }
+
+    function cerrarGaleriaModal() {
+        if (galeriaModal) { galeriaModal.classList.add('hidden'); }
+        if (galeriaActiva && !itemsGaleria(galeriaActiva).length) {
+            var vacia = galeriaActiva;
+            if (vacia.parentNode) { vacia.parentNode.removeChild(vacia); }
+        }
+        galeriaActiva = null;
+        sincronizar();
+    }
+
+    function insertarGaleria() {
+        if (!galeriaModal) { return; }
+        if (enModoHtml) { alternarHtml(); }
+        editor.focus();
+        var marca = 'nueva-' + Date.now();
+        var anteriores = Array.prototype.slice.call(editor.querySelectorAll('.galeria-imagenes'));
+        document.execCommand('insertHTML', false,
+            '<div class="galeria-imagenes" contenteditable="false" data-galeria-nueva="' + marca + '"></div><p><br></p>');
+        var nueva = editor.querySelector('[data-galeria-nueva="' + marca + '"]');
+        if (!nueva) {
+            nueva = Array.prototype.slice.call(editor.querySelectorAll('.galeria-imagenes'))
+                .filter(function (galeria) { return anteriores.indexOf(galeria) === -1; })[0];
+        }
+        if (!nueva) {
+            nueva = document.createElement('div');
+            nueva.className = 'galeria-imagenes';
+            nueva.setAttribute('contenteditable', 'false');
+            editor.appendChild(nueva);
+        }
+        nueva.removeAttribute('data-galeria-nueva');
+        sincronizar();
+        abrirGaleria(nueva);
     }
 
     function subirArchivoMultimedia(entrada, url, esImagen) {
@@ -715,6 +970,53 @@
         document.getElementById('{{ editor_id }}_adjunto_cancelar').addEventListener('click', cerrarBiblioteca);
     }
 
+    if (galeriaModal) {
+        var botonListoGaleria = document.getElementById('{{ editor_id }}_galeria_listo');
+        if (botonListoGaleria) {
+            botonListoGaleria.addEventListener('click', cerrarGaleriaModal);
+        }
+        galeriaModal.addEventListener('click', function (evento) {
+            if (evento.target === galeriaModal) { cerrarGaleriaModal(); }
+        });
+        if (galeriaBuscar) {
+            galeriaBuscar.addEventListener('input', renderBibliotecaGaleria);
+        }
+        if (galeriaActual) {
+            galeriaActual.addEventListener('click', function (evento) {
+                var boton = evento.target.closest('[data-quitar-indice]');
+                if (!boton || !galeriaActiva) { return; }
+                var items = itemsGaleria(galeriaActiva);
+                var item = items[Number(boton.dataset.quitarIndice)];
+                if (item && item.parentNode === galeriaActiva) {
+                    galeriaActiva.removeChild(item);
+                    renderGaleriaActual();
+                    renderBibliotecaGaleria();
+                    sincronizar();
+                }
+            });
+        }
+        if (galeriaBiblioteca) {
+            galeriaBiblioteca.addEventListener('click', function (evento) {
+                var boton = evento.target.closest('[data-agregar-url]');
+                if (!boton || boton.disabled || !galeriaActiva) { return; }
+                agregarImagenGaleria({
+                    url: boton.dataset.agregarUrl,
+                    alt: boton.dataset.agregarAlt || '',
+                    descripcion: boton.dataset.agregarDesc || ''
+                });
+            });
+        }
+        var entradaGaleria = document.getElementById('{{ editor_id }}_galeria_archivo');
+        var botonSubirGaleria = document.getElementById('{{ editor_id }}_galeria_subir');
+        if (entradaGaleria && botonSubirGaleria) {
+            botonSubirGaleria.addEventListener('click', function () { entradaGaleria.click(); });
+            entradaGaleria.addEventListener('change', function () {
+                subirImagenesGaleria(entradaGaleria.files);
+                entradaGaleria.value = '';
+            });
+        }
+    }
+
     raiz.querySelectorAll('[data-comando]').forEach(function (boton) {
         boton.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
         boton.addEventListener('click', function () {
@@ -746,6 +1048,9 @@
                 }
             } else if (comando === 'biblioteca') {
                 abrirBiblioteca();
+            } else if (comando === 'galeria') {
+                insertarGaleria();
+                return;
             } else if (comando === 'bloque') {
                 var bloque = boton.dataset.bloque;
                 var actual = '';
@@ -768,6 +1073,12 @@
 
     editor.addEventListener('input', sincronizar);
     editor.addEventListener('blur', sincronizar);
+    editor.addEventListener('click', function (evento) {
+        var galeria = evento.target.closest('.galeria-imagenes');
+        if (!galeria) { return; }
+        evento.preventDefault();
+        abrirGaleria(galeria);
+    });
     editor.addEventListener('paste', function (evento) {
         if (!evento.clipboardData) { return; }
         evento.preventDefault();
@@ -795,6 +1106,7 @@
             } else {
                 editor.innerHTML = normalizarContenido(editor.innerHTML);
             }
+            marcarGalerias();
             sincronizar();
             var vacio = !editor.innerText.trim();
             if (vacio && !editor.querySelector('img,iframe')) {

@@ -622,3 +622,61 @@ def test_imagen_ocupa_el_ancho_en_su_ubicacion():
     bloque = css[inicio:css.index('}', inicio)]
     assert 'display: block' in bloque
     assert 'width: 100%' in bloque
+
+
+# --- Galerías de imágenes en publicaciones ---
+
+def test_normalizar_parrafos_conserva_galeria():
+    galeria = ('<div class="galeria-imagenes">'
+               '<figure><img src="/static/uploads/imagenes/a.jpg" alt="A"></figure>'
+               '</div>')
+    assert pub_services.normalizar_parrafos(galeria) == galeria
+    assert pub_services.normalizar_parrafos('<div>Hola</div>') == '<p>Hola</p>'
+
+
+def test_guardar_post_con_galeria_la_conserva(cliente):
+    galeria = ('<div class="galeria-imagenes">'
+               '<figure><img src="/static/uploads/imagenes/a.jpg" alt="A">'
+               '<figcaption>Pie</figcaption></figure>'
+               '<figure><img src="/static/uploads/imagenes/b.jpg" alt="B"></figure>'
+               '</div>')
+    respuesta = _guardar_post(
+        cliente, cuerpo_html='<p>Antes</p>' + galeria + '<p>Después</p>')
+    assert respuesta.status_code == 302
+    guardado = pub_services.posts.docs[0]['contenido']
+    assert '<div class="galeria-imagenes">' in guardado
+    assert guardado.count('<figure>') == 2
+    assert 'src="/static/uploads/imagenes/a.jpg"' in guardado
+    assert 'src="/static/uploads/imagenes/b.jpg"' in guardado
+    assert 'Pie' in guardado
+    assert '<p>Antes</p>' in guardado and '<p>Después</p>' in guardado
+
+
+def test_sanitizar_conserva_galeria_y_descarta_lo_peligroso():
+    limpio = sanitizar_html(
+        '<div class="galeria-imagenes" onclick="alert(1)" style="color:red">'
+        '<script>alert(2)</script>'
+        '<figure><img src="/static/uploads/imagenes/a.jpg" alt="A">'
+        '<figcaption>Pie</figcaption></figure>'
+        '<figure><img src="javascript:alert(3)"></figure></div>')
+    assert limpio.startswith('<div class="galeria-imagenes">')
+    assert limpio.endswith('</div>')
+    assert 'onclick' not in limpio and 'style=' not in limpio
+    assert 'script' not in limpio.lower() and 'javascript' not in limpio.lower()
+    assert 'src="/static/uploads/imagenes/a.jpg"' in limpio
+    assert '<figcaption>Pie</figcaption>' in limpio
+    assert sanitizar_html('<div class="otra">Hola</div>') == '<p>Hola</p>'
+
+
+def test_editor_y_css_incluyen_galeria_masonry():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'data-comando="galeria"' in editor
+    assert '_galeria_modal' in editor
+    assert 'marcarGalerias' in editor
+    assert "closest('.galeria-imagenes')" in editor
+    assert "=== 'galeria-imagenes'" in editor
+    assert 'data-agregar-url' in editor
+    assert 'data-quitar-indice' in editor
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    assert '.galeria-imagenes' in css
+    assert 'column-count: 3' in css

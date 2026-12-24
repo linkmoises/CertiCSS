@@ -61,11 +61,14 @@ _TAGS_BLOQUE_PARRAFO = {
 _TAGS_AUTOCIERRE = {'br', 'img', 'hr'}
 _RE_ETIQUETA_HTML = re.compile(
     r'<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>')
+_RE_CLASE_GALERIA = re.compile(
+    r'\bclass\s*=\s*(["\'])\s*galeria-imagenes\s*\1', re.IGNORECASE)
 
 
 def _envolver_tramos_sueltos(fragmento):
     """Envuelve en <p> el texto o contenido inline suelto entre bloques y
-    convierte <div> en <p>; los bloques existentes se conservan."""
+    convierte <div> en <p>; los bloques existentes y el bloque de galería
+    (`div.galeria-imagenes`) se conservan."""
     salida = []
     pendiente = []
     pila = []
@@ -107,34 +110,38 @@ def _envolver_tramos_sueltos(fragmento):
         agregar_texto(fragmento[pos:coincidencia.start()], bool(pila))
         pos = coincidencia.end()
         token = coincidencia.group(0)
-        if tag == 'div':
+        es_galeria = tag == 'div' and (
+            bool(_RE_CLASE_GALERIA.search(atributos))
+            or (cierra and 'div' in pila))
+        tag_efectiva = 'p' if tag == 'div' and not es_galeria else tag
+        if tag == 'div' and not es_galeria:
             token = '</p>' if cierra else '<p>'
         if pila:
             salida.append(token)
             if autocerrada:
                 continue
             if cierra:
-                if tag in pila:
+                if tag_efectiva in pila:
                     while pila:
-                        if pila.pop() == tag:
+                        if pila.pop() == tag_efectiva:
                             break
             else:
-                pila.append(tag)
+                pila.append(tag_efectiva)
             continue
-        if tag in _TAGS_BLOQUE_PARRAFO:
+        if tag_efectiva in _TAGS_BLOQUE_PARRAFO:
             if cierra:
                 continue
             cerrar_pendiente()
             salida.append(token)
             if not autocerrada:
-                pila.append(tag)
+                pila.append(tag_efectiva)
             continue
         pendiente.append(token)
 
     agregar_texto(fragmento[pos:], bool(pila))
     if pila:
         for tag in reversed(pila):
-            salida.append('</p>' if tag == 'div' else f'</{tag}>')
+            salida.append(f'</{tag}>')
     cerrar_pendiente()
     return ''.join(salida)
 
