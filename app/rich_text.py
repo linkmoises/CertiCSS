@@ -173,8 +173,13 @@ def _resolver_imagen(src):
     return src, src
 
 
-def _atributos_img(attrs):
-    """Devuelve (atributos, url_original) para <img>, o None si el src no es seguro."""
+def _atributos_img(attrs, es_primera=False):
+    """Devuelve (atributos, url_original) para <img>, o None si el src no es seguro.
+
+    La primera imagen válida del fragmento se marca eager con prioridad alta
+    (suele ser la candidata a LCP en las páginas públicas); el resto va lazy.
+    Un `loading` explícito válido del autor siempre se respeta.
+    """
     datos = _atributos_dict(attrs)
     src = _src_img_seguro(datos.get('src'))
     if src is None:
@@ -188,10 +193,23 @@ def _atributos_img(attrs):
         valor = datos.get(nombre)
         if valor is not None and _RE_DIMENSION_IMG.match(valor.strip()):
             salida += _atributo_escapado(nombre, valor.strip())
-    if 'loading' not in datos:
+    loading = (datos.get('loading') or '').strip().lower()
+    # Se conserva un fetchpriority valido del autor (o de una pasada previa
+    # del saneador, que ya lo habia emitido para la primera imagen), para
+    # que sanear dos veces el mismo HTML sea idempotente en este atributo.
+    prioridad = (datos.get('fetchpriority') or '').strip().lower()
+    if prioridad not in ('high', 'low', 'auto'):
+        prioridad = ''
+    if loading in _LOADING_PERMITIDO:
+        salida += _atributo_escapado('loading', loading)
+    elif es_primera:
+        salida += ' loading="eager"'
+        if not prioridad:
+            salida += ' fetchpriority="high"'
+    else:
         salida += ' loading="lazy"'
-    elif (datos.get('loading') or '').strip().lower() in _LOADING_PERMITIDO:
-        salida += _atributo_escapado('loading', datos['loading'].strip().lower())
+    if prioridad:
+        salida += _atributo_escapado('fetchpriority', prioridad)
     return salida, src_original
 
 
@@ -208,6 +226,8 @@ def _atributos_iframe(attrs):
             salida += _atributo_escapado(nombre, valor.strip())
     if datos.get('title') is not None:
         salida += _atributo_escapado('title', datos['title'])
+    else:
+        salida += ' title="Video de YouTube"'
     if datos.get('allow') is not None:
         tokens = [t.lower() for t in re.split(r'[\s;]+', datos['allow'].strip()) if t]
         permitidos = []
@@ -221,6 +241,8 @@ def _atributos_iframe(attrs):
     loading = (datos.get('loading') or '').strip().lower()
     if loading in _LOADING_PERMITIDO:
         salida += _atributo_escapado('loading', loading)
+    else:
+        salida += ' loading="lazy"'
     referrerpolicy = (datos.get('referrerpolicy') or '').strip().lower()
     if referrerpolicy in _REFERRERPOLICY_YOUTUBE:
         salida += _atributo_escapado('referrerpolicy', referrerpolicy)
@@ -228,12 +250,19 @@ def _atributos_iframe(attrs):
 
 
 class _LimpiadorHTML(HTMLParser):
-    def __init__(self):
+    def __init__(self, nivel_minimo_encabezado=1, nivel_maximo_encabezado=4):
         super().__init__(convert_charrefs=True)
         self._salida = []
         self._pila = []
         self._en_pila = set()
         self._saltar = 0
+        self._nivel_minimo_encabezado = nivel_minimo_encabezado
+        self._nivel_maximo_encabezado = nivel_maximo_encabezado
+        self._imagenes_vistas = 0
+
+    def _encabezado_fuera_de_rango(self, tag):
+        nivel = int(tag[1])
+        return nivel < self._nivel_minimo_encabezado or nivel > self._nivel_maximo_encabezado
 
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
@@ -275,6 +304,10 @@ class _LimpiadorHTML(HTMLParser):
                 self._en_pila.add('div')
                 return
             tag = 'p'
+        if tag in _TAGS_ENCABEZADO and self._encabezado_fuera_de_rango(tag):
+            # Encabezado fuera del rango permitido (p. ej. un <h1> dentro del
+            # contenido de una publicación): se degrada a párrafo.
+            tag = 'p'
         if tag not in _TAGS_PERMITIDOS:
             return
 
@@ -295,9 +328,10 @@ class _LimpiadorHTML(HTMLParser):
             if ident and _RE_ID_ANCLA.match(ident.strip()):
                 atributos = f' id="{escape(ident.strip(), quote=True)}"'
         elif tag == 'img':
-            resuelto = _atributos_img(attrs)
+            resuelto = _atributos_img(attrs, es_primera=self._imagenes_vistas == 0)
             if resuelto is None:
                 return
+            self._imagenes_vistas += 1
             atributos, src_original = resuelto
             # La imagen se enlaza a su original (nueva pestaña) para poder
             # verla en tamaño completo; si ya está dentro de un enlace
@@ -352,6 +386,9 @@ class _LimpiadorHTML(HTMLParser):
             return
         if tag == 'div':
             tag = 'p'
+        if tag in _TAGS_ENCABEZADO and self._encabezado_fuera_de_rango(tag):
+            # Cierre del encabezado degradado a párrafo en la apertura.
+            tag = 'p'
         if (tag in _TAGS_TRANSPARENTES or tag not in _TAGS_PERMITIDOS
                 or tag in _TAGS_SIN_CIERRE):
             return
@@ -386,11 +423,18 @@ def establecer_proveedor_metadatos(proveedor):
     _proveedor_metadatos = proveedor
 
 
-def sanitizar_html(texto):
-    """Devuelve el HTML del mensaje limitado a etiquetas y atributos seguros."""
+def sanitizar_html(texto, nivel_minimo_encabezado=1, nivel_maximo_encabezado=4):
+    """Devuelve el HTML del mensaje limitado a etiquetas y atributos seguros.
+
+    El rango de encabezados permitido degrada a párrafo lo que quede fuera
+    (las publicaciones usan 2–3 para no competir con el <h1> de la
+    plantilla; mensajería conserva el rango histórico completo de 1–4).
+    """
     if not texto:
         return ''
-    parser = _LimpiadorHTML()
+    parser = _LimpiadorHTML(
+        nivel_minimo_encabezado=nivel_minimo_encabezado,
+        nivel_maximo_encabezado=nivel_maximo_encabezado)
     parser.feed(texto)
     parser.close()
     resultado = parser.resultado()

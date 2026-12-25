@@ -166,7 +166,8 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
 
     contenido_crudo = request.form.get('cuerpo_html') or request.form.get('cuerpo') or ''
     contenido = sanitizar_html(
-        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)),
+        nivel_minimo_encabezado=2, nivel_maximo_encabezado=3)
 
     documentos = _parsear_documentos(request.form.get('documentos') or '')
 
@@ -186,7 +187,13 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
     }
 
     if editando:
+        slug_anterior = convocatoria_existente.get('slug')
+        was_publicada = convocatoria_existente.get('estado') == 'publicada'
         services.convocatorias.update_one({'_id': convocatoria_existente.get('_id')}, {'$set': datos})
+        if was_publicada and estado == 'publicada':
+            services.registrar_redireccion(
+                f'/docencia/convocatorias/{slug_anterior}',
+                f'/docencia/convocatorias/{slug}')
         log_event(f'Convocatoria actualizada: {titulo} (/docencia/convocatorias/{slug}).')
         flash('Convocatoria actualizada correctamente.', 'success')
     else:

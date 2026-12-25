@@ -26,6 +26,7 @@ posts = None
 categorias = None
 convocatorias = None
 multimedia = None
+redirecciones = None
 
 
 _RE_CODIFICADO = re.compile(
@@ -250,12 +251,13 @@ def es_imagen_destacada_valida(url):
 
 
 def init_publicaciones_services(db):
-    global paginas, posts, categorias, convocatorias, multimedia
+    global paginas, posts, categorias, convocatorias, multimedia, redirecciones
     paginas = db['paginas']
     posts = db['posts']
     categorias = db['categorias']
     convocatorias = db['convocatorias']
     multimedia = db['multimedia']
+    redirecciones = db['redirecciones']
 
     # Índices: un fallo al crearlos no debe impedir el arranque (patrón votacion).
     indices = [
@@ -265,6 +267,7 @@ def init_publicaciones_services(db):
         (convocatorias, [('slug', ASCENDING)], {'unique': True}),
         (convocatorias, [('fecha_cierre', ASCENDING)], {}),
         (multimedia, [('url', ASCENDING)], {'unique': True}),
+        (redirecciones, [('origen', ASCENDING)], {'unique': True}),
     ]
     for coleccion, claves, kwargs in indices:
         try:
@@ -505,6 +508,48 @@ def extracto_post(post, limite=150):
     if len(texto) <= limite:
         return texto
     return texto[:limite - 1].rstrip() + '…'
+
+
+def texto_para_descripcion(resumen, contenido, limite=155):
+    """Texto para la meta descripción SEO de una publicación.
+
+    Reutiliza el `resumen` cuando existe; si no, deriva el texto del
+    contenido en plano y lo trunca en frontera de palabra (con elipsis),
+    para que la descripción nunca corte una palabra a la mitad.
+    """
+    texto = (resumen or '').strip()
+    if not texto:
+        texto = html_a_texto(contenido or '')
+    texto = ' '.join(texto.split())
+    if len(texto) <= limite:
+        return texto
+    corte = texto[:limite].rsplit(' ', 1)[0].rstrip(' ,;:')
+    return (corte or texto[:limite].rstrip()) + '…'
+
+
+def registrar_redireccion(origen, destino):
+    """Guarda (o actualiza) la redirección 301 origen -> destino.
+
+    Se invoca al cambiar el slug o el padre de contenido ya publicado, para
+    que la URL anterior no pase a responder 404. Sin colección inyectada
+    (tests sin Mongo) es un no-op.
+    """
+    if redirecciones is None or not origen or not destino or origen == destino:
+        return
+    existente = redirecciones.find_one({'origen': origen})
+    if existente:
+        redirecciones.update_one(
+            {'_id': existente.get('_id')}, {'$set': {'destino': destino}})
+    else:
+        redirecciones.insert_one({'origen': origen, 'destino': destino})
+
+
+def destino_redireccion(origen):
+    """Destino registrado para una URL pública anterior, o None."""
+    if redirecciones is None or not origen:
+        return None
+    documento = redirecciones.find_one({'origen': origen})
+    return documento.get('destino') if documento else None
 
 
 def menu_publico():

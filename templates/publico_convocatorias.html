@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Convocatorias - DENADOI CertiCSS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+    {% set seo_titulo = 'Convocatorias - DENADOI CertiCSS' %}
+    {% set seo_descripcion = 'Convocatorias vigentes y próximas del Departamento Nacional de Docencia e Investigación de la Caja de Seguro Social.' %}
+    {% include '_head_seo.html' %}
 {% if UMAMI_URL %}
     {{ UMAMI_URL | safe }}
 {% endif %}
