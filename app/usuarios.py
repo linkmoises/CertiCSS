@@ -378,6 +378,11 @@ def listar_usuarios_region():
 @usuarios_bp.route('/tablero/usuarios/<user_id>/editar', methods=['GET', 'POST'])
 @login_required
 def editar_usuario(user_id):
+    # Solo el propio usuario o un administrador pueden editar un perfil.
+    # Ningún rol territorial (incluido el regional administrativo) edita otros.
+    if current_user.rol != 'administrador' and str(current_user.id) != str(user_id):
+        abort(403)
+
     if request.method == 'POST':
         usuario = collection_usuarios.find_one({"_id": ObjectId(user_id)})
         if not usuario:
@@ -517,6 +522,8 @@ def editar_usuario(user_id):
 @usuarios_bp.route('/tablero/usuarios/<user_id>/eliminar_foto', methods=['POST'])
 @login_required
 def eliminar_foto(user_id):
+    if current_user.rol != 'administrador' and str(current_user.id) != str(user_id):
+        abort(403)
     print(f"Intentando eliminar la foto del usuario: {user_id}")  # Debug
 
     usuario = collection_usuarios.find_one({"_id": ObjectId(user_id)})
