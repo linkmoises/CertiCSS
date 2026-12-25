@@ -247,6 +247,77 @@ pre#log-content {
     }
 }
 
+/* Lightbox público (imagen por imagen): modal con el original, abierto
+   por static/js/lightbox.js. Clases propias a propósito: el JS corre en
+   el navegador y no puede asumir utilidades de Tailwind que el CSS
+   compilado tal vez no tenga. */
+.mensaje-rico.con-lightbox a > img {
+    cursor: zoom-in;
+}
+
+.lightbox-dialog {
+    border: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    max-width: 94vw;
+}
+
+.lightbox-dialog::backdrop {
+    background: rgba(17, 24, 39, 0.88);
+}
+
+.lightbox-dialog__imagen {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 94vw;
+    max-height: 84vh;
+    margin: 0 auto;
+    border-radius: 0.75rem;
+}
+
+.lightbox-dialog__cerrar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 1;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: none;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.lightbox-dialog__pie {
+    margin: 0.75rem 1rem 0;
+    text-align: center;
+    color: #f3f4f6;
+    font-size: 0.9375rem;
+}
+
+@keyframes lightbox-aparece {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lightbox-dialog {
+        animation: lightbox-aparece 0.18s ease-out;
+    }
+}
+
 /* En el editor la galería es un bloque no editable: se marca con un
    contorno y una etiqueta para indicar que se edita haciendo clic. */
 .editor-rico .galeria-imagenes {

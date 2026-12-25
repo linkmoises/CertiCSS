@@ -150,6 +150,24 @@ def test_editor_rico_incluye_galeria_y_hoja_masonry():
     assert 'column-count' in estilos
 
 
+# --- Lightbox público: modal imagen por imagen (solo post/convocatoria/página) ---
+
+def test_plantillas_publicas_cargan_lightbox():
+    base = os.path.join(os.path.dirname(__file__), '..')
+    for plantilla in ('publico_post.html', 'publico_convocatoria.html',
+                      'publico_pagina.html'):
+        with open(os.path.join(base, 'templates', plantilla), encoding='utf-8') as archivo:
+            contenido = archivo.read()
+        assert "filename='js/lightbox.js'" in contenido, plantilla
+    with open(os.path.join(base, 'static', 'js', 'lightbox.js'), encoding='utf-8') as archivo:
+        script = archivo.read()
+    assert 'showModal' in script
+    assert '.mensaje-rico' in script
+    with open(os.path.join(base, 'static', 'css', 'custom.css'), encoding='utf-8') as archivo:
+        estilos = archivo.read()
+    assert '.lightbox-dialog' in estilos
+
+
 # --- SEO (S9): primera imagen eager, YouTube perezoso, nivel maximo ---
 
 def test_primera_imagen_eager_y_resto_lazy():
