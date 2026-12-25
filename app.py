@@ -600,6 +600,7 @@ def catalogo_abiertos(page=1):
     UserRole.COORDINADOR_DEPARTAMENTAL,
     UserRole.COORDINADOR_LOCAL,
     UserRole.COORDINADOR_REGIONAL,
+    UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO,
     UserRole.COORDINADOR_NACIONAL,
     UserRole.SUBDIRECTOR_DOCENCIA,
     UserRole.COORDINADOR_ADMINISTRATIVO,
@@ -5729,7 +5730,8 @@ def docentes():
     ))
     
     # Separar regionales del resto para mostrarlos en su propia grilla;
-    # cada lista conserva el ordenamiento de arriba.
+    # cada lista conserva el ordenamiento de arriba. Los coordinadores
+    # regionales administrativos no forman parte del directorio docente.
     coordinadores_regionales = [c for c in coordinadores if c.get('rol') == 'coordinador-regional']
     coordinadores_resto = [c for c in coordinadores if c.get('rol') != 'coordinador-regional']
 

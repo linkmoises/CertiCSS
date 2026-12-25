@@ -164,11 +164,13 @@ def _ordenar_usuarios(usuarios):
         usuarios_region = [u for u in usuarios if u.get('region') == region and u.get('rol') not in ['denadoi', 'coordinador-administrativo', 'simulacion']]
         if usuarios_region:
             usuarios_region.sort(key=lambda x: (
-                0 if x.get('rol') == 'coordinador-regional' else 1,
+                0 if x.get('rol') == 'coordinador-regional' else
+                1 if x.get('rol') == 'coordinador-regional-administrativo' else 2,
                 -ue_lookup.get(x.get('unidad_ejecutora') or '', (0, 0))[1],
                 -ue_lookup.get(x.get('unidad_ejecutora') or '', (0, 0))[0],
                 '' if x.get('rol') == 'coordinador-regional' else _texto_orden(x.get('unidad_ejecutora')),
                 0 if x.get('rol') == 'coordinador-regional' else
+                0 if x.get('rol') == 'coordinador-regional-administrativo' else
                 0 if x.get('rol') == 'subdirector-docencia' else
                 1 if x.get('rol') == 'coordinador-local' else
                 2 if x.get('rol') == 'coordinador-departamental' else 9,
@@ -328,11 +330,13 @@ def listar_usuarios_region():
                 ue_lookup[ue['nombre']] = (na, nc)
         
         usuarios.sort(key=lambda x: (
-            0 if x.get('rol') == 'coordinador-regional' else 1,
+            0 if x.get('rol') == 'coordinador-regional' else
+            1 if x.get('rol') == 'coordinador-regional-administrativo' else 2,
             -ue_lookup.get(x.get('unidad_ejecutora', ''), (0, 0))[1],
             -ue_lookup.get(x.get('unidad_ejecutora', ''), (0, 0))[0],
             x.get('unidad_ejecutora', '') if x.get('rol') != 'coordinador-regional' else '',
             0 if x.get('rol') == 'coordinador-regional' else
+            0 if x.get('rol') == 'coordinador-regional-administrativo' else
             0 if x.get('rol') == 'subdirector-docencia' else
             1 if x.get('rol') == 'coordinador-local' else
             2 if x.get('rol') == 'coordinador-departamental' else 9,
