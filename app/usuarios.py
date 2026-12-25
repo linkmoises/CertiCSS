@@ -126,6 +126,22 @@ def registro():
 ###
 ### Ordenamiento de usuarios (tolerante a campos None o ausentes)
 ###
+REGIONES_ORDEN = ['css01', 'css02', 'css03', 'css04', 'css06', 'css07', 'css09', 'css13', 'css082', 'css081', 'css088']
+
+
+def _es_usuario_admin_unidad(usuario):
+    """True si el usuario pertenece al bloque de unidades administrativas.
+
+    El coordinador regional administrativo va dentro de su región territorial;
+    solo cae en este bloque si quedó con region css00 (unidad administrativa).
+    """
+    rol = usuario.get('rol')
+    if rol in ['coordinador-administrativo', 'simulacion']:
+        return True
+    return (rol == 'coordinador-regional-administrativo'
+            and usuario.get('region') not in REGIONES_ORDEN)
+
+
 def _texto_orden(valor):
     return valor if isinstance(valor, str) else ''
 
@@ -149,7 +165,7 @@ def _ordenar_usuarios(usuarios):
     usuarios_ordenados.extend(denadoi_otros)
     
     # 2. Luego usuarios por provincia/región (excluyendo DENADOI, coordinador-administrativo y simulacion)
-    regiones_orden = ['css01', 'css02', 'css03', 'css04', 'css06', 'css07', 'css09', 'css13', 'css082', 'css081', 'css088']
+    regiones_orden = REGIONES_ORDEN
     
     ue_lookup = {}
     if collection_unidades is not None:
@@ -179,8 +195,9 @@ def _ordenar_usuarios(usuarios):
             ))
             usuarios_ordenados.extend(usuarios_region)
     
-    # 3. Finalmente usuarios administrativos (coordinador-administrativo y simulacion)
-    usuarios_admin = [u for u in usuarios if u.get('rol') in ['coordinador-administrativo', 'simulacion']]
+    # 3. Finalmente usuarios administrativos (coordinador-administrativo y simulacion,
+    #    más el regional administrativo que quedó con region css00)
+    usuarios_admin = [u for u in usuarios if _es_usuario_admin_unidad(u)]
     usuarios_admin.sort(key=lambda x: (_texto_orden(x.get('apellidos')), _texto_orden(x.get('nombres'))))
     usuarios_ordenados.extend(usuarios_admin)
     
@@ -264,8 +281,8 @@ def listar_usuarios(page=1):
         # Verificar qué grupos ya aparecieron antes de esta página
         grupos_anteriores = {
             'denadoi': any(u.get('rol') == 'denadoi' for u in usuarios_anteriores),
-            'regiones': set(u.get('region') for u in usuarios_anteriores if u.get('rol') not in ['denadoi', 'coordinador-administrativo', 'simulacion']),
-            'administrativos': any(u.get('rol') in ['coordinador-administrativo', 'simulacion'] for u in usuarios_anteriores)
+            'regiones': set(u.get('region') for u in usuarios_anteriores if u.get('rol') != 'denadoi' and not _es_usuario_admin_unidad(u)),
+            'administrativos': any(_es_usuario_admin_unidad(u) for u in usuarios_anteriores)
         }
         
         # Determinar qué separadores mostrar en esta página
@@ -274,13 +291,13 @@ def listar_usuarios(page=1):
                 separadores_mostrar['denadoi'] = True
                 grupos_anteriores['denadoi'] = True
             
-            if (usuario.get('rol') not in ['denadoi', 'coordinador-administrativo', 'simulacion'] and 
+            if (usuario.get('rol') != 'denadoi' and not _es_usuario_admin_unidad(usuario) and
                 usuario.get('region') not in grupos_anteriores['regiones']):
                 if usuario.get('region') not in separadores_mostrar['regiones']:
                     separadores_mostrar['regiones'].append(usuario.get('region'))
                 grupos_anteriores['regiones'].add(usuario.get('region'))
             
-            if (usuario.get('rol') in ['coordinador-administrativo', 'simulacion'] and 
+            if (_es_usuario_admin_unidad(usuario) and
                 not grupos_anteriores['administrativos']):
                 separadores_mostrar['administrativos'] = True
                 grupos_anteriores['administrativos'] = True
