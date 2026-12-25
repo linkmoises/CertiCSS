@@ -126,6 +126,7 @@
 
                                     {% for usuario in usuarios %}
                                     {% if usuario.rol != 'administrador' %}
+                                    {% set es_admin_unidad = usuario.rol in ['coordinador-administrativo', 'simulacion'] or (usuario.rol == 'coordinador-regional-administrativo' and usuario.region not in regiones_nombres) %}
 
                                     {# Mostrar sección DENADOI solo si debe aparecer en esta página #}
                                     {% if usuario.rol == 'denadoi' and separadores_mostrar.denadoi and not
@@ -140,7 +141,7 @@
                                     {% endif %}
 
                                     {# Mostrar separador de provincia solo si debe aparecer en esta página #}
-                                    {% if (usuario.rol not in ['denadoi', 'coordinador-administrativo', 'simulacion']
+                                    {% if (usuario.rol != 'denadoi' and not es_admin_unidad
                                     and
                                     usuario.region in separadores_mostrar.regiones and
                                     usuario.region not in ns.regiones_mostradas) %}
@@ -157,7 +158,7 @@
 
                                     {# Mostrar sección de Unidades Administrativas solo si debe aparecer en esta página
                                     #}
-                                    {% if usuario.rol in ['coordinador-administrativo', 'simulacion'] and
+                                    {% if es_admin_unidad and
                                     separadores_mostrar.administrativos and not ns.admin_section_shown %}
                                     {% set ns.admin_section_shown = true %}
                                     <tr class="bg-green-50">
