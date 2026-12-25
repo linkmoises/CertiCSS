@@ -126,7 +126,8 @@ def _procesar_guardado_post(post_existente):
         or ''
     )
     contenido = sanitizar_html(
-        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)),
+        nivel_minimo_encabezado=2, nivel_maximo_encabezado=3)
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ESTADOS_POST:
@@ -164,7 +165,12 @@ def _procesar_guardado_post(post_existente):
     }
 
     if editando:
+        estaba_publico = services.es_post_publico(post_existente)
+        slug_anterior = post_existente.get('slug')
         services.posts.update_one({'_id': post_existente.get('_id')}, {'$set': datos})
+        if estaba_publico and services.es_post_publico({**post_existente, **datos}):
+            services.registrar_redireccion(
+                f'/prensa/{slug_anterior}', f'/prensa/{slug}')
         log_event(f'Post de publicación actualizado: {titulo} (/prensa/{slug}).')
         flash('Post actualizado correctamente.', 'success')
     else:

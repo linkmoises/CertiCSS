@@ -412,3 +412,35 @@ def test_registro_en_app_y_colecciones_en_init():
         fuente_init = fh.read()
     for nombre in ("db['paginas']", "db['posts']", "db['categorias']", "db['convocatorias']"):
         assert nombre in fuente_init
+
+
+# --- Redireccion al cambiar el slug de una pagina publicada (S7) ---
+
+def _editar_pagina(client, doc_id, slug, estado):
+    return client.post(f'/tablero/publicaciones/paginas/{doc_id}/editar', data={
+        'titulo': 'Pagina editada', 'slug': slug, 'estado': estado,
+        'padre_tipo': '', 'padre_id': '', 'padre_seccion': '', 'orden': '0',
+        'mostrar_menu': '1', 'mostrar_pie': '1', 'cuerpo_html': '<p>Contenido</p>',
+    })
+
+
+def test_editar_pagina_publicada_registra_redireccion_al_cambiar_slug(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _entrar(cliente)
+    assert _crear_pagina(cliente, titulo='Vieja', slug='vieja-seo',
+                         estado='publicada').status_code == 302
+    doc = pub_services.paginas.docs[0]
+    assert _editar_pagina(cliente, doc['_id'], 'nueva-seo', 'publicada').status_code == 302
+    pares = [(d['origen'], d['destino']) for d in pub_services.redirecciones.docs]
+    assert ('/vieja-seo', '/nueva-seo') in pares
+
+
+def test_editar_pagina_borrador_no_registra_redireccion(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _entrar(cliente)
+    assert _crear_pagina(cliente, titulo='Borrador', slug='borrador-seo',
+                         estado='borrador').status_code == 302
+    doc = pub_services.paginas.docs[0]
+    assert _editar_pagina(cliente, doc['_id'], 'borrador-nueva',
+                          'borrador').status_code == 302
+    assert pub_services.redirecciones.docs == []

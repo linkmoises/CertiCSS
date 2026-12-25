@@ -126,6 +126,7 @@ def _crear_app():
                 static_folder=os.path.join(raiz, 'static'))
     app.secret_key = 'secreto-pruebas'
     app.testing = True
+    app.config['BASE_URL'] = 'http://test'
     app.jinja_env.filters['rich_text'] = sanitizar_html
 
     stubs = DictLoader({
@@ -333,12 +334,14 @@ def test_post_eyebrow_categoria_y_titulo_en_el_cuerpo(cliente):
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
     # El eyebrow es la categoría como enlace al archivo, y va con el
-    # título dentro del cuerpo, antes del contenido.
-    pos_eyebrow = cuerpo.index('/prensa/docencia-salud')
-    pos_titulo = cuerpo.index('<h1')
-    pos_cuerpo = cuerpo.index('Cuerpo visible')
+    # título dentro del cuerpo, antes del contenido. (Los indices se buscan
+    # en el cuerpo: el titulo tambien aparece en los metadatos del <head>.)
+    en_cuerpo = cuerpo.split('</head>', 1)[1]
+    pos_eyebrow = en_cuerpo.index('/prensa/docencia-salud')
+    pos_titulo = en_cuerpo.index('<h1')
+    pos_cuerpo = en_cuerpo.index('Cuerpo visible')
     assert pos_eyebrow < pos_titulo < pos_cuerpo
-    assert 'eyebrow-institucional' in cuerpo[pos_titulo - 500:pos_titulo]
+    assert 'eyebrow-institucional' in en_cuerpo[pos_titulo - 500:pos_titulo]
     # El hero ya no contiene el título ni el eyebrow.
     hero = cuerpo[cuerpo.index('<!--====== HERO ======-->'):cuerpo.index('<!--====== CONTENIDO ======-->')]
     assert '<h1' not in hero
@@ -444,8 +447,12 @@ def test_tarjeta_convocatoria_imagen_y_calendario_examen(cliente):
     assert f'>{examen.year}<' in cuerpo
     assert f'>{examen.day}<' in cuerpo
     assert f'>{MESES_ES[examen.month - 1][:3].lower()}<' in cuerpo
-    assert cuerpo.index(f'>{examen.year}<') < cuerpo.index('Convocatoria con foto')
-    assert cuerpo.index(f'>{examen.day}<') < cuerpo.index('Convocatoria con foto')
+    en_cuerpo = cuerpo.split('</head>', 1)[1]
+    # El titulo como texto del encabezado (en el cuerpo tambien esta el
+    # alt de la tarjeta, que va antes del calendario).
+    pos_titulo = en_cuerpo.index('>Convocatoria con foto<')
+    assert en_cuerpo.index(f'>{examen.year}<') < pos_titulo
+    assert en_cuerpo.index(f'>{examen.day}<') < pos_titulo
     # La tarjeta solo muestra título y fecha de examen, sin línea de cierre.
     assert 'Cierre:' not in cuerpo
 
@@ -540,9 +547,9 @@ def test_post_hero_breadcrumb_y_fecha(cliente):
     assert 'lg:pt-8' in contenido
     # La fecha va debajo del título, en el cuerpo (fuera del hero).
     assert '25 de septiembre de 2026' not in hero
-    pos_titulo = cuerpo.index('<h1')
-    pos_fecha = cuerpo.index('25 de septiembre de 2026')
-    pos_cuerpo = cuerpo.index('Cuerpo')
+    pos_titulo = contenido.index('<h1')
+    pos_fecha = contenido.index('25 de septiembre de 2026')
+    pos_cuerpo = contenido.index('Cuerpo')
     assert pos_titulo < pos_fecha < pos_cuerpo
 
 
@@ -994,17 +1001,19 @@ def test_convocatorias_listado_orden_grupos_relativos_y_archivo(cliente):
     respuesta = cliente.get('/docencia/convocatorias')
     assert respuesta.status_code == 200
     cuerpo = _texto(respuesta)
-    # Proxima a cerrar primero entre las activas.
-    assert (cuerpo.index('Convocatoria cierra hoy')
-            < cuerpo.index('Convocatoria cierre medio')
-            < cuerpo.index('Convocatoria cierre lejano'))
+    # Proxima a cerrar primero entre las activas. (Indices en el cuerpo:
+    # los titulos tambien aparecen en el ItemList JSON-LD del <head>.)
+    en_cuerpo = cuerpo.split('</head>', 1)[1]
+    assert (en_cuerpo.index('Convocatoria cierra hoy')
+            < en_cuerpo.index('Convocatoria cierre medio')
+            < en_cuerpo.index('Convocatoria cierre lejano'))
     # Estados relativos: la que cierra hoy cae en «Este mes»; la lejana en
     # «Próximamente».
-    assert 'Este mes' in cuerpo
-    assert 'Próximamente' in cuerpo
-    assert cuerpo.index('Este mes') < cuerpo.index('Convocatoria cierra hoy')
-    assert (cuerpo.index('Próximamente')
-            < cuerpo.index('Convocatoria cierre lejano'))
+    assert 'Este mes' in en_cuerpo
+    assert 'Próximamente' in en_cuerpo
+    assert en_cuerpo.index('Este mes') < en_cuerpo.index('Convocatoria cierra hoy')
+    assert (en_cuerpo.index('Próximamente')
+            < en_cuerpo.index('Convocatoria cierre lejano'))
     # Las cerradas ya no se muestran en la vista principal: van al archivo.
     assert 'Convocatorias cerradas' not in cuerpo
     assert 'Convocatoria cerrada reciente' not in cuerpo
@@ -1156,3 +1165,189 @@ def test_app_py_preserva_ruta_corta_y_docencia():
     assert "@app.route('/docencia')" in fuente
     pos_docencia = fuente.index("@app.route('/docencia')")
     assert 'def docencia():' in fuente[pos_docencia:pos_docencia + 200]
+
+
+# --- SEO tecnico de paginas publicas (S1-S9) ---
+
+def _meta(cuerpo, propiedad):
+    from html import unescape
+    coincidencia = re.search(
+        r'<meta (?:name|property)="' + re.escape(propiedad) + r'" content="([^"]*)"', cuerpo)
+    assert coincidencia, f'falta meta {propiedad}'
+    return unescape(coincidencia.group(1))
+
+
+def _canonical(cuerpo):
+    from html import unescape
+    coincidencia = re.search(r'<link rel="canonical" href="([^"]*)"', cuerpo)
+    assert coincidencia, 'falta canonical'
+    return unescape(coincidencia.group(1))
+
+
+def _jsonld(cuerpo):
+    coincidencia = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>', cuerpo, re.S)
+    assert coincidencia, 'falta JSON-LD'
+    return json.loads(coincidencia.group(1))
+
+
+def _titulo_pagina(cuerpo):
+    coincidencia = re.search(r'<title>(.*?)</title>', cuerpo, re.S)
+    assert coincidencia
+    return coincidencia.group(1)
+
+
+def test_pagina_publica_tiene_metadatos_seo(cliente):
+    _insertar_pagina(slug='historia-seo', titulo='Historia DENADOI',
+                     contenido='<p>' + 'Texto de relleno sobre docencia. ' * 12 + '</p>')
+    pub_services.paginas.docs[0]['actualizado_en'] = datetime(2026, 1, 15, 10, 30)
+    respuesta = cliente.get('/historia-seo')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    descripcion = _meta(cuerpo, 'description')
+    assert '<' not in descripcion and len(descripcion) <= 160
+    assert _canonical(cuerpo) == 'http://test/historia-seo'
+    assert 'Historia DENADOI' in _meta(cuerpo, 'og:title')
+    assert _meta(cuerpo, 'og:image').endswith('/static/assets/og-certicss.jpg')
+    assert _meta(cuerpo, 'og:locale') == 'es_PA'
+    assert 'Actualizado el' in cuerpo
+    assert '<time datetime="2026-01-15"' in cuerpo
+    datos = _jsonld(cuerpo)
+    assert 'BreadcrumbList' in json.dumps(datos)
+    assert datos.get('@type') == 'WebPage'
+
+
+def test_post_publico_usa_resumen_e_imagen_destacada_en_og(cliente):
+    _insertar_post(slug='nota-seo', titulo='Nota SEO', resumen='Resumen unico del post',
+                   contenido='<p>Contenido</p>',
+                   imagen_destacada='/static/uploads/imagenes/destacada.jpg',
+                   fecha_programada=datetime(2026, 3, 4, 9, 30))
+    pub_services.posts.docs[0]['actualizado_en'] = datetime(2026, 3, 10, 8, 0)
+    respuesta = cliente.get('/prensa/nota-seo')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert _meta(cuerpo, 'description') == 'Resumen unico del post'
+    assert _meta(cuerpo, 'og:image') == 'http://test/static/uploads/imagenes/destacada.jpg'
+    assert _meta(cuerpo, 'og:type') == 'article'
+    assert _meta(cuerpo, 'article:published_time') == '2026-03-04T09:30:00-05:00'
+    assert '<time datetime="2026-03-04"' in cuerpo
+    datos = _jsonld(cuerpo)
+    assert datos.get('@type') == 'Article'
+    assert datos.get('headline') == 'Nota SEO'
+    assert datos.get('datePublished') == '2026-03-04T09:30:00-05:00'
+
+
+def test_post_sin_resumen_usa_extracto_del_contenido(cliente):
+    _insertar_post(slug='nota-fallback', titulo='Nota fallback', resumen='',
+                   contenido='<p>' + 'Palabra ' * 60 + '</p>')
+    respuesta = cliente.get('/prensa/nota-fallback')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    descripcion = _meta(cuerpo, 'description')
+    assert descripcion.startswith('Palabra')
+    assert '<' not in descripcion and len(descripcion) <= 160
+    assert _meta(cuerpo, 'og:image').endswith('/static/assets/og-certicss.jpg')
+
+
+def test_convocatoria_publica_tiene_metadatos_seo(cliente):
+    _insertar_convocatoria(slug='conv-seo', titulo='Convocatoria SEO',
+                           resumen='Resumen de la convocatoria',
+                           imagen_destacada='/static/uploads/imagenes/conv.jpg')
+    respuesta = cliente.get('/docencia/convocatorias/conv-seo')
+    assert respuesta.status_code == 200
+    cuerpo = _texto(respuesta)
+    assert _meta(cuerpo, 'description') == 'Resumen de la convocatoria'
+    assert _meta(cuerpo, 'og:image') == 'http://test/static/uploads/imagenes/conv.jpg'
+    assert 'BreadcrumbList' in json.dumps(_jsonld(cuerpo))
+
+
+def test_prensa_pagina_dos_titulo_y_canonical(cliente):
+    for i in range(1, 11):
+        _insertar_post(slug=f'nota-{i:02d}', titulo=f'Nota {i}',
+                       fecha_programada=datetime(2026, 1, i, 9, 0))
+    cuerpo1 = _texto(cliente.get('/prensa'))
+    assert '(página' not in _titulo_pagina(cuerpo1)
+    assert 'alt="Nota 1"' in cuerpo1 or 'alt="Nota 10"' in cuerpo1
+    respuesta = cliente.get('/prensa?page=2')
+    assert respuesta.status_code == 200
+    cuerpo2 = _texto(respuesta)
+    assert '(página 2)' in _titulo_pagina(cuerpo2)
+    assert _canonical(cuerpo2) == 'http://test/prensa?page=2'
+
+
+def test_sitemap_incluye_solo_publicado_con_lastmod(cliente):
+    _insertar_pagina(slug='historia-sitemap', titulo='Historia')
+    pub_services.paginas.docs[0]['actualizado_en'] = datetime(2026, 2, 3, 12, 0)
+    _insertar_pagina(slug='borrador-sitemap', titulo='Borrador', estado='borrador')
+    categoria = _insertar_categoria(nombre='Docencia', slug='docencia-sitemap')
+    _insertar_categoria(nombre='Vacia', slug='vacia-sitemap')
+    _insertar_post(slug='nota-sitemap', titulo='Nota',
+                   categoria_ids=[categoria['_id']],
+                   fecha_programada=datetime(2026, 2, 1, 9, 0))
+    _insertar_post(slug='borrador-nota', titulo='Borrador', estado='borrador')
+    _insertar_convocatoria(slug='conv-sitemap', titulo='Convocatoria')
+    _insertar_convocatoria(slug='conv-borrador', titulo='Borrador', estado='borrador')
+    respuesta = cliente.get('/sitemap.xml')
+    assert respuesta.status_code == 200
+    assert 'application/xml' in respuesta.content_type
+    cuerpo = _texto(respuesta)
+    assert '<loc>http://test/historia-sitemap</loc>' in cuerpo
+    assert '<loc>http://test/prensa/nota-sitemap</loc>' in cuerpo
+    assert '<loc>http://test/prensa/docencia-sitemap</loc>' in cuerpo
+    assert '<loc>http://test/docencia/convocatorias/conv-sitemap</loc>' in cuerpo
+    assert '<loc>http://test/nosotros</loc>' in cuerpo
+    assert '<lastmod>2026-02-03</lastmod>' in cuerpo
+    assert 'borrador-sitemap' not in cuerpo
+    assert 'borrador-nota' not in cuerpo
+    assert 'vacia-sitemap' not in cuerpo
+    assert 'conv-borrador' not in cuerpo
+    assert '?page=' not in cuerpo and '/tablero' not in cuerpo
+
+
+def test_pagina_redirigida_responde_301(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _insertar_pagina(slug='nueva-seo', titulo='Nueva')
+    pub_services.redirecciones.insert_one({'origen': '/vieja-seo', 'destino': '/nueva-seo'})
+    respuesta = cliente.get('/vieja-seo')
+    assert respuesta.status_code == 301
+    assert respuesta.headers['Location'].endswith('/nueva-seo')
+
+
+def test_post_redirigido_responde_301(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _insertar_post(slug='nueva-nota', titulo='Nueva nota')
+    pub_services.redirecciones.insert_one(
+        {'origen': '/prensa/vieja-nota', 'destino': '/prensa/nueva-nota'})
+    respuesta = cliente.get('/prensa/vieja-nota')
+    assert respuesta.status_code == 301
+    assert respuesta.headers['Location'].endswith('/prensa/nueva-nota')
+
+
+def test_render_publico_primera_imagen_fetchpriority(cliente):
+    # Regresion B1: el pipeline real sanitiza dos veces (vista + filtro);
+    # fetchpriority debe sobrevivir a la segunda pasada.
+    _insertar_post(slug='nota-lcp', titulo='Nota LCP',
+                   contenido='<p><img src="/static/uploads/imagenes/uno.jpg">'
+                             ' <img src="/static/uploads/imagenes/dos.jpg"></p>',
+                   fecha_programada=datetime(2026, 3, 4, 9, 30))
+    cuerpo = _texto(cliente.get('/prensa/nota-lcp'))
+    assert 'loading="eager" fetchpriority="high"' in cuerpo
+    assert cuerpo.count('loading="lazy"') == 1
+
+
+def test_convocatoria_fechas_visibles_con_time(cliente):
+    # Regresion B2 (S5): apertura/cierre/examen visibles llevan <time>.
+    _insertar_convocatoria(slug='conv-fechas', titulo='Conv Fechas')
+    cuerpo = _texto(cliente.get('/docencia/convocatorias/conv-fechas'))
+    assert '<time datetime="' in cuerpo
+
+
+def test_convocatoria_redirigida_responde_301(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _insertar_convocatoria(slug='nueva-conv', titulo='Nueva convocatoria')
+    pub_services.redirecciones.insert_one(
+        {'origen': '/docencia/convocatorias/vieja-conv',
+         'destino': '/docencia/convocatorias/nueva-conv'})
+    respuesta = cliente.get('/docencia/convocatorias/vieja-conv')
+    assert respuesta.status_code == 301
+    assert respuesta.headers['Location'].endswith('/docencia/convocatorias/nueva-conv')

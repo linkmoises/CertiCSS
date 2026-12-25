@@ -1,13 +1,14 @@
 <article class="flex h-full flex-col border border-gray-200 rounded-xl shadow-sm overflow-hidden">
     <div class="relative">
-        <img src="{{ post.imagen_destacada or url_for('static', filename='assets/afiche-generico.jpg') }}" alt="" class="aspect-video w-full object-cover">
+        <img src="{{ post.imagen_destacada or url_for('static', filename='assets/afiche-generico.jpg') }}" alt="{{ post.titulo }}" loading="lazy" class="aspect-video w-full object-cover">
         {% if post.categoria_nombre %}
         <a href="{{ url_for('publicaciones.ver_post_categoria', slug=post.categoria_slug) }}" class="absolute top-0 end-0 rounded-se-xl rounded-es-xl text-xs font-semibold bg-blue-900 text-white py-1.5 px-3 hover:bg-blue-800">{{ post.categoria_nombre }}</a>
         {% endif %}
     </div>
     <div class="flex flex-1 flex-col p-6">
         {% if post.fecha_publicacion_texto %}
-        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Publicado el {{ post.fecha_publicacion_texto }}</p>
+        {% set _fecha_post = post.fecha_orden or post.fecha_programada or post.creado_en %}
+        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Publicado el {% if _fecha_post %}<time datetime="{{ (_fecha_post|string)[:10] }}">{{ post.fecha_publicacion_texto }}</time>{% else %}{{ post.fecha_publicacion_texto }}{% endif %}</p>
         {% endif %}
         <h2 class="mt-1 text-xl font-bold text-gray-800">
             <a class="hover:text-blue-800" href="{{ url_for('publicaciones.ver_post', slug=post.slug) }}">{{ post.titulo }}</a>

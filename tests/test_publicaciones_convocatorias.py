@@ -513,3 +513,24 @@ def test_listado_ordena_por_fecha_cierre_ascendente(cliente):
     assert b'/editar' in datos
     assert b'/publicar' in datos
     assert b'/eliminar' in datos
+
+
+# --- Redireccion al cambiar el slug de una convocatoria publicada (S7) ---
+
+def test_editar_convocatoria_publicada_registra_redireccion_al_cambiar_slug(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _entrar(cliente)
+    assert _crear_convocatoria(cliente, titulo='Conv vieja', slug='conv-vieja-seo',
+                               estado='publicada').status_code == 302
+    doc = pub_services.convocatorias.docs[0]
+    respuesta = cliente.post(
+        f"/tablero/publicaciones/convocatorias/{doc['_id']}/editar", data={
+            'titulo': 'Conv nueva', 'slug': 'conv-nueva-seo', 'resumen': 'Resumen',
+            'estado': 'publicada', 'fecha_apertura': '2026-01-01',
+            'fecha_cierre': '2026-02-01', 'fecha_examen': '2026-03-01',
+            'documentos': '', 'cuerpo_html': '<p>X</p>',
+        })
+    assert respuesta.status_code == 302
+    pares = [(d['origen'], d['destino']) for d in pub_services.redirecciones.docs]
+    assert ('/docencia/convocatorias/conv-vieja-seo',
+            '/docencia/convocatorias/conv-nueva-seo') in pares

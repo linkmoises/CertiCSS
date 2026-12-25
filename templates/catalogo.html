@@ -2,7 +2,6 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Catálogo de Eventos Académicos - DENADOI CertiCSS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
     <!-- Roboto: tipografía del encabezado/pie de css.gob.pa -->
@@ -14,6 +13,9 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='assets/favicons/apple-touch-icon.png') }}" />
     <meta name="apple-mobile-web-app-title" content="CertiCSS" />
     <link rel="manifest" href="{{ url_for('static', filename='assets/favicons/site.webmanifest') }}" />
+    {% set seo_titulo = 'Catálogo de Eventos Académicos' ~ (' (página ' ~ page ~ ')' if page > 1 else '') ~ ' - DENADOI CertiCSS' %}
+    {% set seo_descripcion = 'Catálogo de eventos académicos de educación continua de la Caja de Seguro Social, por región y unidad ejecutora.' %}
+    {% include '_head_seo.html' %}
 {% if UMAMI_URL %}
     {{ UMAMI_URL | safe }}
 {% endif %}

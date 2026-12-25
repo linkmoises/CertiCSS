@@ -156,7 +156,8 @@ def _procesar_guardado(pagina_existente):
         or ''
     )
     contenido = sanitizar_html(
-        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)))
+        services.normalizar_parrafos(services.reparar_html_codificado(contenido_crudo)),
+        nivel_minimo_encabezado=2, nivel_maximo_encabezado=3)
 
     estado = (request.form.get('estado') or 'borrador').strip()
     if estado not in ('borrador', 'publicada'):
@@ -187,7 +188,11 @@ def _procesar_guardado(pagina_existente):
     }
 
     if editando:
+        url_anterior = construir_url_pagina(pagina_existente)
         services.paginas.update_one({'_id': pagina_existente.get('_id')}, {'$set': datos})
+        if pagina_existente.get('estado') == 'publicada' and estado == 'publicada':
+            url_nueva = construir_url_pagina({**pagina_existente, **datos})
+            services.registrar_redireccion(url_anterior, url_nueva)
         log_event(f'Página de publicación actualizada: {titulo} (/{slug}).')
         flash('Página actualizada correctamente.', 'success')
     else:

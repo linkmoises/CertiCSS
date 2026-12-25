@@ -1,16 +1,16 @@
 <article class="border border-gray-200 rounded-xl shadow-sm overflow-hidden">
     <div class="relative">
-        <img src="{{ convocatoria.imagen_destacada or url_for('static', filename='assets/afiche-generico.jpg') }}" alt="" class="aspect-video w-full object-cover">
+        <img src="{{ convocatoria.imagen_destacada or url_for('static', filename='assets/afiche-generico.jpg') }}" alt="{{ convocatoria.titulo }}" loading="lazy" class="aspect-video w-full object-cover">
         <span class="absolute top-0 end-0 rounded-se-xl rounded-es-xl text-xs font-medium bg-gray-800 text-white py-1.5 px-3 dark:bg-neutral-900">{{ convocatoria.estado_derivado }}</span>
     </div>
     <div class="p-6">
         <div class="flex items-start gap-4">
             {% if convocatoria.fecha_examen %}
-            <div class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight">
+            <time datetime="{{ (convocatoria.fecha_examen|string)[:10] }}" class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight">
                 <span class="bg-blue-900 py-1 text-xs font-bold text-white">{{ convocatoria.examen_anio }}</span>
                 <span class="pt-1 text-2xl font-bold text-gray-900">{{ convocatoria.examen_dia }}</span>
                 <span class="pb-1 text-xs font-semibold uppercase text-gray-500">{{ convocatoria.examen_mes }}</span>
-            </div>
+            </time>
             {% endif %}
             <div>
                 <h3 class="text-xl font-bold text-gray-800">

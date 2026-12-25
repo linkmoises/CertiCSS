@@ -1,0 +1,43 @@
+{# Metadatos SEO compartidos de las paginas publicas.
+   Variables opcionales (fijar con {% set %} antes del include):
+   - seo_titulo: titulo completo de la pagina (incluye el sufijo «- DENADOI CertiCSS»)
+   - seo_descripcion: meta description / descripcion social
+   - seo_tipo: og:type ('website' por defecto; 'article' en posts)
+   - seo_url / seo_canonical: URL absoluta (por defecto BASE_URL + request.path)
+   - seo_imagen: URL absoluta de la imagen social (por defecto la generica del sitio)
+   - seo_noindex: si es true se emite robots noindex,follow
+   - seo_publicado_iso / seo_modificado_iso: fechas ISO para article:*
+   - seo_jsonld: dict/list serializable a application/ld+json #}
+{% set seo_titulo = seo_titulo | default('DENADOI - CertiCSS') %}
+{% set seo_descripcion = seo_descripcion | default('Plataforma de educación continua y eventos académicos del Departamento Nacional de Docencia e Investigación de la Caja de Seguro Social.') %}
+{% set seo_tipo = seo_tipo | default('website') %}
+{% set seo_url = seo_url | default(BASE_URL.rstrip('/') + request.path) %}
+{% set seo_canonical = seo_canonical | default(seo_url) %}
+{% set seo_imagen = seo_imagen | default(BASE_URL.rstrip('/') + url_for('static', filename='assets/og-certicss.jpg')) %}
+    <title>{{ seo_titulo }}</title>
+    <meta name="description" content="{{ seo_descripcion }}">
+    <link rel="canonical" href="{{ seo_canonical }}">
+{% if seo_noindex %}
+    <meta name="robots" content="noindex, follow">
+{% endif %}
+    <meta property="og:type" content="{{ seo_tipo }}">
+    <meta property="og:locale" content="es_PA">
+    <meta property="og:site_name" content="DENADOI CertiCSS">
+    <meta property="og:title" content="{{ seo_titulo }}">
+    <meta property="og:description" content="{{ seo_descripcion }}">
+    <meta property="og:url" content="{{ seo_url }}">
+    <meta property="og:image" content="{{ seo_imagen }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ seo_titulo }}">
+    <meta name="twitter:description" content="{{ seo_descripcion }}">
+    <meta name="twitter:image" content="{{ seo_imagen }}">
+    <meta name="twitter:url" content="{{ seo_url }}">
+{% if seo_publicado_iso %}
+    <meta property="article:published_time" content="{{ seo_publicado_iso }}">
+{% endif %}
+{% if seo_modificado_iso %}
+    <meta property="article:modified_time" content="{{ seo_modificado_iso }}">
+{% endif %}
+{% if seo_jsonld %}
+    <script type="application/ld+json">{{ seo_jsonld | tojson | safe }}</script>
+{% endif %}

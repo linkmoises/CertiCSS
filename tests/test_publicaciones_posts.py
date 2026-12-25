@@ -584,3 +584,20 @@ def test_listado_categorias_muestra_nombres(cliente):
     assert respuesta.status_code == 200
     assert b'Visible Categoria' in respuesta.data
     assert b'visible-categoria' in respuesta.data
+
+
+# --- Redireccion al cambiar el slug de un post publicado (S7) ---
+
+def test_editar_post_publicado_registra_redireccion_al_cambiar_slug(cliente):
+    pub_services.redirecciones = FakeCollection()
+    _entrar(cliente)
+    assert _crear_post(cliente, titulo='Nota vieja', slug='nota-vieja-seo',
+                       estado='publicado').status_code == 302
+    doc = pub_services.posts.docs[0]
+    respuesta = cliente.post(f"/tablero/publicaciones/posts/{doc['_id']}/editar", data={
+        'titulo': 'Nota nueva', 'slug': 'nota-nueva-seo', 'resumen': 'Resumen',
+        'estado': 'publicado', 'fecha_programada': '', 'cuerpo_html': '<p>X</p>',
+    })
+    assert respuesta.status_code == 302
+    pares = [(d['origen'], d['destino']) for d in pub_services.redirecciones.docs]
+    assert ('/prensa/nota-vieja-seo', '/prensa/nota-nueva-seo') in pares

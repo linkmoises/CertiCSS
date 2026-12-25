@@ -21,10 +21,12 @@ import calendar as _calendario_fb
 import re as _re
 from datetime import date, datetime, timedelta
 
-from flask import Response, abort, redirect, render_template, request, url_for
+from flask import Response, abort, current_app, redirect, render_template, request, url_for
 
 from app.publicaciones import publicaciones_bp
 from app.publicaciones import services
+from app.rich_text import sanitizar_html
+from app.seo import construir_sitemap_xml
 
 MESES_ES = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -52,6 +54,159 @@ def _fecha_date(valor):
             except ValueError:
                 return None
     return None
+
+
+def _iso_panama(valor):
+    """ISO para JSON-LD de una fecha/hora en hora de Panamá (naive = -05:00)."""
+    fecha = services._a_datetime_naivo(valor)
+    if fecha is None:
+        solo_fecha = _fecha_date(valor)
+        return solo_fecha.isoformat() if solo_fecha else ''
+    return fecha.isoformat() + '-05:00'
+
+
+def _iso_utc(valor):
+    """ISO para JSON-LD de un timestamp naíf guardado en UTC (actualizado_en)."""
+    if valor is None:
+        return ''
+    if isinstance(valor, datetime):
+        if valor.tzinfo is not None:
+            return valor.isoformat()
+        return valor.isoformat() + '+00:00'
+    fecha = _fecha_date(valor)
+    return fecha.isoformat() if fecha else ''
+
+
+def _sanitizar_publico(html_texto):
+    """Saneado de render: el contenido de publicaciones admite solo h2/h3.
+
+    En guardia (al publicar) ya se aplica el mismo rango; esto degrada
+    también el contenido legado con <h1>/<h4> sin tocar mensajería.
+    """
+    return sanitizar_html(
+        html_texto, nivel_minimo_encabezado=2, nivel_maximo_encabezado=3)
+
+
+def _redirigir_si_registrada(origen):
+    """301 a la URL nueva si el slug/ruta anterior quedó registrado (S7)."""
+    destino = services.destino_redireccion(origen)
+    if destino:
+        return redirect(destino, code=301)
+    return None
+
+
+def _url_absoluta(ruta):
+    base = (current_app.config.get('BASE_URL') or '').rstrip('/') if current_app else ''
+    if not base:
+        base = request.host_url.rstrip('/')
+    return base + (ruta if ruta.startswith('/') else '/' + ruta)
+
+
+def _og_imagen_absoluta(imagen_destacada):
+    if imagen_destacada:
+        return _url_absoluta(imagen_destacada)
+    return _url_absoluta(url_for('static', filename='assets/og-certicss.jpg'))
+
+
+def _lista_breadcrumb(elementos):
+    """elementos: [(nombre, ruta_absoluta)]. Devuelve el dict BreadcrumbList."""
+    return {
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {'@type': 'ListItem', 'position': i + 1, 'name': nombre, 'item': url}
+            for i, (nombre, url) in enumerate(elementos)
+        ],
+    }
+
+
+def _jsonld_pagina(pagina, ancestros, url_publica, descripcion, modificado_iso):
+    ruta = ''
+    elementos = [('Inicio', _url_absoluta('/'))]
+    for ancestro in ancestros:
+        ruta += '/' + (ancestro.get('slug') or '')
+        elementos.append((ancestro.get('titulo') or '', _url_absoluta(ruta)))
+    elementos.append((pagina.get('titulo') or '', _url_absoluta(url_publica)))
+    datos = {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        'name': pagina.get('titulo') or '',
+        'description': descripcion,
+        'url': _url_absoluta(url_publica),
+        'breadcrumb': _lista_breadcrumb(elementos),
+    }
+    if modificado_iso:
+        datos['dateModified'] = modificado_iso
+    return datos
+
+
+def _jsonld_post(post, categorias, descripcion, publicado_iso, modificado_iso):
+    elementos = [('Inicio', _url_absoluta('/'))]
+    for categoria in categorias:
+        elementos.append((categoria.get('nombre') or '',
+                          _url_absoluta(f"/prensa/{categoria.get('slug')}")))
+    elementos.append((post.get('titulo') or '',
+                      _url_absoluta(f"/prensa/{post.get('slug')}")))
+    datos = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        'headline': post.get('titulo') or '',
+        'description': descripcion,
+        'image': [_og_imagen_absoluta(post.get('imagen_destacada'))],
+        'author': {'@type': 'Organization', 'name': 'DENADOI'},
+        'publisher': {
+            '@type': 'Organization',
+            'name': 'DENADOI - CertiCSS',
+            'logo': {'@type': 'ImageObject',
+                     'url': _url_absoluta(url_for(
+                         'static', filename='assets/css-logo.png'))},
+        },
+        'mainEntityOfPage': {'@type': 'WebPage',
+                             'item': _url_absoluta(f"/prensa/{post.get('slug')}")},
+        'breadcrumb': _lista_breadcrumb(elementos),
+    }
+    if publicado_iso:
+        datos['datePublished'] = publicado_iso
+    datos['dateModified'] = modificado_iso or publicado_iso
+    secciones = [c.get('nombre') for c in categorias if c.get('nombre')]
+    if secciones:
+        datos['articleSection'] = secciones
+    return datos
+
+
+def _jsonld_convocatoria(convocatoria, descripcion):
+    elementos = [
+        ('Inicio', _url_absoluta('/')),
+        ('Convocatorias', _url_absoluta('/docencia/convocatorias')),
+        (convocatoria.get('titulo') or '',
+         _url_absoluta(f"/docencia/convocatorias/{convocatoria.get('slug')}")),
+    ]
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        'name': convocatoria.get('titulo') or '',
+        'description': descripcion,
+        'url': _url_absoluta(f"/docencia/convocatorias/{convocatoria.get('slug')}"),
+        'breadcrumb': _lista_breadcrumb(elementos),
+    }
+
+
+def _jsonld_coleccion(nombre, ruta, descripcion, items, breadcrumb):
+    """CollectionPage con ItemList; items: [(nombre, ruta)] de la pagina actual."""
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        'name': nombre,
+        'description': descripcion,
+        'url': _url_absoluta(ruta),
+        'breadcrumb': _lista_breadcrumb(breadcrumb),
+        'mainEntity': {
+            '@type': 'ItemList',
+            'itemListElement': [
+                {'@type': 'ListItem', 'position': i + 1, 'name': n, 'url': _url_absoluta(u)}
+                for i, (n, u) in enumerate(items)
+            ],
+        },
+    }
 
 
 _RE_ENCABEZADO = _re.compile(r'<(h[23])(\s[^>]*)?>(.*?)</\1>', _re.S | _re.I)
@@ -113,11 +268,21 @@ def render_pagina_publica(segmentos):
     """Resuelve y renderiza una pagina publica; 404 si no existe publicada."""
     pagina = services.resolver_pagina_publica(segmentos)
     if pagina is None:
+        redireccion = _redirigir_si_registrada('/' + '/'.join(segmentos))
+        if redireccion is not None:
+            return redireccion
         abort(404)
     pagina = dict(pagina)
     pagina['contenido'] = services.normalizar_parrafos(pagina.get('contenido') or '')
     contenido, indice = _indice_contenido(pagina.get('contenido') or '')
+    contenido = _sanitizar_publico(contenido)
+    seo_descripcion = services.texto_para_descripcion('', contenido)
     hermanas, hijas = _paginas_relacionadas(pagina)
+    fecha_mod = pagina.get('actualizado_en') or pagina.get('creado_en')
+    fecha_mod_date = _fecha_date(fecha_mod)
+    ancestros = services.cadena_ancestros(pagina)
+    url_publica = services.construir_url_pagina(pagina)
+    modificado_iso = _iso_utc(fecha_mod)
     return render_template(
         'publico_pagina.html',
         pagina=pagina,
@@ -125,8 +290,14 @@ def render_pagina_publica(segmentos):
         indice=indice,
         hermanas=hermanas,
         hijas=hijas,
-        ancestros=services.cadena_ancestros(pagina),
-        url_publica=services.construir_url_pagina(pagina),
+        ancestros=ancestros,
+        url_publica=url_publica,
+        seo_descripcion=seo_descripcion,
+        seo_modificado_iso=modificado_iso,
+        fecha_actualizacion_texto=_fecha_larga(fecha_mod),
+        fecha_actualizacion_iso=fecha_mod_date.isoformat() if fecha_mod_date else '',
+        seo_jsonld=_jsonld_pagina(
+            pagina, ancestros, url_publica, seo_descripcion, modificado_iso),
     )
 
 
@@ -154,7 +325,10 @@ def ver_pagina_investigacion(ruta):
 
 def _renderizar_post_publico(post):
     post = dict(post)
-    post['contenido'] = services.normalizar_parrafos(post.get('contenido') or '')
+    post['contenido'] = _sanitizar_publico(
+        services.normalizar_parrafos(post.get('contenido') or ''))
+    seo_descripcion = services.texto_para_descripcion(
+        post.get('resumen') or '', post.get('contenido') or '')
     ids_categorias = {str(x) for x in post.get('categoria_ids', [])}
     categorias = [
         c for c in services.categorias.find({})
@@ -208,11 +382,21 @@ def _renderizar_post_publico(post):
                 if id_categoria in {str(x) for x in (p.get('categoria_ids') or [])})
             categorias_explorar.append(item)
 
+    fecha_post_date = _fecha_date(fecha_post)
+    publicado_iso = _iso_panama(fecha_post)
+    modificado_iso = _iso_utc(post.get('actualizado_en'))
     return render_template('publico_post.html', post=post, categorias=categorias,
                            fecha_post_texto=fecha_post_texto,
                            contenido_relacionado=contenido_relacionado,
                            categorias_explorar=categorias_explorar,
-                           categorias_actuales_ids=ids_categorias)
+                           categorias_actuales_ids=ids_categorias,
+                           seo_descripcion=seo_descripcion,
+                           seo_publicado_iso=publicado_iso,
+                           seo_modificado_iso=modificado_iso,
+                           fecha_post_iso=fecha_post_date.isoformat() if fecha_post_date else '',
+                           seo_jsonld=_jsonld_post(
+                               post, categorias, seo_descripcion,
+                               publicado_iso, modificado_iso))
 
 
 def _renderizar_categoria_publica(categoria):
@@ -225,6 +409,7 @@ def _renderizar_categoria_publica(categoria):
     posts.sort(key=lambda p: (p.get('titulo') or '').lower())
     pagina_items, total, total_paginas, pagina_actual = services.paginar_lista(
         posts, request.args.get('page', type=int) or 1)
+    nombre_categoria = categoria.get('nombre') or ''
     return render_template(
         'publico_post_categoria.html',
         categoria=categoria,
@@ -232,6 +417,16 @@ def _renderizar_categoria_publica(categoria):
         pagina=pagina_actual,
         total_paginas=total_paginas,
         total_posts=total,
+        seo_jsonld=_jsonld_coleccion(
+            nombre_categoria,
+            f"/prensa/{categoria.get('slug')}",
+            f'Publicaciones de prensa de DENADOI en la categoría {nombre_categoria}.',
+            [(p.get('titulo') or '', f"/prensa/{p.get('slug')}")
+             for p in pagina_items],
+            [('Inicio', _url_absoluta('/')),
+             ('Prensa', _url_absoluta('/prensa')),
+             (nombre_categoria,
+              _url_absoluta(f"/prensa/{categoria.get('slug')}"))]),
     )
 
 
@@ -252,6 +447,9 @@ def ver_prensa_slug(slug):
     post = services.posts.find_one({'slug': slug}) if services.posts is not None else None
     if post and services.es_post_publico(post):
         return _renderizar_post_publico(post)
+    redireccion = _redirigir_si_registrada(f'/prensa/{slug}')
+    if redireccion is not None:
+        return redireccion
     abort(404)
 
 
@@ -316,6 +514,14 @@ def prensa_publica():
         pagina=pagina_actual,
         total_paginas=total_paginas,
         total_entidades=total,
+        seo_jsonld=_jsonld_coleccion(
+            'Prensa',
+            '/prensa',
+            'Notas y publicaciones del Departamento Nacional de Docencia e '
+            'Investigación de la Caja de Seguro Social.',
+            [(p.get('titulo') or '', f"/prensa/{p.get('slug')}")
+             for p in pagina_items],
+            [('Inicio', _url_absoluta('/')), ('Prensa', _url_absoluta('/prensa'))]),
     )
 
 
@@ -419,8 +625,20 @@ def listar_convocatorias_publico():
     if proximamente:
         grupos.append({'clave': 'proximamente', 'mes': 'Próximamente', 'convocatorias': proximamente})
 
+    items = [(c.get('titulo') or '', f"/docencia/convocatorias/{c.get('slug')}")
+             for grupo in grupos for c in grupo['convocatorias']]
     return render_template('publico_convocatorias.html', grupos=grupos,
-                           total_archivadas=len(archivadas))
+                           total_archivadas=len(archivadas),
+                           seo_jsonld=_jsonld_coleccion(
+                               'Convocatorias',
+                               '/docencia/convocatorias',
+                               'Convocatorias vigentes y próximas del Departamento '
+                               'Nacional de Docencia e Investigación de la Caja de '
+                               'Seguro Social.',
+                               items,
+                               [('Inicio', _url_absoluta('/')),
+                                ('Convocatorias',
+                                 _url_absoluta('/docencia/convocatorias'))]))
 
 
 @publicaciones_bp.route('/docencia/convocatorias/archivo',
@@ -448,6 +666,16 @@ def archivo_convocatorias_publico():
         pagina=pagina_actual,
         total_paginas=total_paginas,
         total_entidades=total,
+        seo_jsonld=_jsonld_coleccion(
+            'Archivo de convocatorias',
+            '/docencia/convocatorias/archivo',
+            'Histórico de convocatorias finalizadas del Departamento Nacional '
+            'de Docencia e Investigación de la Caja de Seguro Social.',
+            [(c.get('titulo') or '', f"/docencia/convocatorias/{c.get('slug')}")
+             for c in pagina_items],
+            [('Inicio', _url_absoluta('/')),
+             ('Convocatorias', _url_absoluta('/docencia/convocatorias')),
+             ('Archivo', _url_absoluta('/docencia/convocatorias/archivo'))]),
     )
 
 
@@ -455,10 +683,15 @@ def archivo_convocatorias_publico():
 def ver_convocatoria(slug):
     convocatoria = services.convocatorias.find_one({'slug': slug})
     if not convocatoria or convocatoria.get('estado') != 'publicada':
+        redireccion = _redirigir_si_registrada(f'/docencia/convocatorias/{slug}')
+        if redireccion is not None:
+            return redireccion
         abort(404)
     convocatoria = dict(convocatoria)
-    convocatoria['contenido'] = services.normalizar_parrafos(
-        convocatoria.get('contenido') or '')
+    convocatoria['contenido'] = _sanitizar_publico(services.normalizar_parrafos(
+        convocatoria.get('contenido') or ''))
+    seo_descripcion = services.texto_para_descripcion(
+        convocatoria.get('resumen') or '', convocatoria.get('contenido') or '')
     estado_derivado = services.estado_convocatoria(convocatoria)
     # Mismo bloque de calendario de pared que las tarjetas del listado
     fecha_examen = _fecha_date(convocatoria.get('fecha_examen'))
@@ -475,6 +708,8 @@ def ver_convocatoria(slug):
         estado_derivado=estado_derivado,
         documentos=documentos,
         calendario=calendario,
+        seo_descripcion=seo_descripcion,
+        seo_jsonld=_jsonld_convocatoria(convocatoria, seo_descripcion),
     )
 
 
@@ -491,4 +726,89 @@ def descargar_convocatoria_ics(slug):
     cuerpo = services.generar_ics(convocatoria, url_detalle)
     respuesta = Response(cuerpo, mimetype='text/calendar; charset=utf-8')
     respuesta.headers['Content-Disposition'] = f'attachment; filename="{slug}.ics"'
+    return respuesta
+
+
+# --- Sitemap (S1) ---
+
+RUTAS_ESTATICAS_SEO = [
+    '/',
+    '/nosotros',
+    '/docencia',
+    '/investigacion',
+    '/prensa',
+    '/docencia/convocatorias',
+    '/contacto',
+    '/politica-privacidad',
+    '/coordinadores-docentes',
+    '/nosotros/imagen-del-medico',
+    '/nosotros/vision-mision-odontologo',
+    '/catalogo/1',
+]
+
+
+def _base_seo():
+    base = (current_app.config.get('BASE_URL') or '') if current_app else ''
+    return base.rstrip('/') or request.host_url.rstrip('/')
+
+
+def _lastmod(*valores):
+    for valor in valores:
+        fecha = _fecha_date(valor)
+        if fecha:
+            return fecha.isoformat()
+    return ''
+
+
+@publicaciones_bp.route('/sitemap.xml', endpoint='sitemap_publico', methods=['GET'])
+def sitemap_publico():
+    """Sitemap dinámico: estáticas, páginas, posts, categorías y convocatorias."""
+    base = _base_seo()
+    entradas = []
+    vistas = set()
+
+    def agregar(ruta, lastmod=''):
+        ruta = ruta if ruta.startswith('/') else '/' + ruta
+        loc = base + ruta
+        if loc in vistas:
+            return
+        vistas.add(loc)
+        entrada = {'loc': loc}
+        if lastmod:
+            entrada['lastmod'] = lastmod
+        entradas.append(entrada)
+
+    for ruta in RUTAS_ESTATICAS_SEO:
+        agregar(ruta)
+
+    if services.paginas is not None:
+        for pagina in services.paginas.find({'estado': 'publicada'}):
+            agregar(services.construir_url_pagina(pagina),
+                    _lastmod(pagina.get('actualizado_en'), pagina.get('creado_en')))
+
+    ids_categorias_con_posts = set()
+    if services.posts is not None:
+        for post in services.posts.find({}):
+            if not services.es_post_publico(post):
+                continue
+            ids_categorias_con_posts.update(
+                str(cid) for cid in (post.get('categoria_ids') or []))
+            agregar(f"/prensa/{post.get('slug')}",
+                    _lastmod(post.get('actualizado_en'), post.get('fecha_programada'),
+                             post.get('creado_en')))
+
+    if services.categorias is not None:
+        for categoria in services.categorias.find({}):
+            if str(categoria.get('_id')) in ids_categorias_con_posts:
+                agregar(f"/prensa/{categoria.get('slug')}")
+
+    if services.convocatorias is not None:
+        for convocatoria in services.convocatorias.find({'estado': 'publicada'}):
+            agregar(f"/docencia/convocatorias/{convocatoria.get('slug')}",
+                    _lastmod(convocatoria.get('actualizado_en'),
+                             convocatoria.get('creado_en')))
+
+    respuesta = Response(construir_sitemap_xml(entradas),
+                         mimetype='application/xml; charset=utf-8')
+    respuesta.headers['Cache-Control'] = 'public, max-age=3600'
     return respuesta

@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>{{ convocatoria.titulo }} - DENADOI CertiCSS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+    {% set seo_titulo = convocatoria.titulo ~ ' - DENADOI CertiCSS' %}
+    {% if convocatoria.imagen_destacada %}{% set seo_imagen = BASE_URL.rstrip('/') + convocatoria.imagen_destacada %}{% endif %}
+    {% include '_head_seo.html' %}
 {% if UMAMI_URL %}
     {{ UMAMI_URL | safe }}
 {% endif %}
@@ -44,11 +46,11 @@
                 <span class="rayita-institucional" aria-hidden="true"></span>
                 <div class="mt-2 flex items-start gap-4">
                     {% if convocatoria.fecha_examen %}
-                    <div class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight" aria-label="Examen: {{ (convocatoria.fecha_examen|string)[:10] }}">
+                    <time datetime="{{ (convocatoria.fecha_examen|string)[:10] }}" class="flex w-16 shrink-0 flex-col overflow-hidden rounded-lg border border-gray-200 text-center leading-tight" aria-label="Examen: {{ (convocatoria.fecha_examen|string)[:10] }}">
                         <span class="bg-blue-900 py-1 text-xs font-bold text-white">{{ convocatoria.examen_anio }}</span>
                         <span class="pt-1 text-2xl font-bold text-gray-900">{{ convocatoria.examen_dia }}</span>
                         <span class="pb-1 text-xs font-semibold uppercase text-gray-500">{{ convocatoria.examen_mes }}</span>
-                    </div>
+                    </time>
                     {% endif %}
                     <h1 class="text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ convocatoria.titulo }}</h1>
                 </div>
@@ -63,10 +65,10 @@
                 </div>
                 <dl class="mt-6 space-y-2 text-gray-700">
                     {% if convocatoria.fecha_apertura %}
-                    <div><dt class="font-semibold">Apertura</dt><dd>{{ (convocatoria.fecha_apertura|string)[:10] }}</dd></div>
+                    <div><dt class="font-semibold">Apertura</dt><dd><time datetime="{{ (convocatoria.fecha_apertura|string)[:10] }}">{{ (convocatoria.fecha_apertura|string)[:10] }}</time></dd></div>
                     {% endif %}
                     {% if convocatoria.fecha_cierre %}
-                    <div><dt class="font-semibold">Cierre</dt><dd>{{ (convocatoria.fecha_cierre|string)[:10] }}</dd></div>
+                    <div><dt class="font-semibold">Cierre</dt><dd><time datetime="{{ (convocatoria.fecha_cierre|string)[:10] }}">{{ (convocatoria.fecha_cierre|string)[:10] }}</time></dd></div>
                     {% endif %}
                 </dl>
 

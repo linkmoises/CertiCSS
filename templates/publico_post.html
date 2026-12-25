@@ -2,13 +2,16 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>{{ post.titulo }} - DENADOI CertiCSS</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ version }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}?v={{ version }}">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+    {% set seo_titulo = post.titulo ~ ' - DENADOI CertiCSS' %}
+    {% set seo_tipo = 'article' %}
+    {% if post.imagen_destacada %}{% set seo_imagen = BASE_URL.rstrip('/') + post.imagen_destacada %}{% endif %}
+    {% include '_head_seo.html' %}
 {% if UMAMI_URL %}
     {{ UMAMI_URL | safe }}
 {% endif %}
@@ -53,7 +56,7 @@
                 {% endif %}
                 <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">{{ post.titulo }}</h1>
                 {% if fecha_post_texto %}
-                <p class="mt-2 text-sm text-gray-500">Publicado el {{ fecha_post_texto }}</p>
+                <p class="mt-2 text-sm text-gray-500">Publicado el {% if fecha_post_iso %}<time datetime="{{ fecha_post_iso }}">{{ fecha_post_texto }}</time>{% else %}{{ fecha_post_texto }}{% endif %}</p>
                 {% endif %}
                 {% if puede_editar_publicaciones %}
                 <p class="mt-2 text-sm">
