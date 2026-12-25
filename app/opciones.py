@@ -198,10 +198,11 @@ def roles_permisos(page=1):
         'coordinador-nacional': 2,
         'coordinador-administrativo': 3,
         'coordinador-regional': 4,
-        'subdirector-docencia': 5,
-        'coordinador-local': 6,
-        'coordinador-departamental': 7,
-        'simulacion': 8,  # Agregar simulacion al final
+        'coordinador-regional-administrativo': 5,
+        'subdirector-docencia': 6,
+        'coordinador-local': 7,
+        'coordinador-departamental': 8,
+        'simulacion': 9,  # Agregar simulacion al final
     }
     
     # Obtener todos los usuarios (excluyendo administradores)

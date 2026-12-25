@@ -203,15 +203,16 @@
                                                     if usuario.rol == 'coordinador-administrativo' %}Coordinador de
                                                     Docencia de Unidad Administrativa{% endif %}{% if usuario.rol ==
                                                     'coordinador-regional' %}Coordinador Regional de Docencia e
-                                                    Investigación{% endif %}{% if usuario.rol == 'coordinador-local'
+                                                    Investigación{% endif %}{% if usuario.rol ==
+                                                    'coordinador-regional-administrativo' %}Coordinador Regional
+                                                    Administrativo{% endif %}{% if usuario.rol == 'coordinador-local'
                                                     %}Coordinador Local de Docencia e Investigación{% endif %}{% if
                                                     usuario.rol == 'subdirector-docencia' %}Subdirector de Docencia e
                                                     Investigación{% endif %}{% if usuario.rol ==
                                                     'coordinador-departamental' %}Coordinador de Docencia de Servicio{%
                                                     endif %}{% if usuario.rol in ['simulacion', 'denadoi'] %}{{
                                                     usuario.cargo }}{% endif %}</span>
-                                                <span class="block text-sm italic text-gray-800">{% if usuario.rol ==
-                                                    'coordinador-regional' %}
+                                                <span class="block text-sm italic text-gray-800">{% if usuario.rol in ['coordinador-regional', 'coordinador-regional-administrativo'] %}
                                                     {% set regiones = {
                                                     'css01': 'Región de Salud de Bocas Del Toro',
                                                     'css02': 'Región de Salud de Coclé',

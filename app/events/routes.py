@@ -362,6 +362,7 @@ def _construir_filtros_live(args):
 @roles_required(
     UserRole.COORDINADOR_LOCAL,
     UserRole.COORDINADOR_REGIONAL,
+    UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO,
     UserRole.COORDINADOR_NACIONAL,
     UserRole.SUBDIRECTOR_DOCENCIA,
     UserRole.COORDINADOR_ADMINISTRATIVO,

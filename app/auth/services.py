@@ -15,6 +15,7 @@ class UserRole(str, Enum):
     COORDINADOR_DEPARTAMENTAL = 'coordinador-departamental'
     COORDINADOR_LOCAL = 'coordinador-local'
     COORDINADOR_REGIONAL = 'coordinador-regional'
+    COORDINADOR_REGIONAL_ADMINISTRATIVO = 'coordinador-regional-administrativo'
     COORDINADOR_NACIONAL = 'coordinador-nacional'
     SUBDIRECTOR_DOCENCIA = 'subdirector-docencia'
     COORDINADOR_ADMINISTRATIVO = 'coordinador-administrativo'
@@ -27,6 +28,7 @@ ALLOWED_USER_ROLES: Set[str] = {
     UserRole.COORDINADOR_DEPARTAMENTAL.value,
     UserRole.COORDINADOR_LOCAL.value,
     UserRole.COORDINADOR_REGIONAL.value,
+    UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO.value,
     UserRole.COORDINADOR_NACIONAL.value,
     UserRole.SUBDIRECTOR_DOCENCIA.value,
     UserRole.COORDINADOR_ADMINISTRATIVO.value,
@@ -54,11 +56,13 @@ ROLES_CREABLES: dict = {
         UserRole.COORDINADOR_DEPARTAMENTAL.value,
         UserRole.COORDINADOR_LOCAL.value,
         UserRole.COORDINADOR_REGIONAL.value,
+        UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO.value,
     },
     UserRole.DENADOI.value: {
         UserRole.COORDINADOR_DEPARTAMENTAL.value,
         UserRole.COORDINADOR_LOCAL.value,
         UserRole.COORDINADOR_REGIONAL.value,
+        UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO.value,
         UserRole.COORDINADOR_NACIONAL.value,
         UserRole.SUBDIRECTOR_DOCENCIA.value,
         UserRole.COORDINADOR_ADMINISTRATIVO.value,
