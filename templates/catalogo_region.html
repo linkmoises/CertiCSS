@@ -30,11 +30,7 @@
             <div class="flex flex-col md:flex-row items-center justify-between">
 
                 <div class="w-full md:w-1/2 mb-12 md:mb-0">
-                    <a href="/"><img src="{{ url_for('static', filename='assets/css-logo.png') }}" alt="Logo Caja de Seguro Social" class="h-28 w-28 mb-5"></a>
-                    <h1 class="text-5xl md:text-6xl font-bold mb-6 leading-tight">
-                        Conocimiento.<br>Interacción.<br>Aprendizaje.
-                    </h1>
-                    <p class="text-xl mb-8 text-gray-300">Empoderando la educación continua en los profesionales de la salud en nuestras unidades ejecutoras desde el Departamento Nacional de Docencia e Investigación de la Caja de Seguro Social.</p>
+                    {% include '_hero_encabezado.html' %}
                     <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 mb-8">
                         <a href="/catalogo/1" class="bg-white text-blue-900 font-semibold px-8 py-3 rounded-full hover:bg-blue-100 transition duration-300 text-center">Explorar Eventos</a>
                         <a href="{{ url_for('buscar_certificados') }}" class="border-2 border-white text-white font-semibold px-8 py-3 rounded-full hover:bg-white hover:text-blue-900 transition duration-300 text-center">Buscar Certificado</a>
