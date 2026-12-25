@@ -31,7 +31,9 @@ def test_youtube_legitimo_sobrevive_sin_query():
     out = sanitizar_html(
         '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?tracking=1" '
         'srcdoc="<script>1</script>"></iframe>')
-    assert out == '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>'
+    # SEO (S9): el embed gana title y loading perezoso por defecto.
+    assert out == ('<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" '
+                   'title="Video de YouTube" loading="lazy"></iframe>')
 
 
 def test_post_programado_exactamente_en_ahora():

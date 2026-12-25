@@ -33,10 +33,14 @@ _ID_YT = 'dQw4w9WgXcQ'
 
 # --- Saneador: imágenes ---
 
-def test_img_ruta_raiz_conservada_y_loading_lazy_por_defecto():
-    limpio = sanitizar_html('<p>x</p><img src="/static/uploads/imagenes/a.png" alt="Foto">')
+def test_img_ruta_raiz_conservada_y_primera_eager_el_resto_lazy():
+    # SEO (S9): la primera imagen va eager con prioridad; las demas, lazy.
+    limpio = sanitizar_html(
+        '<p>x</p><img src="/static/uploads/imagenes/a.png" alt="Foto">'
+        '<img src="/static/uploads/imagenes/b.png" alt="Otra">')
     assert 'src="/static/uploads/imagenes/a.png"' in limpio
     assert 'alt="Foto"' in limpio
+    assert 'loading="eager"' in limpio and 'fetchpriority="high"' in limpio
     assert 'loading="lazy"' in limpio
 
 

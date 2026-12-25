@@ -9182,7 +9182,11 @@ load_plugins()
 ###
 @app.route("/robots.txt")
 def robots():
-    return send_from_directory(app.static_folder, "robots.txt")
+    from app.seo import contenido_robots
+    respuesta = app.make_response(
+        contenido_robots(app.config.get('BASE_URL') or BASE_URL))
+    respuesta.headers['Content-Type'] = 'text/plain; charset=utf-8'
+    return respuesta
 
 ###
 ### Errores
