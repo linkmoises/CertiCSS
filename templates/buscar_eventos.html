@@ -147,7 +147,7 @@
                                 {% for evento in resultados %}
                                 {% set es_admin = current_user.rol == 'administrador' %}
                                 {% set es_denadoi = current_user.rol == 'denadoi' %}
-                                {% set es_autor = current_user.id|string == evento.autor|string %}
+                                {% set es_autor = (current_user.id|string == evento.autor|string or current_user.id|string == evento.creado_por|string) %}
                                 {% set es_organizador = evento.es_organizador %}
                                 {% set puede_editar = es_admin or (evento.estado_evento != 'cerrado' and (es_denadoi or es_autor or es_organizador)) %}
                                 <tr class="bg-white hover:bg-gray-50">

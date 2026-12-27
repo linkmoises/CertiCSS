@@ -211,7 +211,8 @@
                                                     usuario.rol == 'subdirector-docencia' %}Subdirector de Docencia e
                                                     Investigación{% endif %}{% if usuario.rol ==
                                                     'coordinador-departamental' %}Coordinador de Docencia de Servicio{%
-                                                    endif %}{% if usuario.rol in ['simulacion', 'denadoi'] %}{{
+                                                    endif %}{% if usuario.rol == 'secretario-docencia'
+                                                    %}Secretario(a) de Docencia{% endif %}{% if usuario.rol in ['simulacion', 'denadoi'] %}{{
                                                     usuario.cargo }}{% endif %}</span>
                                                 <span class="block text-sm italic text-gray-800">{% if usuario.rol in ['coordinador-regional', 'coordinador-regional-administrativo'] %}
                                                     {% set regiones = {

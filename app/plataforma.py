@@ -156,7 +156,7 @@ def puede_calificar_evento(evento):
     if getattr(current_user, "rol", None) in ("administrador", "denadoi"):
         return True
     try:
-        if str(current_user.id) == str(evento.get("autor")):
+        if (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))):
             return True
     except Exception:
         pass

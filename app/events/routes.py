@@ -249,7 +249,10 @@ def mis_eventos(page=1):
     
     eventos_por_pagina = 20
     filtro = {
-        "autor": current_user.id,
+        "$or": [
+            {"autor": current_user.id},
+            {"creado_por": current_user.id},
+        ],
         'registro_abierto': {'$ne': True}
     }
     
@@ -365,6 +368,7 @@ def _construir_filtros_live(args):
     UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO,
     UserRole.COORDINADOR_NACIONAL,
     UserRole.SUBDIRECTOR_DOCENCIA,
+    UserRole.SECRETARIO_DOCENCIA,
     UserRole.COORDINADOR_ADMINISTRATIVO,
     UserRole.DENADOI,
     UserRole.SIMULACION,
@@ -453,7 +457,10 @@ def eventos_live(page=1):
 @events_bp.route('/eventos/nuevo', methods=['GET', 'POST'])
 @login_required
 def crear_evento():
-    from app.events.services import obtener_codigo_unico, get_collection_eventos, error_tipo_graduacion
+    from app.events.services import (
+        obtener_codigo_unico, get_collection_eventos, error_tipo_graduacion,
+        get_collection_usuarios, obtener_equipo_docente_por_unidad,
+    )
     from app import app
     import os
     from PIL import Image
@@ -471,6 +478,7 @@ def crear_evento():
             'carga_horaria': request.args.get('carga_horaria', ''),
             'descripcion': request.args.get('descripcion', ''),
             'dias_programados': request.args.get('dias_programados', ''),
+            'responsable_evento': request.args.get('responsable_evento', ''),
         }
 
     if request.method == 'POST':
@@ -483,6 +491,21 @@ def crear_evento():
         carga_horaria = request.form['carga_horaria'].strip()
         modalidad = request.form['modalidad']
         descripcion = request.form['descripcion']
+        responsable_evento_id = (request.form.get('responsable_evento') or '').strip()
+        from app.events.services import resolver_autor_creacion_evento
+        autor_evento_id, error_responsable = resolver_autor_creacion_evento(
+            responsable_evento_id, unidad_ejecutora, region, current_user,
+            collection_usuarios=get_collection_usuarios(),
+        )
+        if error_responsable:
+            flash(error_responsable, 'danger')
+            return redirect(url_for('events.crear_evento',
+                                    nombre=nombre, region=region,
+                                    unidad_ejecutora=unidad_ejecutora,
+                                    lugar=lugar, tipo=tipo, cupos=cupos,
+                                    carga_horaria=carga_horaria,
+                                    modalidad=modalidad, descripcion=descripcion,
+                                    responsable_evento=responsable_evento_id))
         error_graduacion = error_tipo_graduacion(tipo, rol=current_user.rol)
         if error_graduacion:
             flash(error_graduacion, 'danger')
@@ -491,7 +514,8 @@ def crear_evento():
                                     unidad_ejecutora=unidad_ejecutora,
                                     lugar=lugar, tipo=tipo, cupos=cupos,
                                     carga_horaria=carga_horaria,
-                                    modalidad=modalidad, descripcion=descripcion))
+                                    modalidad=modalidad, descripcion=descripcion,
+                                    responsable_evento=responsable_evento_id))
         if not carga_horaria or not carga_horaria.isdigit() or int(carga_horaria) < 1:
             flash('La carga horaria debe ser un número entero válido mayor a cero.', 'danger')
             return redirect(url_for('events.crear_evento',
@@ -499,7 +523,8 @@ def crear_evento():
                                     unidad_ejecutora=unidad_ejecutora,
                                     lugar=lugar, tipo=tipo, cupos=cupos,
                                     carga_horaria=carga_horaria,
-                                    modalidad=modalidad, descripcion=descripcion))
+                                    modalidad=modalidad, descripcion=descripcion,
+                                    responsable_evento=responsable_evento_id))
         checkin_masivo = request.form.get('checkin_masivo') == 'on'
         concurso_poster = request.form.get('concurso_poster') == 'on'
         registro_abierto = request.form.get('registro_abierto') == 'on'
@@ -527,7 +552,8 @@ def crear_evento():
                                     lugar=lugar, tipo=tipo, cupos=cupos,
                                     carga_horaria=carga_horaria,
                                     modalidad=modalidad, descripcion=descripcion,
-                                    dias_programados=dias_texto))
+                                    dias_programados=dias_texto,
+                                    responsable_evento=responsable_evento_id))
         dias_programados = dias_canonicos or [
             d.isoformat() for d in dias_programados_por_defecto(fecha_inicio, fecha_fin)]
 
@@ -543,7 +569,8 @@ def crear_evento():
                                     unidad_ejecutora=unidad_ejecutora,
                                     lugar=lugar, tipo=tipo, cupos=cupos,
                                     carga_horaria=carga_horaria,
-                                    modalidad=modalidad, descripcion=descripcion))
+                                    modalidad=modalidad, descripcion=descripcion,
+                                    responsable_evento=responsable_evento_id))
 
         codigo = obtener_codigo_unico(get_collection_eventos())
 
@@ -617,7 +644,8 @@ def crear_evento():
             'certificado': certificado_path if certificado_file else None,
             'constancia': constancia_path if constancia_file else None,
             'timestamp': timestamp,
-            'autor': current_user.id,
+            'autor': autor_evento_id,
+            'creado_por': current_user.id,
             'checkin_masivo': checkin_masivo,
             'concurso_poster': concurso_poster,
             'registro_abierto': registro_abierto,
@@ -631,7 +659,11 @@ def crear_evento():
         log_event(f"Usuario [{current_user.email}] ha creado el evento {codigo} exitosamente.")
         return redirect(url_for('events.mis_eventos'))
 
-    return render_template('crear_evento.html', prefill=prefill)
+    equipo_docente_por_unidad = {}
+    if current_user.rol == UserRole.SECRETARIO_DOCENCIA.value:
+        equipo_docente_por_unidad = obtener_equipo_docente_por_unidad()
+    return render_template('crear_evento.html', prefill=prefill,
+                           equipo_docente_por_unidad=equipo_docente_por_unidad)
 
 
 @events_bp.route('/eventos/<codigo_evento>/copiar')
@@ -1020,7 +1052,7 @@ def eliminar_evento(codigo_evento):
         flash("No puede eliminar un evento padre que tiene eventos hijos asignados.", "danger")
         return redirect(url_for('events.ver_evento', codigo_evento=codigo_evento))
 
-    es_autor = str(current_user.id) == str(evento.get('autor'))
+    es_autor = (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por')))
     total_participantes = collection_participantes.count_documents({"codigo_evento": codigo_evento})
 
     if current_user.rol != 'administrador' and not (es_autor and total_participantes == 0):
@@ -1055,7 +1087,10 @@ def listar_eventos_digitales(page=1):
         }
     else:
         filtro = {
-            "autor": current_user.id,
+            "$or": [
+                {"autor": current_user.id},
+                {"creado_por": current_user.id},
+            ],
             "lms_activo": True,
             'registro_abierto': {'$ne': True}
         }
@@ -1120,7 +1155,10 @@ def mis_sesiones_docentes(page=1):
     
     eventos_por_pagina = 20
     filtro = {
-        "autor": current_user.id,
+        "$or": [
+            {"autor": current_user.id},
+            {"creado_por": current_user.id},
+        ],
         'registro_abierto': {'$ne': True},
         "tipo": "Sesión Docente"
     }
@@ -1387,6 +1425,10 @@ def crear_evento_padre():
     import os
     from PIL import Image
 
+    if current_user.rol == UserRole.SECRETARIO_DOCENCIA.value:
+        flash('El rol secretaría no puede crear eventos padre.', 'danger')
+        return redirect(url_for('events.mis_eventos'))
+
     if request.method == 'POST':
         nombre = request.form['nombre']
         region = request.form['region']
@@ -1478,6 +1520,7 @@ def crear_evento_padre():
             'constancia': constancia_path,
             'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
             'autor': current_user.id,
+            'creado_por': current_user.id,
             'checkin_masivo': False,
             'concurso_poster': False,
             'registro_abierto': False,

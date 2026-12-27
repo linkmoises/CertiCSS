@@ -91,12 +91,30 @@
                         </div>
 
                         <div class="sm:col-span-9">
-                            <select id="unidad_ejecutora" name="unidad_ejecutora"
+                            <select id="unidad_ejecutora" name="unidad_ejecutora" onchange="actualizarResponsables()"
                                 class="py-2 px-3 pe-9 block w-full sm:w-auto border-gray-200 shadow-sm -mt-px -ms-px first:rounded-t-lg last:rounded-b-lg sm:first:rounded-s-lg sm:mt-0 sm:first:ms-0 sm:first:rounded-se-none sm:last:rounded-es-none sm:last:rounded-e-lg text-sm relative focus:z-10 focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400 dark:placeholder-neutral-500 dark:focus:ring-neutral-600"
                                 required data-prefill="{{ prefill.unidad_ejecutora | default('') }}">
                                 <option value="">Seleccione una unidad ejecutora</option>
                             </select>
                         </div>
+
+                        {% if current_user.rol == 'secretario-docencia' %}
+                        <div class="sm:col-span-3">
+                            <label for="responsable_evento"
+                                class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">
+                                Coordinador responsable
+                            </label>
+                        </div>
+
+                        <div class="sm:col-span-9">
+                            <select id="responsable_evento" name="responsable_evento"
+                                class="py-2 px-3 pe-9 block w-full sm:w-auto border-gray-200 shadow-sm -mt-px -ms-px first:rounded-t-lg last:rounded-b-lg sm:first:rounded-s-lg sm:mt-0 sm:first:ms-0 sm:first:rounded-se-none sm:last:rounded-es-none sm:last:rounded-e-lg text-sm relative focus:z-10 focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400 dark:placeholder-neutral-500 dark:focus:ring-neutral-600"
+                                required data-prefill="{{ prefill.responsable_evento | default('', true) }}">
+                                <option value="">Seleccione el coordinador responsable</option>
+                            </select>
+                            <p class="text-xs text-gray-500 mt-1">El responsable elegido figurará como organizador y firmará los documentos del evento.</p>
+                        </div>
+                        {% endif %}
 
                         <div class="sm:col-span-3">
                             <label for="lugar" class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">
@@ -721,6 +739,33 @@
 <script>
     const unidadesPorProvincia = {{ unidades_por_region | default({}) | tojson }};
     const unidadesJerarquizadas = {{ unidades_jerarquizadas | default({}) | tojson }};
+    const responsablesPorUnidad = {{ equipo_docente_por_unidad | default({}) | tojson }};
+
+    function actualizarResponsables() {
+        const responsableSelect = document.getElementById("responsable_evento");
+        if (!responsableSelect) return;
+        const region = document.getElementById("region").value;
+        const unidad = document.getElementById("unidad_ejecutora").value;
+        const responsablePrefill = responsableSelect.getAttribute("data-prefill") || "";
+        let lista = responsablesPorUnidad[`${region}|${unidad}`];
+        if (!lista && unidad) {
+            const coincidencias = Object.entries(responsablesPorUnidad)
+                .filter(([clave]) => clave.endsWith(`|${unidad}`));
+            if (coincidencias.length === 1) lista = coincidencias[0][1];
+        }
+        lista = lista || [];
+
+        responsableSelect.innerHTML = '<option value="">Seleccione el coordinador responsable</option>';
+        lista.forEach(item => {
+            const option = document.createElement("option");
+            option.value = item.id;
+            option.textContent = item.etiqueta;
+            if (responsablePrefill && String(item.id) === String(responsablePrefill)) {
+                option.selected = true;
+            }
+            responsableSelect.appendChild(option);
+        });
+    }
 
     function actualizarUnidades() {
         const provinciaSeleccionada = document.getElementById("region").value;
@@ -766,6 +811,7 @@
                 unidadSelect.appendChild(option);
             }
         }
+        actualizarResponsables();
     }
 
     // Pre-fill unidad ejecutora on page load if prefill data exists
@@ -773,6 +819,8 @@
         const unidadPrefill = document.getElementById("unidad_ejecutora").getAttribute('data-prefill');
         if (unidadPrefill) {
             actualizarUnidades();
+        } else {
+            actualizarResponsables();
         }
 
         // Lógica de campos de fecha separados (date + time)

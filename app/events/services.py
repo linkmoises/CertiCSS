@@ -11,10 +11,11 @@ _collection_preregistro = None
 _collection_eva = None
 _collection_eventos_metadata = None
 _collection_especialidades = None
+_collection_unidades = None
 
 
-def init_events_services(collection_eventos, collection_participantes, collection_usuarios, collection_preregistro, collection_eva=None, collection_eventos_metadata=None, collection_especialidades=None):
-    global _collection_eventos, _collection_participantes, _collection_usuarios, _collection_preregistro, _collection_eva, _collection_eventos_metadata, _collection_especialidades
+def init_events_services(collection_eventos, collection_participantes, collection_usuarios, collection_preregistro, collection_eva=None, collection_eventos_metadata=None, collection_especialidades=None, collection_unidades=None):
+    global _collection_eventos, _collection_participantes, _collection_usuarios, _collection_preregistro, _collection_eva, _collection_eventos_metadata, _collection_especialidades, _collection_unidades
     _collection_eventos = collection_eventos
     _collection_participantes = collection_participantes
     _collection_usuarios = collection_usuarios
@@ -22,6 +23,7 @@ def init_events_services(collection_eventos, collection_participantes, collectio
     _collection_eva = collection_eva
     _collection_eventos_metadata = collection_eventos_metadata
     _collection_especialidades = collection_especialidades
+    _collection_unidades = collection_unidades
 
     if _collection_eventos_metadata is not None:
         try:
@@ -40,6 +42,140 @@ def get_collection_participantes():
 
 def get_collection_usuarios():
     return _collection_usuarios
+
+
+def get_collection_unidades():
+    return _collection_unidades
+
+
+ROLES_EQUIPO_DOCENTE = (
+    'subdirector-docencia',
+    'coordinador-local',
+    'coordinador-departamental',
+)
+ETIQUETAS_EQUIPO_DOCENTE = {
+    'subdirector-docencia': 'Subdirector de Docencia e Investigación',
+    'coordinador-local': 'Coordinador Local de Docencia e Investigación',
+    'coordinador-departamental': 'Coordinador de Docencia de Servicio',
+}
+_ORDEN_EQUIPO_DOCENTE = {
+    'subdirector-docencia': 0,
+    'coordinador-local': 1,
+    'coordinador-departamental': 2,
+}
+
+
+def _formatear_equipo_docente(usuario):
+    nombre = (
+        f"{usuario.get('nombres') or ''} {usuario.get('apellidos') or ''}"
+    ).strip() or 'Sin nombre'
+    rol = usuario.get('rol', '')
+    rol_legible = ETIQUETAS_EQUIPO_DOCENTE.get(rol, rol)
+    departamento = (usuario.get('departamento') or '').strip()
+    etiqueta = f"{nombre} — {rol_legible}"
+    if departamento:
+        etiqueta += f" · {departamento}"
+    return {
+        'id': str(usuario.get('_id', '')),
+        'nombre': nombre,
+        'rol': rol,
+        'rol_legible': rol_legible,
+        'departamento': departamento,
+        'etiqueta': etiqueta,
+    }
+
+
+def obtener_equipo_docente_por_unidad(collection_usuarios=None, collection_unidades=None):
+    """Equipo docente activo por unidad, para el selector de responsable.
+
+    Devuelve `{region_slug|nombre_unidad: [coordinador, ...]}`. Si el nombre de
+    la unidad es homónimo de otra, filtra por la región de la unidad.
+    """
+    from app.unidades_data import (
+        nombres_equivalentes,
+        region_de_unidad,
+        region_usuario_de_unidad,
+    )
+
+    collection_usuarios = collection_usuarios or get_collection_usuarios()
+    collection_unidades = collection_unidades or get_collection_unidades()
+    if collection_usuarios is None or collection_unidades is None:
+        return {}
+
+    unidades = list(collection_unidades.find(
+        {"activo": True, "categoria": {"$ne": "administrativa"}}))
+    usuarios = list(collection_usuarios.find(
+        {"activo": True, "rol": {"$in": list(ROLES_EQUIPO_DOCENTE)}}))
+
+    alias_a_unidades = {}
+    for idx, unidad in enumerate(unidades):
+        for nombre in nombres_equivalentes(unidad):
+            alias_a_unidades.setdefault(nombre, set()).add(idx)
+
+    resultado = {}
+    for unidad in unidades:
+        nombres = set(nombres_equivalentes(unidad))
+        es_homonimo = any(len(alias_a_unidades.get(n, ())) > 1 for n in nombres)
+        region_usuario = region_usuario_de_unidad(unidad)
+        equipo = [
+            u for u in usuarios
+            if u.get('unidad_ejecutora') in nombres
+            and (not es_homonimo or u.get('region') == region_usuario)
+        ]
+        equipo.sort(key=lambda u: (
+            _ORDEN_EQUIPO_DOCENTE.get(u.get('rol', ''), 99),
+            (u.get('departamento') or '').strip().lower(),
+            (u.get('apellidos') or '').lower(),
+            (u.get('nombres') or '').lower(),
+        ))
+        clave = f"{region_de_unidad(unidad)}|{unidad.get('nombre', '')}"
+        resultado[clave] = [_formatear_equipo_docente(u) for u in equipo]
+    return resultado
+
+
+def buscar_responsable_evento(responsable_id, unidad_nombre, region_slug,
+                              collection_usuarios=None, collection_unidades=None):
+    """Devuelve el coordinador elegido si pertenece al equipo docente de la unidad."""
+    if not responsable_id:
+        return None
+    mapa = obtener_equipo_docente_por_unidad(
+        collection_usuarios=collection_usuarios,
+        collection_unidades=collection_unidades,
+    )
+    candidatos = mapa.get(f"{region_slug}|{unidad_nombre}")
+    if candidatos is None:
+        coincidencias = [
+            equipo for clave, equipo in mapa.items()
+            if clave.endswith(f"|{unidad_nombre}")
+        ]
+        if len(coincidencias) == 1:
+            candidatos = coincidencias[0]
+    for coordinador in candidatos or []:
+        if str(coordinador.get('id')) == str(responsable_id):
+            return coordinador
+    return None
+
+
+def resolver_autor_creacion_evento(responsable_id, unidad_nombre, region_slug, usuario,
+                                   collection_usuarios=None, collection_unidades=None):
+    """Devuelve `(autor_id, error)` al crear un evento.
+
+    Para secretaría, `autor` es el coordinador responsable elegido; para el
+    resto de roles, el autor es la propia cuenta creadora (comportamiento previo).
+    """
+    if getattr(usuario, 'rol', None) != 'secretario-docencia':
+        return getattr(usuario, 'id', None), None
+    responsable_id = (responsable_id or '').strip()
+    if not responsable_id:
+        return None, 'Seleccione un coordinador responsable del equipo docente de la unidad.'
+    coordinador = buscar_responsable_evento(
+        responsable_id, unidad_nombre, region_slug,
+        collection_usuarios=collection_usuarios,
+        collection_unidades=collection_unidades,
+    )
+    if not coordinador:
+        return None, 'Seleccione un coordinador responsable válido del equipo docente de la unidad.'
+    return coordinador['id'], None
 
 
 def enrich_event_with_authors(evento, collection_usuarios, collection_participantes):
@@ -215,7 +351,7 @@ def format_event_stats(collection_eventos, collection_participantes, collection_
             "codigo_evento": evento.get("codigo"),
             "cedula": str(current_user.cedula),
             "rol": "coorganizador",
-        }) is not None or (str(current_user.id) == str(evento.get("autor")))
+        }) is not None or ((str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))))
         evento["es_organizador"] = es_organizador
         
         enrich_event_with_authors(evento, collection_usuarios, collection_participantes)
@@ -395,7 +531,7 @@ def check_user_can_edit_event(evento, current_user, collection_participantes):
     if current_user.rol == 'denadoi':
         return True
     
-    if str(current_user.id) == str(evento.get('autor')):
+    if (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por'))):
         return True
     
     es_organizador = collection_participantes.find_one({
@@ -418,7 +554,7 @@ def check_user_can_register_extemporaneo(evento, current_user, collection_partic
         current_user.rol == 'administrador' or
         (evento.get('estado_evento') != 'cerrado' and (
             current_user.rol == 'denadoi' or
-            current_user.id == evento.get('autor') or
+            (current_user.id == evento.get('autor') or current_user.id == evento.get('creado_por')) or
             es_organizador
         ))
     )
@@ -447,7 +583,7 @@ def get_past_events(collection_eventos, exclude_open_registration=True, limit=20
 
 
 def get_user_events(collection_eventos, user_id, exclude_open_registration=True, event_type=None, limit=20):
-    filtro = {"autor": user_id}
+    filtro = {"$or": [{"autor": user_id}, {"creado_por": user_id}]}
     if exclude_open_registration:
         filtro['registro_abierto'] = {'$ne': True}
     if event_type:

@@ -266,7 +266,7 @@ def _puede_descargar_lista(evento, codigo_evento):
     creador, organizador o coorganizador."""
     if current_user.rol in ('administrador', 'denadoi'):
         return True
-    if str(current_user.id) == str(evento.get('autor')):
+    if (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por'))):
         return True
 
     cedula_usuario = str(getattr(current_user, 'cedula', '') or '').strip()

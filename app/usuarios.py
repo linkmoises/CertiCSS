@@ -189,7 +189,8 @@ def _ordenar_usuarios(usuarios):
                 0 if x.get('rol') == 'coordinador-regional-administrativo' else
                 0 if x.get('rol') == 'subdirector-docencia' else
                 1 if x.get('rol') == 'coordinador-local' else
-                2 if x.get('rol') == 'coordinador-departamental' else 9,
+                2 if x.get('rol') == 'coordinador-departamental' else
+                3 if x.get('rol') == 'secretario-docencia' else 9,
                 _texto_orden(x.get('apellidos')),
                 _texto_orden(x.get('nombres'))
             ))
@@ -356,7 +357,8 @@ def listar_usuarios_region():
             0 if x.get('rol') == 'coordinador-regional-administrativo' else
             0 if x.get('rol') == 'subdirector-docencia' else
             1 if x.get('rol') == 'coordinador-local' else
-            2 if x.get('rol') == 'coordinador-departamental' else 9,
+            2 if x.get('rol') == 'coordinador-departamental' else
+            3 if x.get('rol') == 'secretario-docencia' else 9,
             x.get('apellidos', ''),
             x.get('nombres', '')
         ))

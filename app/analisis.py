@@ -28,7 +28,7 @@ def puede_editar_analisis(evento):
     if getattr(current_user, 'rol', None) == 'administrador':
         return True, None
     
-    es_autor = str(current_user.id) == str(evento.get('autor'))
+    es_autor = (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por')))
     es_coorganizador = collection_participantes.find_one({
         'codigo_evento': evento.get('codigo'),
         'cedula': str(current_user.cedula),

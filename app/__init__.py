@@ -117,7 +117,7 @@ def listar_participantes(codigo_evento):
     puede_editar = bool(
         current_user.rol == 'administrador' or
         current_user.rol == 'denadoi' or
-        str(current_user.id) == str(evento.get("autor")) or
+        (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
         es_coorganizador
     )
 

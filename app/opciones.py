@@ -202,7 +202,8 @@ def roles_permisos(page=1):
         'subdirector-docencia': 6,
         'coordinador-local': 7,
         'coordinador-departamental': 8,
-        'simulacion': 9,  # Agregar simulacion al final
+        'secretario-docencia': 9,
+        'simulacion': 10,  # Agregar simulacion al final
     }
     
     # Obtener todos los usuarios (excluyendo administradores)

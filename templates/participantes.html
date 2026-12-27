@@ -7,7 +7,7 @@
         <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
 
 {% if not evento_padre %}
-{% if current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or current_user.id == evento.autor or es_organizador or puede_editar)) %}
+{% if current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or (current_user.id == evento.autor or current_user.id == evento.creado_por) or es_organizador or puede_editar)) %}
             <!-- TARJETAS RESUMEN -->
             <div class="max-w-[85rem] px-2 pt-1 mx-auto">
                 <!-- Grid -->
@@ -71,7 +71,7 @@
                         </div>
                     </a>
 
-{% if evento.get('checkin_masivo', False) and (current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or current_user.id == evento.autor or es_organizador or puede_editar))) %}
+{% if evento.get('checkin_masivo', False) and (current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or (current_user.id == evento.autor or current_user.id == evento.creado_por) or es_organizador or puede_editar))) %}
                     <a href="{{ url_for('events.checkin_evento', codigo_evento=evento.codigo) }}" class="group flex flex-col bg-white border border-gray-200 shadow-2xs rounded-xl hover:shadow-md focus:outline-hidden focus:shadow-md transition dark:bg-neutral-900 dark:border-neutral-800">
                         <div class="p-4 md:p-5">
                             <div class="flex gap-x-4">
@@ -85,7 +85,7 @@
                         </div>
                     </a>
 {% endif %}
-{% if evento.get('concurso_poster', False) and (current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or current_user.id == evento.autor or es_organizador or puede_editar))) %}
+{% if evento.get('concurso_poster', False) and (current_user.rol == 'administrador' or (evento.estado_evento != 'cerrado' and (current_user.rol == 'denadoi' or (current_user.id == evento.autor or current_user.id == evento.creado_por) or es_organizador or puede_editar))) %}
                     <a href="{{ url_for('posters.admin_posters', codigo_evento=evento.codigo) }}" class="group flex flex-col bg-white border border-gray-200 shadow-2xs rounded-xl hover:shadow-md focus:outline-hidden focus:shadow-md transition dark:bg-neutral-900 dark:border-neutral-800">
                         <div class="p-4 md:p-5">
                             <div class="flex gap-x-4">
@@ -283,7 +283,7 @@
                             </div>
                             <div>
                                 <div class="inline-flex gap-x-2">
-{% if evento.estado_evento != 'cerrado' and current_user.id == evento.autor %}
+{% if evento.estado_evento != 'cerrado' and (current_user.id == evento.autor or current_user.id == evento.creado_por) %}
                                     <form action="/registrar_organizador/{{ evento.codigo }}" method="POST">
                                         <input type="hidden" name="nombres" value="{{ current_user.nombres }}">
                                         <input type="hidden" name="apellidos" value="{{ current_user.apellidos }}">
@@ -462,7 +462,7 @@
                 
                             <div>
                                 <div class="inline-flex gap-x-2">
-{% if evento.estado_evento != 'cerrado' and current_user.id == evento.autor %}
+{% if evento.estado_evento != 'cerrado' and (current_user.id == evento.autor or current_user.id == evento.creado_por) %}
                                     <form action="/registrar_organizador/{{ evento.codigo }}" method="POST">
                                         <input type="hidden" name="nombres" value="{{ current_user.nombres }}">
                                         <input type="hidden" name="apellidos" value="{{ current_user.apellidos }}">

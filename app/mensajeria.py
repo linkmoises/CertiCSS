@@ -42,6 +42,7 @@ ROLES_TABLERO = [
     UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO.value,
     UserRole.COORDINADOR_NACIONAL.value,
     UserRole.SUBDIRECTOR_DOCENCIA.value,
+    UserRole.SECRETARIO_DOCENCIA.value,
     UserRole.COORDINADOR_ADMINISTRATIVO.value,
     UserRole.DENADOI.value,
     UserRole.SIMULACION.value,

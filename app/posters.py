@@ -255,7 +255,7 @@ def puede_gestionar_concurso(evento, codigo_evento, usuario, participantes):
     if rol in ('administrador', 'denadoi'):
         return True
 
-    if str(getattr(usuario, 'id', '')) == str(evento.get('autor')):
+    if (str(getattr(usuario, 'id', '')) == str(evento.get('autor')) or str(getattr(usuario, 'id', '')) == str(evento.get('creado_por'))):
         return True
 
     cedula_usuario = str(getattr(usuario, 'cedula', '') or '').strip()
@@ -1636,7 +1636,7 @@ def resultados_poster(codigo_evento):
     
     # Verificar si el usuario puede descargar certificados de podio
     es_admin = current_user.rol in ['administrador', 'denadoi']
-    es_autor = str(current_user.id) == str(evento.get('autor'))
+    es_autor = (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por')))
     es_coorganizador = collection_participantes.find_one({
         "codigo_evento": codigo_evento,
         "cedula": str(current_user.cedula),
@@ -1970,7 +1970,7 @@ def certificado_podio(codigo_evento, nanoid_poster):
 
     # Verificar permisos: administrador, denadoi, autor del evento o coorganizador
     es_admin = current_user.rol in ['administrador', 'denadoi']
-    es_autor = str(current_user.id) == str(evento.get('autor'))
+    es_autor = (str(current_user.id) == str(evento.get('autor')) or str(current_user.id) == str(evento.get('creado_por')))
     es_coorganizador = collection_participantes.find_one({
         "codigo_evento": codigo_evento,
         "cedula": str(current_user.cedula),

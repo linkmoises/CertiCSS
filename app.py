@@ -117,7 +117,7 @@ app.register_blueprint(auth_routes_bp)
 ###
 from app.events import events_bp, init_events_services
 from app.events.services import enrich_event_with_authors
-init_events_services(collection_eventos, collection_participantes, collection_usuarios, collection_preregistro, collection_eva, collection_eventos_metadata=collection_eventos_metadata, collection_especialidades=collection_especialidades)
+init_events_services(collection_eventos, collection_participantes, collection_usuarios, collection_preregistro, collection_eva, collection_eventos_metadata=collection_eventos_metadata, collection_especialidades=collection_especialidades, collection_unidades=collection_unidades)
 app.register_blueprint(events_bp)
 
 ###
@@ -603,6 +603,7 @@ def catalogo_abiertos(page=1):
     UserRole.COORDINADOR_REGIONAL_ADMINISTRATIVO,
     UserRole.COORDINADOR_NACIONAL,
     UserRole.SUBDIRECTOR_DOCENCIA,
+    UserRole.SECRETARIO_DOCENCIA,
     UserRole.COORDINADOR_ADMINISTRATIVO,
     UserRole.DENADOI,
     UserRole.SIMULACION,
@@ -633,6 +634,7 @@ def tablero_coordinadores():
         filtro_mis = {
             "$or": [
                 {"autor": current_user.id},
+                {"creado_por": current_user.id},
                 {"codigo": {"$in": codigos_coorganizados}},
             ],
             "fecha_fin": {"$gte": ahora},
@@ -1089,7 +1091,7 @@ def checkin_evento(codigo_evento):
     # Verificar si el usuario tiene permisos para gestionar este evento
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1130,7 +1132,7 @@ def upload_participantes_csv(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1208,7 +1210,7 @@ def validar_asistencia(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1318,7 +1320,7 @@ def listar_participantes_temporales(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1346,7 +1348,7 @@ def preregistro_manual(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1409,7 +1411,7 @@ def buscar_participante_temporal(codigo_evento, cedula):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1466,7 +1468,7 @@ def export_checkin_data(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1536,7 +1538,7 @@ def checkin_stats(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1586,7 +1588,7 @@ def listado_material_educativo(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -1624,7 +1626,7 @@ def marcar_material_entregado(codigo_evento):
     # Verificar permisos
     if not (current_user.rol == 'administrador' or 
             current_user.rol == 'denadoi' or 
-            str(current_user.id) == str(evento.get("autor")) or
+            (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
             collection_participantes.find_one({
                 "codigo_evento": codigo_evento,
                 "cedula": str(current_user.cedula),
@@ -2135,7 +2137,7 @@ def registrar_extemporaneo(codigo_evento):
         current_user.rol == 'administrador' or
         (evento.get('estado_evento') != 'cerrado' and (
             current_user.rol == 'denadoi' or
-            current_user.id == evento.get('autor') or
+            (current_user.id == evento.get('autor') or current_user.id == evento.get('creado_por')) or
             es_organizador
         ))
     )
@@ -3265,7 +3267,7 @@ def resumen_evento(codigo_evento):
     if current_user.is_authenticated:
         if current_user.rol in ('administrador', 'denadoi'):
             puede_editar = True
-        elif str(current_user.id) == str(evento.get('autor', '')):
+        elif (str(current_user.id) == str(evento.get('autor', '')) or str(current_user.id) == str(evento.get('creado_por'))):
             puede_editar = True
         else:
             es_organizador = collection_participantes.find_one({
@@ -4336,7 +4338,10 @@ def metricas_personalizadas():
 @login_required
 def mis_metricas(page=1):
     filtro_usuario = {
-        "autor": current_user.id,
+        "$or": [
+            {"autor": current_user.id},
+            {"creado_por": current_user.id},
+        ],
         'registro_abierto': {'$ne': True},
         'tipo': {'$ne': 'Sesión Docente'}
     }
@@ -4345,10 +4350,14 @@ def mis_metricas(page=1):
     total_eventos = collection_eventos.count_documents(filtro_usuario)
 
     filtro_cerrados = {
-        **filtro_usuario,
-        "$or": [
-            {"estado_evento": "cerrado"},
-            {"estado_evento": "publicado", "fecha_fin": {"$lte": datetime.now()}}
+        "$and": [
+            filtro_usuario,
+            {
+                "$or": [
+                    {"estado_evento": "cerrado"},
+                    {"estado_evento": "publicado", "fecha_fin": {"$lte": datetime.now()}}
+                ]
+            },
         ]
     }
 
@@ -8463,7 +8472,7 @@ def generar_pdf(nanoid):
     es_admin = current_user.is_authenticated and getattr(current_user, 'rol', None) in ['administrador', 'denadoi']
     puede_editar = current_user.is_authenticated and (
         es_admin or
-        str(current_user.id) == str(evento.get("autor")) or
+        (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por"))) or
         collection_participantes.find_one({
             "codigo_evento": codigo_evento,
             "cedula": str(current_user.cedula),
@@ -8604,7 +8613,7 @@ def preview_certificado(codigo_evento):
     # Check if user is admin, denadoi, event author, or a co-organizer
     es_admin = current_user.rol == 'administrador'
     es_denadoi = current_user.rol == 'denadoi'
-    es_autor = str(current_user.id) == str(evento.get("autor"))
+    es_autor = (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por")))
     es_coorganizador = collection_participantes.find_one({
         "codigo_evento": codigo_evento,
         "cedula": str(current_user.cedula),
@@ -8679,7 +8688,7 @@ def preview_constancia(codigo_evento):
     # Check if user is admin, denadoi, event author, or a co-organizer
     es_admin = current_user.rol == 'administrador'
     es_denadoi = current_user.rol == 'denadoi'
-    es_autor = str(current_user.id) == str(evento.get("autor"))
+    es_autor = (str(current_user.id) == str(evento.get("autor")) or str(current_user.id) == str(evento.get("creado_por")))
     es_coorganizador = collection_participantes.find_one({
         "codigo_evento": codigo_evento,
         "cedula": str(current_user.cedula),

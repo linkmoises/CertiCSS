@@ -216,7 +216,7 @@
                                             </a><br />
 {% endif %}
 {% endif %}
-{% if current_user.rol == 'administrador' or current_user.id == evento.autor %}
+{% if current_user.rol == 'administrador' or (current_user.id == evento.autor or current_user.id == evento.creado_por) %}
                                             <a class="inline-flex items-center gap-x-1 text-sm text-green-600 decoration-2 hover:underline focus:outline-none focus:underline font-medium" href="{{ url_for('analisis.analisis_evento', codigo_evento=evento.codigo) }}">
                                                 Análisis FODA
                                             </a><br />
