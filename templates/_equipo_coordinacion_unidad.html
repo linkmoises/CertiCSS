@@ -1,18 +1,25 @@
 {% if coordinadores_planos %}
+{% set roles_equipo = coordinadores_planos | map(attribute='rol_legible') | unique | list %}
+{% set rol_comun = roles_equipo[0] if roles_equipo | length == 1 else none %}
 <section class="mt-8 bg-gray-50 border-y border-gray-200" aria-labelledby="equipo-docente-titulo">
     <div class="max-w-[85rem] mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <div class="max-w-prose">
             <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Equipo docente</p>
             <span class="rayita-institucional" aria-hidden="true"></span>
             <h2 id="equipo-docente-titulo" class="mt-2 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Equipo docente de la unidad</h2>
+            {% if rol_comun %}
+            <p class="mt-1 text-sm text-gray-600 dark:text-neutral-400">{{ rol_comun }}</p>
+            {% endif %}
         </div>
         <div class="mt-6 grid gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {% for coordinador in coordinadores_planos %}
             <div class="text-center">
-                <img class="rounded-full mx-auto size-12"
+                <img class="rounded-full mx-auto size-16"
                     src="{{ coordinador.foto_url }}" alt="{{ coordinador.nombre_completo }}" loading="lazy">
                 <p class="mt-2 text-sm font-semibold text-gray-800 dark:text-white">{{ coordinador.nombre_completo }}</p>
+                {% if not rol_comun %}
                 <p class="text-xs text-gray-600 dark:text-neutral-400">{{ coordinador.rol_legible }}</p>
+                {% endif %}
             </div>
             {% endfor %}
         </div>

@@ -378,7 +378,36 @@ class TestPlantillaEquipo(unittest.TestCase):
         self.assertNotIn('Coordinadores de servicio', html)
         self.assertNotIn('size-32', html)
         self.assertNotIn('size-20', html)
-        self.assertEqual(html.count('size-12'), len(planos))
+        self.assertNotIn('size-12', html)
+        self.assertEqual(html.count('size-16'), len(planos))
+
+    def test_equipo_plano_con_rol_uniformo_no_repite_la_etiqueta(self):
+        rol = 'Coordinador de Docencia de Unidad Administrativa'
+        planos = [
+            self._principal('Ana Zapata', rol),
+            self._principal('Luis Bravo', rol),
+            self._principal('Carla Pérez', rol),
+        ]
+        html = _render_equipo([], [], planos)
+
+        self.assertIn(f'<p class="mt-1 text-sm text-gray-600 dark:text-neutral-400">{rol}</p>', html)
+        self.assertEqual(html.count(rol), 1)
+        self.assertNotIn('text-xs text-gray-600 dark:text-neutral-400', html)
+        for nombre in ('Ana Zapata', 'Luis Bravo', 'Carla Pérez'):
+            self.assertIn(nombre, html)
+
+    def test_equipo_plano_con_roles_mixtos_muestra_etiqueta_por_persona(self):
+        rol = 'Coordinador de Docencia de Unidad Administrativa'
+        planos = [
+            self._principal('Ana Zapata', rol),
+            self._principal('Carla Pérez', 'DENADOI'),
+        ]
+        html = _render_equipo([], [], planos)
+
+        self.assertNotIn('mt-1 text-sm text-gray-600 dark:text-neutral-400', html)
+        self.assertEqual(html.count('text-xs text-gray-600 dark:text-neutral-400'), 2)
+        self.assertIn(rol, html)
+        self.assertIn('DENADOI', html)
 
     def test_tamanos_de_avatar_compilados_en_tailwind(self):
         """Ningún `size-*` de la plantilla puede quedar sin compilar en el CSS."""
