@@ -20,6 +20,7 @@ from app.unidades_data import (
     REGION_LABEL,
     region_de_unidad,
     region_usuario_de_unidad,
+    categoria_de_unidad,
     invalidar_cache_unidades,
     resolver_unidad,
     nombres_equivalentes,
@@ -572,6 +573,7 @@ def _enriquecer_unidades(unidades):
 
 _ROLES_LEGIBLES_UNIDAD = {
     'coordinador-local': 'Coordinador Local de Docencia e Investigación',
+    'coordinador-regional': 'Coordinador Regional de Docencia',
     'subdirector-docencia': 'Subdirector de Docencia e Investigación',
     'coordinador-departamental': 'Coordinador de Docencia de Servicio',
     'coordinador-administrativo': 'Coordinador de Docencia de Unidad Administrativa',
@@ -650,20 +652,126 @@ def _coordinadores_de_unidad(unidad):
     departamentales = _buscar_usuarios_coordinadores(
         unidad, ('coordinador-departamental',), solo_region)
 
-    principales.sort(key=lambda u: (
-        (u.get('apellidos') or '').lower(),
-        (u.get('nombres') or '').lower(),
-    ))
+    principales.sort(key=_clave_orden_usuario)
     departamentales.sort(key=lambda u: (
         (u.get('departamento') or '').strip().lower(),
-        (u.get('apellidos') or '').lower(),
-        (u.get('nombres') or '').lower(),
+        *_clave_orden_usuario(u),
     ))
 
     return (
         [_formatear_coordinador_unidad(u) for u in principales],
         [_formatear_coordinador_unidad(u) for u in departamentales],
     )
+
+
+def _clave_orden_usuario(usuario):
+    """Orden estable por apellidos y nombres para listas de coordinadores."""
+    return (
+        (usuario.get('apellidos') or '').lower(),
+        (usuario.get('nombres') or '').lower(),
+    )
+
+
+def equipo_docente_region(region):
+    """Equipo docente del catálogo regional.
+
+    Devuelve `{'regionales': [...], 'equipo': [...]}`:
+    - `regionales`: coordinadores regionales activos de la región (normalmente
+      1; puede haber 2 de forma transitoria durante vacaciones del titular).
+    - `equipo`: subdirectores de docencia y coordinadores locales activos de
+      las unidades físicas de la región, con el nombre y slug de su unidad.
+
+    `region` admite tanto la clave de eventos/unidades ('cocle') como el
+    código CSS del usuario ('css02').
+    """
+    region_clave = CSS_A_REGION.get(region, region)
+    region_css = REGION_A_CSS.get(region_clave)
+
+    unidades_region = list(collection_unidades.find(
+        {"activo": True, "categoria": {"$ne": "administrativa"}}
+    ))
+
+    nombres_regionales = []
+    unidades_regionales_por_nombre = {}
+    unidades_por_nombre = {}
+    for unidad in unidades_region:
+        if region_de_unidad(unidad) != region_clave:
+            continue
+        nombres = nombres_equivalentes(unidad)
+        if categoria_de_unidad(unidad) == 'regional' or unidad.get('tipo') == 'Coordinación Regional':
+            nombres_regionales.extend(nombres)
+            for nombre in nombres:
+                unidades_regionales_por_nombre.setdefault(nombre, unidad)
+        else:
+            for nombre in nombres:
+                unidades_por_nombre.setdefault(nombre, unidad)
+
+    filtro_regional = {"rol": "coordinador-regional", "activo": True}
+    condiciones_regional = []
+    if region_css:
+        condiciones_regional.append({"region": region_css})
+    if nombres_regionales:
+        condiciones_regional.append({"unidad_ejecutora": {"$in": nombres_regionales}})
+    if not condiciones_regional:
+        return {'regionales': [], 'equipo': []}
+
+
+    filtro_regional["$or"] = condiciones_regional
+    regionales = list(collection_usuarios.find(filtro_regional))
+    regionales.sort(key=_clave_orden_usuario)
+    regionales_formateados = []
+    for usuario in regionales:
+        entrada = _formatear_coordinador_unidad(usuario)
+        unidad_regional = unidades_regionales_por_nombre.get(
+            (usuario.get('unidad_ejecutora') or '').strip())
+        entrada['unidad_nombre'] = (
+            unidad_regional.get('nombre') if unidad_regional
+            else (usuario.get('unidad_ejecutora') or '').strip()
+        )
+        entrada['unidad_slug'] = unidad_regional.get('slug') if unidad_regional else None
+        regionales_formateados.append(entrada)
+
+    filtro_equipo = {
+        "rol": {"$in": ("subdirector-docencia", "coordinador-local")},
+        "activo": True,
+    }
+    condiciones_equipo = []
+    if unidades_por_nombre:
+        condiciones_equipo.append({"unidad_ejecutora": {"$in": list(unidades_por_nombre)}})
+    if region_css:
+        condiciones_equipo.append({
+            "region": region_css,
+            "unidad_ejecutora": {"$in": [None, ""]},
+        })
+    if not condiciones_equipo:
+        return {
+            'regionales': regionales_formateados,
+            'equipo': [],
+        }
+
+    filtro_equipo["$or"] = condiciones_equipo
+    pares_equipo = []
+    for usuario in collection_usuarios.find(filtro_equipo):
+        nombre_unidad = (usuario.get('unidad_ejecutora') or '').strip()
+        unidad = unidades_por_nombre.get(nombre_unidad)
+        if unidad is None:
+            if not nombre_unidad and region_css and usuario.get('region') == region_css:
+                pares_equipo.append((usuario, None))
+            continue
+        pares_equipo.append((usuario, unidad))
+    pares_equipo.sort(key=lambda par: _clave_orden_usuario(par[0]))
+
+    equipo = []
+    for usuario, unidad in pares_equipo:
+        entrada = _formatear_coordinador_unidad(usuario)
+        entrada['unidad_nombre'] = unidad.get('nombre') if unidad else ''
+        entrada['unidad_slug'] = unidad.get('slug') if unidad else None
+        equipo.append(entrada)
+
+    return {
+        'regionales': regionales_formateados,
+        'equipo': equipo,
+    }
 
 
 def _coordinadores_administrativos_de_unidad(unidad):
@@ -677,10 +785,7 @@ def _coordinadores_administrativos_de_unidad(unidad):
         ('coordinador-administrativo', 'denadoi', 'simulacion'),
         solo_region=False,
     )
-    usuarios.sort(key=lambda u: (
-        (u.get('apellidos') or '').lower(),
-        (u.get('nombres') or '').lower(),
-    ))
+    usuarios.sort(key=_clave_orden_usuario)
     return [_formatear_coordinador_unidad(u) for u in usuarios]
 
 

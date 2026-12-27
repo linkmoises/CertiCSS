@@ -1,0 +1,54 @@
+{% if regionales or equipo %}
+<section class="mt-8 bg-gray-50 border-y border-gray-200" aria-labelledby="equipo-docente-region-titulo">
+    <div class="max-w-[85rem] mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div class="max-w-prose">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Equipo docente</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h2 id="equipo-docente-region-titulo" class="mt-2 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Equipo docente de la región</h2>
+        </div>
+        <div class="mt-6 grid gap-6 items-center{% if regionales and equipo %} lg:grid-cols-3{% endif %}">
+            {% if regionales %}
+            <div class="{% if equipo %}lg:col-span-1{% endif %}">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Coordinación principal</h3>
+                <div class="mt-4 flex flex-wrap justify-center gap-6">
+                    {% for coordinador in regionales %}
+                    <div class="text-center">
+                        <img class="rounded-full mx-auto {% if regionales|length == 1 %}size-32{% else %}size-16{% endif %}"
+                            src="{{ coordinador.foto_url }}" alt="{{ coordinador.nombre_completo }}" loading="lazy">
+                        <p class="mt-2 text-base font-semibold text-gray-800 dark:text-white">{{ coordinador.nombre_completo }}</p>
+                        <p class="text-sm text-gray-600 dark:text-neutral-400">{{ coordinador.rol_legible }}</p>
+                        {% if coordinador.unidad_slug %}
+                        <a href="/catalogo/unidades/{{ coordinador.unidad_slug }}" class="text-xs text-gray-500 hover:text-blue-600 hover:underline dark:text-neutral-400">{{ coordinador.unidad_nombre }}</a>
+                        {% elif coordinador.unidad_nombre %}
+                        <p class="text-xs text-gray-500 dark:text-neutral-400">{{ coordinador.unidad_nombre }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if equipo %}
+            <div class="{% if regionales %}lg:col-span-2{% endif %}">
+                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Subdirectores y coordinadores locales</h3>
+                <div class="mt-4 grid gap-4 {% if regionales %}grid-cols-2 sm:grid-cols-3 lg:grid-cols-4{% else %}grid-cols-2 sm:grid-cols-3 lg:grid-cols-6{% endif %}">
+                    {% for coordinador in equipo %}
+                    <div class="flex items-center gap-3">
+                        <img class="rounded-full size-12 shrink-0" src="{{ coordinador.foto_url }}"
+                            alt="{{ coordinador.nombre_completo }}" loading="lazy">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-800 dark:text-white">{{ coordinador.nombre_completo }}</p>
+                            {% if coordinador.unidad_slug %}
+                            <a href="/catalogo/unidades/{{ coordinador.unidad_slug }}" class="text-xs text-gray-500 hover:text-blue-600 hover:underline dark:text-neutral-400">{{ coordinador.unidad_nombre }}</a>
+                            {% elif coordinador.unidad_nombre %}
+                            <p class="text-xs text-gray-500 dark:text-neutral-400">{{ coordinador.unidad_nombre }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endif %}

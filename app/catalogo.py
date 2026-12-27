@@ -7,10 +7,43 @@
 ###
 from flask import Flask, Blueprint, render_template, render_template_string, send_file, request, redirect, url_for
 from app import db, collection_eventos, collection_participantes
+from app.unidades import equipo_docente_region
 from flask_login import login_required, current_user
 from datetime import datetime
 
 catalogo_bp = Blueprint('catalogo', __name__)
+
+# Clave de región de cada catálogo regional (la usada por eventos y unidades).
+_REGION_POR_ENDPOINT = {
+    'catalogo.catalogo_region_bocas': 'bocasdeltoro',
+    'catalogo.catalogo_region_cocle': 'cocle',
+    'catalogo.catalogo_region_colon': 'colon',
+    'catalogo.catalogo_region_chiriqui': 'chiriqui',
+    'catalogo.catalogo_region_herrera': 'herrera',
+    'catalogo.catalogo_region_los_santos': 'lossantos',
+    'catalogo.catalogo_region_veraguas': 'veraguas',
+    'catalogo.catalogo_region_panama': 'panama',
+    'catalogo.catalogo_region_panamaoeste': 'panamaoeste',
+}
+
+
+def _equipo_docente_de_la_ruta():
+    """Equipo docente de la región asociada al endpoint actual."""
+    region = _REGION_POR_ENDPOINT.get(request.endpoint)
+    return equipo_docente_region(region) if region else {'regionales': [], 'equipo': []}
+
+
+def _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos):
+    equipo = _equipo_docente_de_la_ruta()
+    return render_template('catalogo_region.html',
+        eventos=eventos,
+        page=page,
+        titulo_region=titulo_region,
+        total_pages=total_pages,
+        total_eventos=total_eventos,
+        regionales=equipo['regionales'],
+        equipo=equipo['equipo']
+    )
 
 
 ###
@@ -39,13 +72,7 @@ def catalogo_region_bocas(page=1):
         {"region": "bocasdeltoro", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -66,13 +93,7 @@ def catalogo_region_cocle(page=1):
         {"region": "cocle", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -93,13 +114,7 @@ def catalogo_region_colon(page=1):
         {"region": "colon", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -120,13 +135,7 @@ def catalogo_region_chiriqui(page=1):
         {"region": "chiriqui", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -153,13 +162,7 @@ def catalogo_region_herrera(page=1):
         {"region": "herrera", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -180,13 +183,7 @@ def catalogo_region_los_santos(page=1):
         {"region": "lossantos", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -207,13 +204,7 @@ def catalogo_region_veraguas(page=1):
         {"region": "veraguas", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -234,13 +225,7 @@ def catalogo_region_panama(page=1):
         {"region": {"$in": ["panama", "sanmiguelito", "panamaeste"]}, "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
 
 
 ###
@@ -261,10 +246,4 @@ def catalogo_region_panamaoeste(page=1):
         {"region": "panamaoeste", "estado_evento": {"$ne": "borrador"}}
     ).sort("fecha_inicio", -1).skip(skip).limit(per_page))
 
-    return render_template('catalogo_region.html',
-        eventos=eventos,
-        page=page,
-        titulo_region=titulo_region,
-        total_pages=total_pages,
-        total_eventos=total_eventos
-    )
+    return _render_catalogo_region(eventos, page, titulo_region, total_pages, total_eventos)
