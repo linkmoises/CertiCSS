@@ -9,7 +9,7 @@ Cubre:
   sin dejar columnas vacías cuando falta una de las secciones, y apilada en
   móvil.
 - La ruta del catálogo pasa las listas a la plantilla; la de unidades
-  administrativas pasa listas vacías para no romper la vista compartida.
+  administrativas calcula un equipo plano (sin jerarquía) para la vista compartida.
 
 Sin MongoDB real: colecciones falsas en memoria.
 """
@@ -101,12 +101,13 @@ def _unidad(**datos):
     return base
 
 
-def _render_equipo(principales, departamentales):
+def _render_equipo(principales, departamentales, planos=None):
     env = Environment(loader=FileSystemLoader(TEMPLATES))
     plantilla = env.get_template('_equipo_coordinacion_unidad.html')
     return plantilla.render(
         coordinadores_principales=principales,
         coordinadores_departamentales=departamentales,
+        coordinadores_planos=planos,
     )
 
 
@@ -222,6 +223,50 @@ class TestCoordinadoresDeUnidad(unittest.TestCase):
         principales, _ = unidades._coordinadores_de_unidad(unidad)
         self.assertEqual([p['nombre_completo'] for p in principales], ['Ana Zapata'])
 
+    def test_equipo_plano_de_unidad_administrativa(self):
+        """Administrativas: mismo nivel para todos, sin filtro por región."""
+        unidad_admin = _unidad(
+            _id='ua1',
+            nombre='Coordinación Nacional de Gestión de Calidad',
+            categoria='administrativa',
+            region='administrativas',
+        )
+        self._con_usuarios([
+            _usuario(nombres='Carla', apellidos='Pérez',
+                     rol='coordinador-administrativo', region='css00',
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Ana', apellidos='Zapata',
+                     rol='coordinador-administrativo', region='css081',
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Luis', apellidos='Bravo',
+                     rol='denadoi', region='css00',
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Sara', apellidos='Abad',
+                     rol='simulacion', region='css00',
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Secre', apellidos='Docencia',
+                     rol='secretario-docencia', region='css00',
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Inactivo', apellidos='Local',
+                     rol='coordinador-administrativo', activo=False,
+                     unidad_ejecutora=unidad_admin['nombre']),
+            _usuario(nombres='Otro', apellidos='Unit',
+                     rol='coordinador-administrativo',
+                     unidad_ejecutora='Otra Unidad Administrativa'),
+        ], unidades_docs=[unidad_admin])
+
+        equipo = unidades._coordinadores_administrativos_de_unidad(unidad_admin)
+
+        self.assertEqual([c['nombre_completo'] for c in equipo], [
+            'Sara Abad', 'Luis Bravo', 'Carla Pérez', 'Ana Zapata',
+        ])
+        self.assertEqual(equipo[0]['rol_legible'], 'Centro de Simulación Avanzada')
+        self.assertEqual(equipo[1]['rol_legible'], 'DENADOI')
+        self.assertEqual(equipo[2]['rol_legible'],
+                         'Coordinador de Docencia de Unidad Administrativa')
+        self.assertEqual(equipo[3]['rol_legible'],
+                         'Coordinador de Docencia de Unidad Administrativa')
+
 
 class TestPlantillaEquipo(unittest.TestCase):
 
@@ -308,6 +353,32 @@ class TestPlantillaEquipo(unittest.TestCase):
         html = _render_equipo([], [])
         self.assertEqual(html.strip(), '')
 
+    def test_equipo_plano_sin_jerarquia_ni_division_de_columnas(self):
+        planos = [
+            self._principal('Ana Zapata', 'Coordinador de Docencia de Unidad Administrativa'),
+            self._principal('Luis Bravo', 'Coordinador de Docencia de Unidad Administrativa'),
+            self._principal('Carla Pérez', 'DENADOI'),
+        ]
+        html = _render_equipo([], [], planos)
+
+        self.assertIn('<section', html)
+        self.assertIn('bg-gray-50 border-y border-gray-200', html)
+        self.assertIn('uppercase tracking-wide eyebrow-institucional">Equipo docente</p>', html)
+        self.assertIn('<span class="rayita-institucional"', html)
+        self.assertIn('<h2 id="equipo-docente-titulo"', html)
+        self.assertIn('Equipo docente de la unidad</h2>', html)
+        for nombre in ('Ana Zapata', 'Luis Bravo', 'Carla Pérez'):
+            self.assertIn(nombre, html)
+            self.assertIn(f'alt="{nombre}"', html)
+        # Todos comparten tamaño y disposición: no hay 1/3 vs 2/3 ni subencabezados.
+        self.assertNotIn('lg:grid-cols-3', html)
+        self.assertNotIn('lg:col-span-1', html)
+        self.assertNotIn('lg:col-span-2', html)
+        self.assertNotIn('Coordinación principal', html)
+        self.assertNotIn('Coordinadores de servicio', html)
+        self.assertNotIn('size-32', html)
+        self.assertEqual(html.count('size-20'), len(planos))
+
 
 class TestRutasCatalogoUnidad(unittest.TestCase):
 
@@ -361,12 +432,21 @@ class TestRutasCatalogoUnidad(unittest.TestCase):
         self.assertEqual(capturado['total_eventos'], 0)
         self.assertEqual(capturado['ruta_catalogo'], 'unidades.catalogo_unidades')
 
-    def test_ruta_administrativa_pasa_listas_vacias(self):
-        unidad = _unidad(slug='admin-prueba', categoria='administrativa')
+    def test_ruta_administrativa_pasa_equipo_plano(self):
+        unidad = _unidad(slug='admin-prueba', categoria='administrativa',
+                         nombre='Coordinación Nacional de Prueba',
+                         region='administrativas')
         unidades.collection_unidades = FakeCollection([unidad])
         unidades.collection_eventos = FakeCollection([])
         unidades.collection_usuarios = FakeCollection([
-            _usuario(nombres='Ana', apellidos='Zapata', rol='coordinador-local'),
+            _usuario(nombres='Ana', apellidos='Zapata',
+                     rol='coordinador-administrativo',
+                     unidad_ejecutora=unidad['nombre']),
+            _usuario(nombres='Luis', apellidos='Bravo',
+                     rol='coordinador-administrativo',
+                     unidad_ejecutora=unidad['nombre']),
+            _usuario(nombres='Otro', apellidos='Local', rol='coordinador-local',
+                     unidad_ejecutora=unidad['nombre']),
         ])
 
         respuesta, capturado = self._capturar_render(
@@ -375,6 +455,8 @@ class TestRutasCatalogoUnidad(unittest.TestCase):
         self.assertEqual(respuesta, 'ok')
         self.assertEqual(capturado['coordinadores_principales'], [])
         self.assertEqual(capturado['coordinadores_departamentales'], [])
+        self.assertEqual([c['nombre_completo'] for c in capturado['coordinadores_planos']],
+                         ['Luis Bravo', 'Ana Zapata'])
 
 
 class TestIntegracionRutaYPlantilla(unittest.TestCase):
@@ -408,10 +490,11 @@ class TestIntegracionRutaYPlantilla(unittest.TestCase):
         self.assertIn('coordinadores_principales, coordinadores_departamentales = _coordinadores_de_unidad(unidad)', src)
         self.assertIn('coordinadores_principales=coordinadores_principales', src)
         self.assertIn('coordinadores_departamentales=coordinadores_departamentales', src)
-        # La ruta de administrativas comparte plantilla: listas vacías.
+        # La ruta de administrativas comparte plantilla: equipo plano y listas vacías.
         admin = src.split('def docencia_unidad_administrativa(', 1)[1]
         self.assertIn('coordinadores_principales=[]', admin)
         self.assertIn('coordinadores_departamentales=[]', admin)
+        self.assertIn('coordinadores_planos=_coordinadores_administrativos_de_unidad(unidad)', admin)
 
 
 if __name__ == '__main__':

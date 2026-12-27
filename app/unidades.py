@@ -574,6 +574,9 @@ _ROLES_LEGIBLES_UNIDAD = {
     'coordinador-local': 'Coordinador Local de Docencia e Investigación',
     'subdirector-docencia': 'Subdirector de Docencia e Investigación',
     'coordinador-departamental': 'Coordinador de Docencia de Servicio',
+    'coordinador-administrativo': 'Coordinador de Docencia de Unidad Administrativa',
+    'denadoi': 'DENADOI',
+    'simulacion': 'Centro de Simulación Avanzada',
 }
 
 
@@ -661,6 +664,24 @@ def _coordinadores_de_unidad(unidad):
         [_formatear_coordinador_unidad(u) for u in principales],
         [_formatear_coordinador_unidad(u) for u in departamentales],
     )
+
+
+def _coordinadores_administrativos_de_unidad(unidad):
+    """Equipo docente plano de una unidad administrativa (todos al mismo nivel).
+
+    Sin jerarquía de principales/departamentales y sin filtro por región: las
+    cuentas de administrativas pueden tener regiones heredadas (css00, css081).
+    """
+    usuarios = _buscar_usuarios_coordinadores(
+        unidad,
+        ('coordinador-administrativo', 'denadoi', 'simulacion'),
+        solo_region=False,
+    )
+    usuarios.sort(key=lambda u: (
+        (u.get('apellidos') or '').lower(),
+        (u.get('nombres') or '').lower(),
+    ))
+    return [_formatear_coordinador_unidad(u) for u in usuarios]
 
 
 @unidades_bp.route('/catalogo/unidades')
@@ -763,6 +784,7 @@ def docencia_unidad(codigo_unidad, page=1):
                          total_eventos=total_eventos,
                          coordinadores_principales=coordinadores_principales,
                          coordinadores_departamentales=coordinadores_departamentales,
+                         coordinadores_planos=[],
                          ruta_paginacion='unidades.docencia_unidad',
                          ruta_catalogo='unidades.catalogo_unidades')
 
@@ -878,6 +900,7 @@ def docencia_unidad_administrativa(codigo_unidad, page=1):
                          total_eventos=total_eventos,
                          coordinadores_principales=[],
                          coordinadores_departamentales=[],
+                         coordinadores_planos=_coordinadores_administrativos_de_unidad(unidad),
                          ruta_paginacion='unidades.docencia_unidad_administrativa',
                          ruta_catalogo='unidades.catalogo_unidades_administrativas')
 

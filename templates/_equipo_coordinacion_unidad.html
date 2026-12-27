@@ -1,4 +1,24 @@
-{% if coordinadores_principales or coordinadores_departamentales %}
+{% if coordinadores_planos %}
+<section class="mt-8 bg-gray-50 border-y border-gray-200" aria-labelledby="equipo-docente-titulo">
+    <div class="max-w-[85rem] mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div class="max-w-prose">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Equipo docente</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h2 id="equipo-docente-titulo" class="mt-2 text-xl font-bold text-gray-800 sm:text-2xl dark:text-white">Equipo docente de la unidad</h2>
+        </div>
+        <div class="mt-6 grid gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+            {% for coordinador in coordinadores_planos %}
+            <div class="text-center">
+                <img class="rounded-full mx-auto size-20"
+                    src="{{ coordinador.foto_url }}" alt="{{ coordinador.nombre_completo }}" loading="lazy">
+                <p class="mt-2 text-sm font-semibold text-gray-800 dark:text-white">{{ coordinador.nombre_completo }}</p>
+                <p class="text-xs text-gray-600 dark:text-neutral-400">{{ coordinador.rol_legible }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% elif coordinadores_principales or coordinadores_departamentales %}
 <section class="mt-8 bg-gray-50 border-y border-gray-200" aria-labelledby="equipo-docente-titulo">
     <div class="max-w-[85rem] mx-auto px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <div class="max-w-prose">
