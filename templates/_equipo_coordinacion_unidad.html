@@ -9,7 +9,7 @@
         <div class="mt-6 grid gap-6 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
             {% for coordinador in coordinadores_planos %}
             <div class="text-center">
-                <img class="rounded-full mx-auto size-20"
+                <img class="rounded-full mx-auto size-12"
                     src="{{ coordinador.foto_url }}" alt="{{ coordinador.nombre_completo }}" loading="lazy">
                 <p class="mt-2 text-sm font-semibold text-gray-800 dark:text-white">{{ coordinador.nombre_completo }}</p>
                 <p class="text-xs text-gray-600 dark:text-neutral-400">{{ coordinador.rol_legible }}</p>

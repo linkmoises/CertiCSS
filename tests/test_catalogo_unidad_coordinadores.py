@@ -377,7 +377,20 @@ class TestPlantillaEquipo(unittest.TestCase):
         self.assertNotIn('Coordinación principal', html)
         self.assertNotIn('Coordinadores de servicio', html)
         self.assertNotIn('size-32', html)
-        self.assertEqual(html.count('size-20'), len(planos))
+        self.assertNotIn('size-20', html)
+        self.assertEqual(html.count('size-12'), len(planos))
+
+    def test_tamanos_de_avatar_compilados_en_tailwind(self):
+        """Ningún `size-*` de la plantilla puede quedar sin compilar en el CSS."""
+        import re
+        with open(os.path.join(TEMPLATES, '_equipo_coordinacion_unidad.html'), encoding='utf-8') as f:
+            html = f.read()
+        with open(os.path.join(ROOT, 'static', 'css', 'tailwind.css'), encoding='utf-8') as f:
+            css = f.read()
+        clases = sorted(set(re.findall(r'\bsize-[a-z0-9]+\b', html)) - {'size-full'})
+        self.assertTrue(clases)
+        for clase in clases:
+            self.assertIn(f'.{clase} {{', css)
 
 
 class TestRutasCatalogoUnidad(unittest.TestCase):
