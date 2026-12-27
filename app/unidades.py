@@ -594,16 +594,41 @@ def _formatear_coordinador_unidad(usuario):
     }
 
 
-def _buscar_usuarios_coordinadores(unidad, roles):
-    """Usuarios activos de la unidad (nombre canónico + aliases) por rol y región."""
+def _unidad_tiene_homonimos(unidad):
+    """True si otra unidad activa comparte nombre canónico o alias.
+
+    Solo entonces la región desambigua. En una unidad con nombre único manda
+    la asignación por `unidad_ejecutora`, aunque la cuenta tenga una región
+    heredada o desactualizada (p. ej. cuentas creadas con css081 para una
+    unidad de San Miguelito).
+    """
+    nombres = nombres_equivalentes(unidad)
+    if not nombres:
+        return False
+    filtro = {
+        "activo": True,
+        "categoria": {"$ne": "administrativa"},
+        "$or": [
+            {"nombre": {"$in": nombres}},
+            {"nombres_anteriores": {"$in": nombres}},
+        ],
+    }
+    if unidad.get('_id') is not None:
+        filtro["_id"] = {"$ne": unidad['_id']}
+    return collection_unidades.find_one(filtro, {"_id": 1}) is not None
+
+
+def _buscar_usuarios_coordinadores(unidad, roles, solo_region=False):
+    """Usuarios activos de la unidad (nombre canónico + aliases) por rol."""
     filtro = {
         "unidad_ejecutora": {"$in": nombres_equivalentes(unidad)},
         "rol": {"$in": list(roles)},
         "activo": True,
     }
-    region = region_usuario_de_unidad(unidad)
-    if region:
-        filtro["region"] = region
+    if solo_region:
+        region = region_usuario_de_unidad(unidad)
+        if region:
+            filtro["region"] = region
     return list(collection_usuarios.find(filtro))
 
 
@@ -614,11 +639,13 @@ def _coordinadores_de_unidad(unidad):
     Los hospitales pueden tener más de un coordinador principal.
     Departamentales: coordinadores de docencia de servicio.
     """
-    locales = _buscar_usuarios_coordinadores(unidad, ('coordinador-local',))
+    solo_region = _unidad_tiene_homonimos(unidad)
+    locales = _buscar_usuarios_coordinadores(
+        unidad, ('coordinador-local',), solo_region)
     principales = locales or _buscar_usuarios_coordinadores(
-        unidad, ('subdirector-docencia',))
+        unidad, ('subdirector-docencia',), solo_region)
     departamentales = _buscar_usuarios_coordinadores(
-        unidad, ('coordinador-departamental',))
+        unidad, ('coordinador-departamental',), solo_region)
 
     principales.sort(key=lambda u: (
         (u.get('apellidos') or '').lower(),

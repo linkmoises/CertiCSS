@@ -46,9 +46,16 @@ class FakeCollection:
 
     def _match(self, doc, filtro):
         for campo, valor in (filtro or {}).items():
+            if campo == '$or':
+                if not any(self._match(doc, sub) for sub in valor):
+                    return False
+                continue
             actual = doc.get(campo)
             if isinstance(valor, dict) and '$in' in valor:
-                if actual not in valor['$in']:
+                if isinstance(actual, list):
+                    if not any(a in valor['$in'] for a in actual):
+                        return False
+                elif actual not in valor['$in']:
                     return False
             elif isinstance(valor, dict) and '$ne' in valor:
                 if actual == valor['$ne']:
@@ -85,6 +92,7 @@ def _usuario(**datos):
 
 def _unidad(**datos):
     base = {
+        '_id': 'u1',
         'nombre': 'Hospital de Prueba',
         'region': 'panama',
         'activo': True,
@@ -105,15 +113,16 @@ def _render_equipo(principales, departamentales):
 class TestCoordinadoresDeUnidad(unittest.TestCase):
 
     def setUp(self):
-        self._usuarios_original = unidades.collection_usuarios
+        self._originales = (unidades.collection_usuarios, unidades.collection_unidades)
 
     def tearDown(self):
-        unidades.collection_usuarios = self._usuarios_original
+        unidades.collection_usuarios, unidades.collection_unidades = self._originales
 
-    def _con_usuarios(self, docs):
+    def _con_usuarios(self, docs, unidades_docs=None):
         unidades.collection_usuarios = FakeCollection(docs)
+        unidades.collection_unidades = FakeCollection(unidades_docs or [_unidad()])
 
-    def test_principales_locales_y_departamentales_con_region(self):
+    def test_principales_locales_y_departamentales_con_homonimos(self):
         self._con_usuarios([
             _usuario(nombres='Ana', apellidos='Zapata', rol='coordinador-local',
                      foto='ana.jpg'),
@@ -126,12 +135,15 @@ class TestCoordinadoresDeUnidad(unittest.TestCase):
             # Inactivo: no aparece.
             _usuario(nombres='Inactivo', apellidos='Local', rol='coordinador-local',
                      activo=False),
-            # Misma unidad pero otra región: no aparece.
+            # Misma unidad pero otra región: no aparece porque hay homónima.
             _usuario(nombres='Otro', apellidos='Local', rol='coordinador-local',
                      region='css01'),
+        ], unidades_docs=[
+            _unidad(_id='u1'),
+            _unidad(_id='u2', nombre='Hospital de Prueba', region='cocle'),
         ])
 
-        principales, departamentales = unidades._coordinadores_de_unidad(_unidad())
+        principales, departamentales = unidades._coordinadores_de_unidad(_unidad(_id='u1'))
 
         self.assertEqual([p['nombre_completo'] for p in principales],
                          ['Luis Bravo', 'Ana Zapata'])
@@ -167,6 +179,39 @@ class TestCoordinadoresDeUnidad(unittest.TestCase):
     def test_sin_coordinadores_devuelve_listas_vacias(self):
         self._con_usuarios([])
         self.assertEqual(unidades._coordinadores_de_unidad(_unidad()), ([], []))
+
+    def test_unidad_sin_homonimos_incluye_cuentas_de_otra_region(self):
+        """Caso real: unidad de San Miguelito con cuentas creadas en css081.
+
+        Si el nombre de la unidad es único, la asignación por
+        `unidad_ejecutora` manda; no se excluyen cuentas con otra región.
+        """
+        unidad = _unidad(
+            _id='u1',
+            nombre='Policlínica Lic. Manuel María Valdés',
+            region=None,
+            provincia='Panamá',
+        )
+        self._con_usuarios([
+            _usuario(nombres='Moisés', apellidos='Serrano Samudio',
+                     rol='coordinador-local', region='css081',
+                     unidad_ejecutora='Policlínica Lic. Manuel María Valdés'),
+            _usuario(nombres='Mirla', apellidos='Patiño',
+                     rol='coordinador-departamental', region='css081',
+                     unidad_ejecutora='Policlínica Lic. Manuel María Valdés',
+                     departamento='Odontología'),
+            _usuario(nombres='Diana', apellidos='White',
+                     rol='coordinador-departamental', region='css088',
+                     unidad_ejecutora='Policlínica Lic. Manuel María Valdés',
+                     departamento='Dirección Médica'),
+        ], unidades_docs=[unidad])
+
+        principales, departamentales = unidades._coordinadores_de_unidad(unidad)
+
+        self.assertEqual([p['nombre_completo'] for p in principales],
+                         ['Moisés Serrano Samudio'])
+        self.assertEqual([d['nombre_completo'] for d in departamentales],
+                         ['Diana White', 'Mirla Patiño'])
 
     def test_usa_alias_de_unidad_en_la_busqueda(self):
         self._con_usuarios([
