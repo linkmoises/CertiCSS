@@ -280,6 +280,16 @@ class TestPlantillaEquipoRegion(unittest.TestCase):
         html = open(os.path.join(TEMPLATES, 'catalogo_region.html'), encoding='utf-8').read()
         self.assertIn("_equipo_docente_region.html", html)
 
+    def test_catalogo_region_muestra_encabezado_de_actividades_antes_de_eventos(self):
+        html = open(os.path.join(TEMPLATES, 'catalogo_region.html'), encoding='utf-8').read()
+        self.assertIn('eyebrow-institucional">Actividades</p>', html)
+        self.assertIn('>Eventos de la región</h2>', html)
+        self.assertIn('{{ total_eventos }} evento', html)
+        self.assertLess(html.index("_equipo_docente_region.html"),
+                        html.index('Actividades</p>'))
+        self.assertLess(html.index('Eventos de la región</h2>'),
+                        html.index('<!-- Tarjetas de evento -->'))
+
 
 class TestRutasCatalogoRegion(unittest.TestCase):
 
