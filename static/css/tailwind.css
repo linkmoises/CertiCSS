@@ -1893,6 +1893,10 @@ select {
   display: none;
 }
 
+.aspect-\[16\/6\] {
+  aspect-ratio: 16/6;
+}
+
 .aspect-video {
   aspect-ratio: 16 / 9;
 }
@@ -2524,6 +2528,10 @@ select {
 
 .items-center {
   align-items: center;
+}
+
+.items-baseline {
+  align-items: baseline;
 }
 
 .justify-normal {
@@ -3745,10 +3753,6 @@ select {
   padding-inline-end: 1.75rem;
 }
 
-.pe-8 {
-  padding-inline-end: 2rem;
-}
-
 .pe-9 {
   padding-inline-end: 2.25rem;
 }
@@ -3795,6 +3799,10 @@ select {
 
 .ps-3\.5 {
   padding-inline-start: 0.875rem;
+}
+
+.ps-4 {
+  padding-inline-start: 1rem;
 }
 
 .ps-5 {
@@ -4005,6 +4013,10 @@ select {
 
 .italic {
   font-style: italic;
+}
+
+.not-italic {
+  font-style: normal;
 }
 
 .leading-4 {
@@ -5577,6 +5589,14 @@ select {
     height: 12rem;
   }
 
+  .sm\:h-full {
+    height: 100%;
+  }
+
+  .sm\:w-40 {
+    width: 10rem;
+  }
+
   .sm\:w-72 {
     width: 18rem;
   }
@@ -5595,6 +5615,10 @@ select {
 
   .sm\:max-w-lg {
     max-width: 32rem;
+  }
+
+  .sm\:shrink-0 {
+    flex-shrink: 0;
   }
 
   .sm\:grid-cols-11 {
@@ -6059,6 +6083,10 @@ select {
     display: block;
   }
 
+  .lg\:flex {
+    display: flex;
+  }
+
   .lg\:grid {
     display: grid;
   }
@@ -6067,9 +6095,17 @@ select {
     display: none;
   }
 
+  .lg\:aspect-\[16\/14\] {
+    aspect-ratio: 16/14;
+  }
+
   .lg\:size-60 {
     width: 15rem;
     height: 15rem;
+  }
+
+  .lg\:w-1\/2 {
+    width: 50%;
   }
 
   .lg\:-translate-x-10 {
@@ -6110,6 +6146,10 @@ select {
     flex-direction: row;
   }
 
+  .lg\:items-start {
+    align-items: flex-start;
+  }
+
   .lg\:items-center {
     align-items: center;
   }
@@ -6128,6 +6168,10 @@ select {
 
   .lg\:gap-6 {
     gap: 1.5rem;
+  }
+
+  .lg\:gap-8 {
+    gap: 2rem;
   }
 
   .lg\:px-28 {
@@ -6211,6 +6255,10 @@ select {
 
   .xl\:col-span-8 {
     grid-column: span 8 / span 8;
+  }
+
+  .xl\:grid-cols-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .xl\:grid-cols-7 {
