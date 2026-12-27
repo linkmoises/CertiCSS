@@ -214,6 +214,24 @@ class TestPlantillaEquipo(unittest.TestCase):
         self.assertIn('alt="Ana Zapata"', html)
         self.assertIn('alt="Diego Gómez"', html)
 
+    def test_banda_y_encabezado_propio_con_jerarquia(self):
+        html = _render_equipo(
+            [self._principal('Ana Zapata')],
+            [self._departamental('Diego Gómez', 'Cirugía')],
+        )
+        # Banda de contexto para separar del blanco de los eventos.
+        self.assertIn('<section', html)
+        self.assertIn('bg-gray-50 border-y border-gray-200', html)
+        # Eyebrow + rayita + H2 de sección; los rótulos internos son H3.
+        self.assertIn('uppercase tracking-wide eyebrow-institucional">Equipo docente</p>', html)
+        self.assertIn('<span class="rayita-institucional"', html)
+        self.assertIn('<h2 id="equipo-docente-titulo"', html)
+        self.assertIn('Coordinación de la unidad</h2>', html)
+        self.assertIn('Coordinación principal</h3>', html)
+        self.assertIn('Coordinadores de servicio</h3>', html)
+        self.assertLess(html.index('<h2'), html.index('<h3'))
+        self.assertLess(html.index('Equipo docente'), html.index('Coordinación de la unidad'))
+
     def test_dos_principales_comparten_jerarquia(self):
         html = _render_equipo(
             [self._principal('Ana Zapata'), self._principal('Luis Bravo')],
@@ -324,6 +342,18 @@ class TestIntegracionRutaYPlantilla(unittest.TestCase):
         self.assertLess(html.index('Catálogo docente de la unidad'),
                         html.index("{% include '_equipo_coordinacion_unidad.html' %}"))
         self.assertLess(html.index("{% include '_equipo_coordinacion_unidad.html' %}"),
+                        html.index('{% if eventos and total_eventos > 0 %}'))
+
+    def test_encabezado_de_la_seccion_de_eventos(self):
+        with open(os.path.join(TEMPLATES, 'catalogo_unidad.html'), encoding='utf-8') as f:
+            html = f.read()
+        self.assertIn('uppercase tracking-wide eyebrow-institucional">Actividades</p>', html)
+        self.assertIn('Eventos de la unidad</h2>', html)
+        self.assertIn('{{ total_eventos }} evento', html)
+        # El encabezado de eventos va después de la banda del equipo.
+        self.assertLess(html.index("{% include '_equipo_coordinacion_unidad.html' %}"),
+                        html.index('Eventos de la unidad'))
+        self.assertLess(html.index('Eventos de la unidad'),
                         html.index('{% if eventos and total_eventos > 0 %}'))
 
     def test_rutas_pasan_listas_a_la_plantilla(self):
