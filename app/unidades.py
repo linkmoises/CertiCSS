@@ -570,6 +570,72 @@ def _enriquecer_unidades(unidades):
     return unidades
 
 
+_ROLES_LEGIBLES_UNIDAD = {
+    'coordinador-local': 'Coordinador Local de Docencia e Investigación',
+    'subdirector-docencia': 'Subdirector de Docencia e Investigación',
+    'coordinador-departamental': 'Coordinador de Docencia de Servicio',
+}
+
+
+def _formatear_coordinador_unidad(usuario):
+    """Datos mínimos para mostrar un coordinador en el detalle de la unidad."""
+    nombre = f"{usuario.get('nombres') or ''} {usuario.get('apellidos') or ''}".strip()
+    rol = usuario.get('rol', '')
+    return {
+        'nombre_completo': nombre or 'Sin nombre',
+        'rol': rol,
+        'rol_legible': _ROLES_LEGIBLES_UNIDAD.get(rol, 'Rol no válido'),
+        'departamento': (usuario.get('departamento') or '').strip(),
+        'foto_url': (
+            f"/static/usuarios/{usuario['foto']}"
+            if usuario.get('foto')
+            else "/static/assets/user-avatar.png"
+        ),
+    }
+
+
+def _buscar_usuarios_coordinadores(unidad, roles):
+    """Usuarios activos de la unidad (nombre canónico + aliases) por rol y región."""
+    filtro = {
+        "unidad_ejecutora": {"$in": nombres_equivalentes(unidad)},
+        "rol": {"$in": list(roles)},
+        "activo": True,
+    }
+    region = region_usuario_de_unidad(unidad)
+    if region:
+        filtro["region"] = region
+    return list(collection_usuarios.find(filtro))
+
+
+def _coordinadores_de_unidad(unidad):
+    """Devuelve (principales, departamentales) activos de la unidad.
+
+    Principales: coordinadores locales; si no hay, subdirectores de docencia.
+    Los hospitales pueden tener más de un coordinador principal.
+    Departamentales: coordinadores de docencia de servicio.
+    """
+    locales = _buscar_usuarios_coordinadores(unidad, ('coordinador-local',))
+    principales = locales or _buscar_usuarios_coordinadores(
+        unidad, ('subdirector-docencia',))
+    departamentales = _buscar_usuarios_coordinadores(
+        unidad, ('coordinador-departamental',))
+
+    principales.sort(key=lambda u: (
+        (u.get('apellidos') or '').lower(),
+        (u.get('nombres') or '').lower(),
+    ))
+    departamentales.sort(key=lambda u: (
+        (u.get('departamento') or '').strip().lower(),
+        (u.get('apellidos') or '').lower(),
+        (u.get('nombres') or '').lower(),
+    ))
+
+    return (
+        [_formatear_coordinador_unidad(u) for u in principales],
+        [_formatear_coordinador_unidad(u) for u in departamentales],
+    )
+
+
 @unidades_bp.route('/catalogo/unidades')
 def catalogo_unidades():
     # Obtener todas las unidades activas (excluye unidades administrativas)
@@ -658,7 +724,9 @@ def docencia_unidad(codigo_unidad, page=1):
 
     # Obtener eventos paginados
     eventos = list(collection_eventos.find(filtro_docencia).sort("fecha_inicio", -1).skip(skip).limit(per_page))
-    
+
+    coordinadores_principales, coordinadores_departamentales = _coordinadores_de_unidad(unidad)
+
     return render_template('catalogo_unidad.html',
                          codigo_unidad=codigo_unidad,
                          unidad=unidad,
@@ -666,6 +734,8 @@ def docencia_unidad(codigo_unidad, page=1):
                          page=page,
                          total_pages=total_pages,
                          total_eventos=total_eventos,
+                         coordinadores_principales=coordinadores_principales,
+                         coordinadores_departamentales=coordinadores_departamentales,
                          ruta_paginacion='unidades.docencia_unidad',
                          ruta_catalogo='unidades.catalogo_unidades')
 
@@ -779,6 +849,8 @@ def docencia_unidad_administrativa(codigo_unidad, page=1):
                          page=page,
                          total_pages=total_pages,
                          total_eventos=total_eventos,
+                         coordinadores_principales=[],
+                         coordinadores_departamentales=[],
                          ruta_paginacion='unidades.docencia_unidad_administrativa',
                          ruta_catalogo='unidades.catalogo_unidades_administrativas')
 
