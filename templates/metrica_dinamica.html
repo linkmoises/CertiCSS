@@ -1,0 +1,250 @@
+{% include 'tablero-header.html' %}
+
+{% include 'tablero-sidebar.html' %}
+
+    <!-- Content -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+
+            <!-- Header -->
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <div class="mb-5 pb-5 flex justify-between items-center border-b border-gray-200 dark:border-neutral-700">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800 dark:text-neutral-200">Métrica Dinámica</h2>
+                        <p class="text-sm text-gray-600 dark:text-neutral-400">
+                            Estadísticas construibles por año, región, unidad, tipo, modalidad, perfil profesional y rol
+                        </p>
+                    </div>
+                    <div class="flex gap-x-2">
+                        <a class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none focus:bg-gray-50" href="{{ url_for('metrica_dinamica') }}">
+                            Limpiar filtros
+                        </a>
+                        <a class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700" href="{{ url_for('metrica_dinamica_exportar_csv', **filtros) }}">
+                            <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                            Exportar CSV
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!-- End Header -->
+
+            <!-- Filtros -->
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm dark:bg-neutral-900 dark:border-neutral-800">
+                    <div class="p-4 md:p-5">
+                        <form method="GET" action="{{ url_for('metrica_dinamica') }}">
+                            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div>
+                                    <label for="anio_desde" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Año desde</label>
+                                    <select id="anio_desde" name="anio_desde" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+{% for year in anios_disponibles %}
+                                        <option value="{{ year }}" {% if year == filtros.anio_desde %}selected{% endif %}>{{ year }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="anio_hasta" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Año hasta</label>
+                                    <select id="anio_hasta" name="anio_hasta" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+{% for year in anios_disponibles %}
+                                        <option value="{{ year }}" {% if year == filtros.anio_hasta %}selected{% endif %}>{{ year }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="region" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Provincia / Región</label>
+                                    <select id="region" name="region" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                        <option value="" {% if not filtros.region %}selected{% endif %}>Todas</option>
+{% for key, value in regiones.items() %}
+                                        <option value="{{ key }}" {% if key == filtros.region %}selected{% endif %}>{{ value }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="unidad_ejecutora" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Unidad ejecutora</label>
+                                    <input type="text" id="unidad_ejecutora" name="unidad_ejecutora" value="{{ filtros.unidad_ejecutora }}" list="unidades-lista" placeholder="Todas" autocomplete="off" class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                    <datalist id="unidades-lista">
+{% for unidad in unidades_disponibles %}
+                                        <option value="{{ unidad }}">
+{% endfor %}
+                                    </datalist>
+                                </div>
+                                <div>
+                                    <label for="tipo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Tipo de evento</label>
+                                    <select id="tipo" name="tipo" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                        <option value="" {% if not filtros.tipo %}selected{% endif %}>Todos (excepto Sesión Docente)</option>
+{% for tipo in tipos_evento %}
+                                        <option value="{{ tipo }}" {% if tipo == filtros.tipo %}selected{% endif %}>{{ tipo }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="modalidad" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Modalidad</label>
+                                    <select id="modalidad" name="modalidad" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                        <option value="" {% if not filtros.modalidad %}selected{% endif %}>Todas</option>
+{% for modalidad in modalidades %}
+                                        <option value="{{ modalidad }}" {% if modalidad == filtros.modalidad %}selected{% endif %}>{{ modalidad }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="perfil" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Perfil profesional</label>
+                                    <select id="perfil" name="perfil" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                        <option value="" {% if not filtros.perfil %}selected{% endif %}>Todos</option>
+{% for codigo, nombre in perfiles_profesionales %}
+{% if codigo %}
+                                        <option value="{{ codigo }}" {% if codigo == filtros.perfil %}selected{% endif %}>{{ nombre }}</option>
+{% endif %}
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="rol" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Rol</label>
+                                    <select id="rol" name="rol" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+                                        <option value="" {% if not filtros.rol %}selected{% endif %}>Todos</option>
+{% for codigo, nombre in roles.items() %}
+                                        <option value="{{ codigo }}" {% if codigo == filtros.rol %}selected{% endif %}>{{ nombre }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="metrica" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Métrica</label>
+                                    <select id="metrica" name="metrica" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+{% for codigo, nombre in metricas.items() %}
+                                        <option value="{{ codigo }}" {% if codigo == filtros.metrica %}selected{% endif %}>{{ nombre }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="agrupacion" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Agrupar por</label>
+                                    <select id="agrupacion" name="agrupacion" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+{% for codigo, nombre in agrupaciones.items() %}
+                                        <option value="{{ codigo }}" {% if codigo == filtros.agrupacion %}selected{% endif %}>{{ nombre }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="representacion" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Representación</label>
+                                    <select id="representacion" name="representacion" class="py-2 px-3 pe-9 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-200">
+{% for codigo, nombre in representaciones.items() %}
+                                        <option value="{{ codigo }}" {% if codigo == filtros.representacion %}selected{% endif %}>{{ nombre }}</option>
+{% endfor %}
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="submit" class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                        <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                                        Generar
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="mt-3 text-xs text-gray-500 dark:text-neutral-400">
+                                Por defecto se excluyen eventos en borrador y Sesión Docente, como en Métricas Nacionales. Los registros sin dato se agrupan como «Sin especificar»; en años anteriores a 2025 el perfil profesional puede concentrarse en «Otro».
+                            </p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <!-- End Filtros -->
+
+            <!-- Tarjetas resumen -->
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
+                    <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800">
+                        <div class="p-4 md:p-5">
+                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-neutral-500">Eventos</p>
+                            <div class="mt-1">
+                                <h3 class="text-xl sm:text-2xl font-medium text-gray-800 dark:text-neutral-200">{{ kpis.total_eventos }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800">
+                        <div class="p-4 md:p-5">
+                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-neutral-500">Inscripciones</p>
+                            <div class="mt-1">
+                                <h3 class="text-xl sm:text-2xl font-medium text-gray-800 dark:text-neutral-200">{{ kpis.total_inscripciones }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800">
+                        <div class="p-4 md:p-5">
+                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-neutral-500">Personas únicas</p>
+                            <div class="mt-1">
+                                <h3 class="text-xl sm:text-2xl font-medium text-gray-800 dark:text-neutral-200">{{ kpis.total_personas_unicas }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col bg-white border shadow-sm rounded-xl dark:bg-neutral-900 dark:border-neutral-800">
+                        <div class="p-4 md:p-5">
+                            <p class="text-xs uppercase tracking-wide text-gray-500 dark:text-neutral-500">Ocupación promedio</p>
+                            <div class="mt-1">
+                                <h3 class="text-xl sm:text-2xl font-medium text-gray-800 dark:text-neutral-200">{{ kpis.ocupacion_promedio }}%</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- End Tarjetas resumen -->
+
+            <!-- Gráfica -->
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm dark:bg-neutral-900 dark:border-neutral-800">
+                    <div class="p-4 md:p-5">
+                        <h3 class="font-semibold text-gray-800 dark:text-neutral-200 mb-3">{{ titulo_grafica }}</h3>
+{% if grafica %}
+                        <img class="w-full" src="{{ grafica }}" alt="{{ titulo_grafica }}">
+{% else %}
+                        <p class="text-sm text-gray-600 dark:text-neutral-400 py-10 text-center">Sin datos para los filtros seleccionados.</p>
+{% endif %}
+                    </div>
+                </div>
+            </div>
+            <!-- End Gráfica -->
+
+            <!-- Tabla de datos -->
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden dark:bg-neutral-900 dark:border-neutral-800">
+                    <div class="p-4 md:p-5 pb-0">
+                        <h3 class="font-semibold text-gray-800 dark:text-neutral-200">Datos de la gráfica</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-start text-xs font-medium text-gray-500 uppercase">{{ agrupaciones[filtros.agrupacion] }}</th>
+                                    <th scope="col" class="px-6 py-3 text-end text-xs font-medium text-gray-500 uppercase">{{ metricas[filtros.metrica] }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-neutral-700">
+{% for punto in serie %}
+                                <tr class="hover:bg-gray-50 dark:hover:bg-neutral-800">
+                                    <td class="px-6 py-3 text-sm text-gray-800 dark:text-neutral-200">{{ punto.etiqueta }}</td>
+                                    <td class="px-6 py-3 text-sm text-end font-medium text-gray-800 dark:text-neutral-200">{{ punto.valor }}</td>
+                                </tr>
+{% else %}
+                                <tr>
+                                    <td colspan="2" class="px-6 py-3 text-sm text-center text-gray-500">Sin datos para los filtros seleccionados.</td>
+                                </tr>
+{% endfor %}
+                            </tbody>
+{% if serie %}
+                            <tfoot>
+                                <tr class="bg-gray-50 dark:bg-neutral-800">
+                                    <td class="px-6 py-3 text-sm font-semibold text-gray-800 dark:text-neutral-200">Total</td>
+                                    <td class="px-6 py-3 text-sm text-end font-semibold text-gray-800 dark:text-neutral-200">{{ serie|sum(attribute='valor') }}</td>
+                                </tr>
+                            </tfoot>
+{% endif %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- End Tabla de datos -->
+
+{% include 'tablero-footer.html' %}
+
+        </div>
+    </div>
+    <!-- End Content -->
+
+<!-- JS PLUGINS -->
+<script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
