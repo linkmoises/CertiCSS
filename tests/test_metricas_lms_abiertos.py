@@ -120,10 +120,14 @@ def test_grafica_perfil_dos_columnas_por_perfil():
     seg = src.split('def generar_grafica_perfil')[1] \
              .split('def generar_grafica_region')[0]
     # Una columna de participantes y otra de aprobados por perfil.
-    assert "label='Participantes'" in seg
-    assert "label='Aprobaron examen (≥ 80%)'" in seg
+    assert "'Participantes'" in seg
+    assert "'Aprobaron examen (≥ 80%)'" in seg
     assert 'aprobados_por_perfil' in seg
     assert '#10B981' in seg
+    # Tercera columna: aprobados necesitando más de un intento.
+    assert 'reintentos_por_perfil' in seg
+    assert "'Con +1 intento para aprobar'" in seg
+    assert '#F59E0B' in seg
 
 
 def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
@@ -137,6 +141,7 @@ def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
     assert 'aprobados_examen=aprobados_examen' in seg
     assert 'participantes_con_examenes=participantes_con_examenes' in seg
     assert 'aprobados_por_perfil=aprobados_por_perfil' in seg
+    assert 'reintentos_por_perfil=reintentos_por_perfil' in seg
 
 
 def test_metricas_lms_evento_http():
@@ -184,7 +189,8 @@ def test_metricas_lms_evento_http():
         'codigo_evento': 'ABILEG', 'rol': 'ponente',
         'cedula': '8-222-2222', 'nombres': 'Pablo', 'apellidos': 'Ponente'})
 
-    # Resultados de examen: 2 de 3 participantes aprueban (>=80%).
+    # Resultados de examen: 3 de 3 participantes aprueban (>=80%);
+    # el enfermero necesitó 2 intentos (falló el 1º con 50).
     examen_id = str(mod.collection_eva.docs[-1]['_id'])
     for cedula, nota in (('8-111-1110', 90), ('8-111-1111', 85),
                          ('8-111-1112', 50)):
@@ -192,6 +198,10 @@ def test_metricas_lms_evento_http():
             'codigo_evento': 'ABILEG', 'cedula_participante': cedula,
             'orden_examen': 1, 'examen_id': examen_id,
             'calificacion': nota, 'numero_intento': 1})
+    mod.collection_exam_results.docs.append({
+        'codigo_evento': 'ABILEG', 'cedula_participante': '8-111-1112',
+        'orden_examen': 1, 'examen_id': examen_id,
+        'calificacion': 88, 'numero_intento': 2})
 
     # El mock genérico no ejecuta pipelines: se emula el $group de intentos
     # por cédula/examen que usa la vista.
@@ -243,12 +253,16 @@ def test_metricas_lms_evento_http():
     assert 'data:image/png;base64,' in cuerpo
     assert 'Distribución de Participantes por Rol' not in cuerpo
     assert 'Leyenda:' in cuerpo
-    assert '2' in cuerpo and 'participantes con exámenes' in cuerpo
-    assert capturado.get('aprobados_examen') == 2, capturado
+    assert 'Con +1 intento' in cuerpo
+    assert '<strong>3</strong> de' in cuerpo
+    assert 'participantes con exámenes' in cuerpo
+    assert capturado.get('aprobados_examen') == 3, capturado
     assert capturado.get('participantes_con_examenes') == 3, capturado
     assert capturado.get('participantes') == 3, capturado
-    # Segunda columna por perfil: los 2 aprobados son medico_general.
-    assert capturado.get('aprobados_por_perfil') == {'medico_general': 2}, \
+    # Columnas por perfil: aprobados y quiénes necesitaron +1 intento.
+    assert capturado.get('aprobados_por_perfil') == {
+        'medico_general': 2, 'enfermero': 1}, capturado
+    assert capturado.get('reintentos_por_perfil') == {'enfermero': 1}, \
         capturado
 
     # LMS regular: entra a sus métricas, sin la gráfica de abiertos.

@@ -5475,10 +5475,12 @@ def tablero_metricas_lms_evento(codigo_evento):
 
     # Gráfica de perfil profesional (igual que la Gráfica No 1 de
     # informe_v2): solo en eventos con registro abierto. Por cada perfil
-    # añade una segunda columna con cuántos aprobaron el examen (>= 80%).
+    # añade columnas extra con cuántos aprobaron el examen (>= 80%) y
+    # cuántos necesitaron más de un intento para aprobar.
     grafica_perfil = None
     aprobados_examen = 0
     aprobados_por_perfil = {}
+    reintentos_por_perfil = {}
     if evento.get("registro_abierto"):
         perfiles_por_cedula = {
             str(p.get("cedula") or "").strip(): p.get("perfil", "otro")
@@ -5496,12 +5498,36 @@ def tablero_metricas_lms_evento(codigo_evento):
         for cedula in cedulas_aprobadas:
             perfil = perfiles_por_cedula.get(cedula, "otro")
             aprobados_por_perfil[perfil] = aprobados_por_perfil.get(perfil, 0) + 1
+
+        # Primer intento aprobado por participante: si es > 1, necesitó
+        # más de un intento para aprobar.
+        intento_aprobado = {}
+        for doc in collection_exam_results.find(
+            match_evaluable,
+            {"cedula_participante": 1, "numero_intento": 1,
+             "calificacion": 1, "_id": 0},
+        ):
+            if (doc.get("calificacion") or 0) < 80:
+                continue
+            cedula = str(doc.get("cedula_participante") or "").strip()
+            intento = int(doc.get("numero_intento") or 1)
+            actual = intento_aprobado.get(cedula)
+            if actual is None or intento < actual:
+                intento_aprobado[cedula] = intento
+        for cedula, intento in intento_aprobado.items():
+            if intento > 1:
+                perfil = perfiles_por_cedula.get(cedula, "otro")
+                reintentos_por_perfil[perfil] = (
+                    reintentos_por_perfil.get(perfil, 0) + 1
+                )
+
         grafica_perfil = generar_grafica_perfil(
             participantes_lista,
             evento.get('nombre', 'Evento'),
             aprobados_examen=aprobados_examen,
             participantes_con_examenes=participantes_con_examenes,
             aprobados_por_perfil=aprobados_por_perfil,
+            reintentos_por_perfil=reintentos_por_perfil,
         )
     
     # Añadir estadísticas por examen (match por examen_id + fallback a orden)
@@ -7283,14 +7309,16 @@ def wrap_text(text, max_len=85):
 
 def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
                            participantes_con_examenes=None,
-                           aprobados_por_perfil=None):
+                           aprobados_por_perfil=None,
+                           reintentos_por_perfil=None):
     """
     Genera una gráfica de barras con la distribución de participantes por perfil profesional.
 
     Si `aprobados_por_perfil` viene dado (dict perfil -> cantidad), añade
-    una segunda columna por perfil con cuántos aprobaron el examen. Con
-    `aprobados_examen`, añade además la leyenda con el total de aprobados
-    (calificación >= 80%).
+    una columna por perfil con cuántos aprobaron el examen; con
+    `reintentos_por_perfil`, una columna más con cuántos necesitaron más
+    de un intento para aprobar. Con `aprobados_examen`, añade además la
+    leyenda con el total de aprobados (calificación >= 80%).
     """
     # Mapeo de códigos de perfil a nombres legibles
     PERFILES_MAP = {
@@ -7365,26 +7393,30 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
 
     # Crear gráfica de barras
     if aprobados_por_perfil is not None:
-        # Dos columnas por perfil: participantes (azul) y aprobaron el
-        # examen (verde).
+        # Columnas agrupadas por perfil: participantes (azul), aprobaron
+        # el examen (verde) y necesitaron +1 intento (ámbar).
         posiciones = np.arange(len(labels))
-        ancho = 0.38
         valores_aprobados = [aprobados_por_perfil.get(perfil, 0)
                              for perfil in perfiles_codigos]
-        bars = plt.bar(posiciones - ancho / 2, values, ancho,
-                       label='Participantes', color='#0058A6', alpha=0.8)
-        bars_aprobados = plt.bar(posiciones + ancho / 2, valores_aprobados, ancho,
-                                 label='Aprobaron examen (≥ 80%)',
-                                 color='#10B981', alpha=0.85)
+        series = [
+            ('Participantes', values, '#0058A6', 0.8),
+            ('Aprobaron examen (≥ 80%)', valores_aprobados, '#10B981', 0.85),
+        ]
+        if reintentos_por_perfil is not None:
+            valores_reintentos = [reintentos_por_perfil.get(perfil, 0)
+                                  for perfil in perfiles_codigos]
+            series.append(('Con +1 intento para aprobar', valores_reintentos,
+                           '#F59E0B', 0.85))
+        ancho = 0.8 / len(series)
+        for i, (etiqueta, vals, color, alpha) in enumerate(series):
+            offset = (i - (len(series) - 1) / 2) * ancho
+            bars = plt.bar(posiciones + offset, vals, ancho,
+                           label=etiqueta, color=color, alpha=alpha)
+            for bar, value in zip(bars, vals):
+                height = bar.get_height()
+                plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
+                        f'{value}', ha='center', va='bottom', fontweight='bold')
         plt.xticks(posiciones, labels, rotation=20, ha='right')
-        for bar, value in zip(bars, values):
-            height = bar.get_height()
-            plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
-                    f'{value}', ha='center', va='bottom', fontweight='bold')
-        for bar, value in zip(bars_aprobados, valores_aprobados):
-            height = bar.get_height()
-            plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
-                    f'{value}', ha='center', va='bottom', fontweight='bold')
         plt.legend(loc='upper right', fontsize=9)
     else:
         bars = plt.bar(labels, values, color='#0058A6', alpha=0.8)
@@ -7420,7 +7452,7 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
             color='#1f2937')
         plt.figtext(
             0.5, 0.015,
-            'Leyenda: aprobado = participante con calificación ≥ 80% en el examen del evento.',
+            'Leyenda: aprobado = calificación ≥ 80%; «Con +1 intento» = aprobó con más de un intento.',
             ha='center', va='center', fontsize=8, style='italic', color='#4b5563')
     else:
         # Ajustar layout
