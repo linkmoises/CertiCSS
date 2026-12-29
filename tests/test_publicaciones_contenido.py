@@ -184,9 +184,12 @@ def test_formularios_tienen_espacio_imagen_destacada():
     parcial = (RAIZ / 'templates' / '_imagen_destacada.html').read_text(encoding='utf-8')
     assert 'Imagen destacada' in parcial
     assert 'aspect-video' in parcial
+    assert 'Elegir de la biblioteca' in parcial
+    assert 'destacada_biblioteca_url' in parcial
     for nombre in ('publicaciones_post_form.html', 'publicaciones_convocatoria_form.html'):
         texto = (RAIZ / 'templates' / nombre).read_text(encoding='utf-8')
         assert '_imagen_destacada.html' in texto, nombre
+        assert 'destacada_biblioteca_url' in texto, nombre
 
 
 def test_editar_post_sin_imagen_destacada_no_envia_none(cliente):

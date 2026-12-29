@@ -134,6 +134,7 @@
                                         {% set destacada_prefijo = 'convocatoria' %}
                                         {% set destacada_valor = (convocatoria.imagen_destacada or '') if convocatoria else '' %}
                                         {% set destacada_subir_url = url_for('publicaciones.subir_imagen') %}
+                                        {% set destacada_biblioteca_url = url_for('publicaciones.listar_biblioteca') %}
                                         {% include '_imagen_destacada.html' %}
                                     </aside>
                                 </div>

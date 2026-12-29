@@ -1,6 +1,7 @@
 {% set destacada_prefijo = destacada_prefijo | default('destacada') %}
 {% set destacada_valor = (destacada_valor | default('')) or '' %}
 {% set destacada_subir_url = destacada_subir_url | default('') %}
+{% set destacada_biblioteca_url = destacada_biblioteca_url | default('') %}
 <div>
     <span class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Imagen destacada</span>
     <div class="aspect-video w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 flex items-center justify-center">
@@ -10,28 +11,79 @@
     </div>
     <input type="hidden" name="imagen_destacada" id="{{ destacada_prefijo }}_valor" value="{{ destacada_valor }}">
     <input type="file" id="{{ destacada_prefijo }}_archivo" accept="image/png,image/jpeg,image/jpg" hidden>
-    <div class="mt-2 flex gap-2">
+    <div class="mt-2 flex flex-wrap gap-2">
+        {% if destacada_biblioteca_url %}
+        <button type="button" id="{{ destacada_prefijo }}_biblioteca_abrir"
+            class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Elegir de la biblioteca</button>
+        <button type="button" id="{{ destacada_prefijo }}_subir"
+            class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Subir imagen</button>
+        {% else %}
         <button type="button" id="{{ destacada_prefijo }}_subir"
             class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Subir imagen destacada</button>
+        {% endif %}
         <button type="button" id="{{ destacada_prefijo }}_quitar"
             class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white {% if not destacada_valor %}hidden{% endif %}">Quitar</button>
     </div>
-    <p class="text-xs text-gray-400 mt-1.5">Se muestra en las tarjetas con relación 16:9. Si la dejas vacía, la tarjeta no lleva imagen.</p>
+    <p class="text-xs text-gray-400 mt-1.5">Se muestra en las tarjetas con relación 16:9. Puedes elegir una imagen de la biblioteca o subir una nueva. Si la dejas vacía, la tarjeta no lleva imagen.</p>
+    {% if destacada_biblioteca_url %}
+    <div id="{{ destacada_prefijo }}_biblioteca" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-neutral-700 flex items-center justify-between gap-3">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-neutral-100">Biblioteca de imágenes</h3>
+                <div class="inline-flex gap-x-2">
+                    <button type="button" id="{{ destacada_prefijo }}_biblioteca_subir" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Subir imagen</button>
+                    <button type="button" id="{{ destacada_prefijo }}_biblioteca_cerrar" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cerrar</button>
+                </div>
+            </div>
+            <div class="px-5 py-3 border-b border-gray-200 dark:border-neutral-700">
+                <input type="text" id="{{ destacada_prefijo }}_biblioteca_buscar" placeholder="Buscar por nombre..." autocomplete="off"
+                    class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+            </div>
+            <div id="{{ destacada_prefijo }}_biblioteca_lista" class="p-5 overflow-y-auto grid gap-3 sm:grid-cols-2">
+                <p class="text-sm text-gray-500">Cargando…</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 </div>
 <script>
 (function () {
     var prefijo = {{ destacada_prefijo | tojson }};
     var subirUrl = {{ destacada_subir_url | tojson }};
+    var bibliotecaUrl = {{ destacada_biblioteca_url | tojson }};
     var entrada = document.getElementById(prefijo + '_archivo');
     var valor = document.getElementById(prefijo + '_valor');
     var vista = document.getElementById(prefijo + '_preview');
     var vacia = document.getElementById(prefijo + '_vacia');
     var quitar = document.getElementById(prefijo + '_quitar');
-    document.getElementById(prefijo + '_subir').addEventListener('click', function () {
-        entrada.click();
-    });
-    entrada.addEventListener('change', function () {
-        var archivo = entrada.files && entrada.files[0];
+    var botonSubir = document.getElementById(prefijo + '_subir');
+    var modalBiblioteca = document.getElementById(prefijo + '_biblioteca');
+    var listaBiblioteca = document.getElementById(prefijo + '_biblioteca_lista');
+    var buscarBiblioteca = document.getElementById(prefijo + '_biblioteca_buscar');
+    var archivosBiblioteca = [];
+    var bibliotecaCargada = false;
+
+    function escaparHtml(texto) {
+        return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function actualizarVista(url, vistaUrl) {
+        valor.value = url || '';
+        if (url) {
+            vista.src = vistaUrl || url;
+            vista.classList.remove('hidden');
+            vacia.classList.add('hidden');
+            quitar.classList.remove('hidden');
+        } else {
+            vista.removeAttribute('src');
+            vista.classList.add('hidden');
+            vacia.classList.remove('hidden');
+            quitar.classList.add('hidden');
+        }
+    }
+
+    function subirArchivo(archivo) {
         if (!archivo || !subirUrl) { return; }
         var datos = new FormData();
         datos.append('archivo', archivo);
@@ -43,23 +95,102 @@
                 });
             })
             .then(function (cuerpo) {
-                valor.value = cuerpo.url;
-                vista.src = cuerpo.url;
-                vista.classList.remove('hidden');
-                vacia.classList.add('hidden');
-                quitar.classList.remove('hidden');
+                actualizarVista(cuerpo.url, cuerpo.url_vista || cuerpo.url);
+                bibliotecaCargada = false;
+                cerrarBiblioteca();
             })
             .catch(function (error) {
                 window.alert(error.message || 'No se pudo subir la imagen.');
             })
             .then(function () { entrada.value = ''; });
+    }
+
+    function renderBiblioteca() {
+        if (!listaBiblioteca) { return; }
+        var q = (buscarBiblioteca.value || '').toLowerCase();
+        var imagenes = archivosBiblioteca.filter(function (a) {
+            return !q || (a.nombre || '').toLowerCase().indexOf(q) !== -1 ||
+                (a.titulo || '').toLowerCase().indexOf(q) !== -1 ||
+                (a.url || '').toLowerCase().indexOf(q) !== -1;
+        });
+        if (!imagenes.length) {
+            var mensaje = archivosBiblioteca.length
+                ? 'Sin imágenes que coincidan.'
+                : 'La biblioteca no tiene imágenes.';
+            listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">' + mensaje + '</p>';
+            return;
+        }
+        listaBiblioteca.innerHTML = imagenes.map(function (a) {
+            var urlVista = a.url_vista || a.url;
+            var actual = valor.value === a.url;
+            return '<div class="relative border border-gray-200 dark:border-neutral-700 rounded-xl p-3 hover:border-blue-400">' +
+                '<button type="button" data-elegir-url="' + escaparHtml(a.url) + '" data-elegir-vista="' + escaparHtml(urlVista) + '" class="block w-full text-left">' +
+                '<img src="' + escaparHtml(urlVista) + '" alt="" class="h-28 w-full object-cover rounded-lg">' +
+                '<span class="block mt-2 text-sm font-medium text-gray-800 dark:text-neutral-200 break-words">' + escaparHtml(a.nombre) + '</span>' +
+                (actual ? '<span class="block text-xs text-green-700">Imagen actual</span>' : '') +
+                '</button></div>';
+        }).join('');
+    }
+
+    function cargarBiblioteca() {
+        if (!listaBiblioteca || !bibliotecaUrl) { return; }
+        listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">Cargando…</p>';
+        fetch(bibliotecaUrl)
+            .then(function (r) { return r.json(); })
+            .then(function (datos) {
+                archivosBiblioteca = ((datos && datos.archivos) || []).filter(function (a) {
+                    return a.tipo === 'imagen';
+                });
+                bibliotecaCargada = true;
+                renderBiblioteca();
+            })
+            .catch(function () {
+                listaBiblioteca.innerHTML = '<p class="text-sm text-gray-500">No se pudo cargar la biblioteca.</p>';
+            });
+    }
+
+    function abrirBiblioteca() {
+        if (!modalBiblioteca) { return; }
+        if (buscarBiblioteca) { buscarBiblioteca.value = ''; }
+        modalBiblioteca.classList.remove('hidden');
+        if (bibliotecaCargada) { renderBiblioteca(); } else { cargarBiblioteca(); }
+    }
+
+    function cerrarBiblioteca() {
+        if (modalBiblioteca) { modalBiblioteca.classList.add('hidden'); }
+    }
+
+    botonSubir.addEventListener('click', function () {
+        entrada.click();
+    });
+    entrada.addEventListener('change', function () {
+        subirArchivo(entrada.files && entrada.files[0]);
     });
     quitar.addEventListener('click', function () {
-        valor.value = '';
-        vista.removeAttribute('src');
-        vista.classList.add('hidden');
-        vacia.classList.remove('hidden');
-        quitar.classList.add('hidden');
+        actualizarVista('');
     });
+
+    if (modalBiblioteca) {
+        document.getElementById(prefijo + '_biblioteca_abrir').addEventListener('click', abrirBiblioteca);
+        document.getElementById(prefijo + '_biblioteca_cerrar').addEventListener('click', cerrarBiblioteca);
+        document.getElementById(prefijo + '_biblioteca_subir').addEventListener('click', function () {
+            entrada.click();
+        });
+        buscarBiblioteca.addEventListener('input', renderBiblioteca);
+        modalBiblioteca.addEventListener('click', function (evento) {
+            if (evento.target === modalBiblioteca) { cerrarBiblioteca(); }
+        });
+        listaBiblioteca.addEventListener('click', function (evento) {
+            var boton = evento.target.closest('[data-elegir-url]');
+            if (!boton) { return; }
+            actualizarVista(boton.dataset.elegirUrl, boton.dataset.elegirVista || boton.dataset.elegirUrl);
+            cerrarBiblioteca();
+        });
+        document.addEventListener('keydown', function (evento) {
+            if (evento.key === 'Escape' && !modalBiblioteca.classList.contains('hidden')) {
+                cerrarBiblioteca();
+            }
+        });
+    }
 })();
 </script>

@@ -161,7 +161,7 @@ def _procesar_guardado_convocatoria(convocatoria_existente):
 
     imagen_destacada = (request.form.get('imagen_destacada') or '').strip() or None
     if imagen_destacada and not services.es_imagen_destacada_valida(imagen_destacada):
-        flash('La imagen destacada debe subirse con el botón del formulario.', 'danger')
+        flash('La imagen destacada debe elegirse de la biblioteca o subirse con el botón del formulario.', 'danger')
         return _render_formulario_convocatoria(editando, convocatoria_existente)
 
     contenido_crudo = request.form.get('cuerpo_html') or request.form.get('cuerpo') or ''
