@@ -320,6 +320,45 @@ pre#log-content {
 
 /* En el editor la galería es un bloque no editable: se marca con un
    contorno y una etiqueta para indicar que se edita haciendo clic. */
+.editor-rico {
+    position: relative;
+}
+
+.editor-rico-imagen-marco {
+    position: absolute;
+    z-index: 20;
+    box-sizing: border-box;
+    border: 2px solid #2563eb;
+    border-radius: 0.75rem;
+    pointer-events: none;
+}
+
+.editor-rico-imagen-eliminar {
+    position: absolute;
+    z-index: 21;
+    transform: translateX(-100%);
+    padding: 0.2rem 0.6rem;
+    border: 0;
+    border-radius: 9999px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.editor-rico-imagen-eliminar:hover,
+.editor-rico-imagen-eliminar:focus {
+    background: #b91c1c;
+}
+
+.editor-rico-imagen-marco[hidden],
+.editor-rico-imagen-eliminar[hidden] {
+    display: none;
+}
+
 .editor-rico .galeria-imagenes {
     position: relative;
     cursor: pointer;

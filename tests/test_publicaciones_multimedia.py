@@ -491,3 +491,19 @@ def test_editor_usa_url_vista_en_biblioteca_y_galeria():
     assert 'url_vista' in editor
     assert 'data-url-vista' in editor
     assert 'data-agregar-vista' in editor
+
+
+def test_editor_borra_imagen_suelta_usa_biblioteca_en_imagen_y_conserva_cursor():
+    editor = _leer('templates/_editor_rico.html')
+    # Imagen suelta: controles de selección y borrado con botón/teclado.
+    assert 'editor-rico-imagen-eliminar' in editor
+    assert 'eliminarImagenSeleccionada' in editor
+    # El botón Imagen abre la biblioteca filtrada a imágenes.
+    assert "abrirBiblioteca('imagen')" in editor
+    # Se guarda y restaura el rango para insertar donde estaba el cursor.
+    assert 'rangoGuardado' in editor
+    assert 'restaurarSeleccion' in editor
+    assert 'selectionchange' in editor
+    css = _leer('static/css/custom.css')
+    assert '.editor-rico-imagen-eliminar' in css
+    assert '.editor-rico-imagen-marco' in css
