@@ -4374,6 +4374,7 @@ def _metricas_dinamicas_datos(filtros):
     from app.metricas_dinamicas import (
         construir_pipeline_grupos,
         construir_pipeline_kpis_eventos,
+        construir_match_eventos,
         construir_pipeline_kpis_participantes,
         procesar_series,
         totalizar_kpis_eventos,
@@ -4391,9 +4392,26 @@ def _metricas_dinamicas_datos(filtros):
         codigo: nombre for codigo, nombre in PERFILES_PROFESIONALES if codigo
     }
 
+    # Códigos de los eventos que cumplen el filtro: las agregaciones de
+    # participantes arrancan desde ahí en vez de recorrer todo el historial
+    # con el $lookup (causaba timeout del worker en producción).
+    codigos_eventos = None
+    try:
+        match_eventos = construir_match_eventos(filtros, aliases_unidad)
+        codigos_eventos = [
+            evento['codigo']
+            for evento in collection_eventos.find(
+                match_eventos, {'_id': 0, 'codigo': 1})
+            if evento.get('codigo')
+        ]
+    except Exception as e:
+        logger.error(
+            f"Error obteniendo códigos de eventos (métrica dinámica): {e}")
+
     try:
         kpis_eventos = totalizar_kpis_eventos(list(collection_eventos.aggregate(
-            construir_pipeline_kpis_eventos(filtros, aliases_unidad))))
+            construir_pipeline_kpis_eventos(filtros, aliases_unidad),
+            maxTimeMS=30000)))
     except Exception as e:
         logger.error(f"Error en KPIs de eventos (métrica dinámica): {e}")
         kpis_eventos = {'total_eventos': 0, 'total_cupos': 0}
@@ -4401,7 +4419,10 @@ def _metricas_dinamicas_datos(filtros):
     try:
         kpis_participantes = totalizar_kpis_participantes(
             list(collection_participantes.aggregate(
-                construir_pipeline_kpis_participantes(filtros, aliases_unidad))))
+                construir_pipeline_kpis_participantes(
+                    filtros, aliases_unidad,
+                    codigos_eventos=codigos_eventos),
+                maxTimeMS=30000)))
     except Exception as e:
         logger.error(f"Error en KPIs de participantes (métrica dinámica): {e}")
         kpis_participantes = {
@@ -4409,7 +4430,10 @@ def _metricas_dinamicas_datos(filtros):
 
     try:
         documentos = list(collection_participantes.aggregate(
-            construir_pipeline_grupos(filtros, aliases_unidad)))
+            construir_pipeline_grupos(
+                filtros, aliases_unidad,
+                codigos_eventos=codigos_eventos),
+            maxTimeMS=30000))
     except Exception as e:
         logger.error(f"Error en serie (métrica dinámica): {e}")
         documentos = []

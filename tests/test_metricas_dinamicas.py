@@ -11,6 +11,7 @@ from datetime import datetime
 import pytest
 
 from app.metricas_dinamicas import (
+    INDICES_EVENTOS,
     construir_csv,
     construir_match_eventos,
     construir_pipeline_grupos,
@@ -142,6 +143,23 @@ def test_pipeline_eventos_cuenta_codigos_distintos():
     grupo = next(etapa['$group'] for etapa in pipeline if '$group' in etapa)
     assert grupo['_id'] == '$evento.region'
     assert grupo['codigos'] == {'$addToSet': '$codigo_evento'}
+
+
+def test_pipeline_grupos_con_codigos_prefiltra_participantes_antes_del_lookup():
+    pipeline = construir_pipeline_grupos(
+        _filtros(), codigos_eventos=['EV1', 'EV2'])
+    assert pipeline[0] == {'$match': {'codigo_evento': {'$in': ['EV1', 'EV2']}}}
+    assert '$lookup' in pipeline[1]
+
+
+def test_kpis_participantes_con_codigos_tambien_prefiltra():
+    pipeline = construir_pipeline_kpis_participantes(
+        _filtros(), codigos_eventos=[])
+    assert pipeline[0] == {'$match': {'codigo_evento': {'$in': []}}}
+
+
+def test_indices_eventos_incluyen_codigo_para_el_lookup():
+    assert ('codigo', 'metricas_dinamicas_codigo_idx') in INDICES_EVENTOS
 
 
 # --- KPIs ---
