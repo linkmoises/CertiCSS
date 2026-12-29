@@ -298,6 +298,16 @@ except Exception as e:
     logger.error(f"Error al crear índice en collection_progreso: {e}")
 
 ###
+### Índices de agregación de Métricas Dinámicas
+###
+try:
+    from app.metricas_dinamicas import asegurar_indices
+    asegurar_indices(collection_eventos, collection_participantes)
+    logger.info("Índices de Métricas Dinámicas asegurados")
+except Exception as e:
+    logger.error(f"Error al asegurar índices de Métricas Dinámicas: {e}")
+
+###
 ### Crear índice TTL para OTPs (auto-expiración en MongoDB)
 ###
 try:
@@ -4356,6 +4366,152 @@ def metricas_personalizadas():
         promedio_encuestados=promedio_encuestados,
         promedio_participacion=promedio_participacion,
     )
+
+###
+### Métrica dinámica: estadísticas construibles por filtros
+###
+def _metricas_dinamicas_datos(filtros):
+    from app.metricas_dinamicas import (
+        construir_pipeline_grupos,
+        construir_pipeline_kpis_eventos,
+        construir_pipeline_kpis_participantes,
+        procesar_series,
+        totalizar_kpis_eventos,
+        totalizar_kpis_participantes,
+    )
+
+    aliases_unidad = None
+    if filtros.get('unidad_ejecutora'):
+        doc_unidad = resolver_unidad(
+            filtros['unidad_ejecutora'], filtros.get('region') or None)
+        if doc_unidad is not None:
+            aliases_unidad = nombres_equivalentes(doc_unidad)
+
+    etiquetas_perfil = {
+        codigo: nombre for codigo, nombre in PERFILES_PROFESIONALES if codigo
+    }
+
+    try:
+        kpis_eventos = totalizar_kpis_eventos(list(collection_eventos.aggregate(
+            construir_pipeline_kpis_eventos(filtros, aliases_unidad))))
+    except Exception as e:
+        logger.error(f"Error en KPIs de eventos (métrica dinámica): {e}")
+        kpis_eventos = {'total_eventos': 0, 'total_cupos': 0}
+
+    try:
+        kpis_participantes = totalizar_kpis_participantes(
+            list(collection_participantes.aggregate(
+                construir_pipeline_kpis_participantes(filtros, aliases_unidad))))
+    except Exception as e:
+        logger.error(f"Error en KPIs de participantes (métrica dinámica): {e}")
+        kpis_participantes = {
+            'total_inscripciones': 0, 'total_personas_unicas': 0}
+
+    try:
+        documentos = list(collection_participantes.aggregate(
+            construir_pipeline_grupos(filtros, aliases_unidad)))
+    except Exception as e:
+        logger.error(f"Error en serie (métrica dinámica): {e}")
+        documentos = []
+
+    serie = procesar_series(
+        documentos,
+        agrupacion=filtros['agrupacion'],
+        metrica=filtros['metrica'],
+        etiquetas=etiquetas_perfil,
+    )
+    cupos = kpis_eventos['total_cupos']
+    ocupacion = (
+        round(kpis_participantes['total_inscripciones'] / cupos * 100, 1)
+        if cupos > 0 else 0
+    )
+    kpis = {
+        **kpis_eventos,
+        **kpis_participantes,
+        'ocupacion_promedio': ocupacion,
+    }
+    return kpis, serie
+
+
+@app.route('/tablero/metricas/metrica-dinamica')
+@login_required
+def metrica_dinamica():
+    from app.metricas_dinamicas import (
+        AGRUPACIONES,
+        ANIO_MINIMO,
+        METRICAS,
+        MODALIDADES,
+        REPRESENTACIONES,
+        ROLES,
+        TIPOS_EVENTO,
+        generar_grafica_dinamica,
+        normalizar_filtros,
+    )
+    from app.unidades_data import REGION_LABEL
+
+    filtros = normalizar_filtros(request.args)
+    kpis, serie = _metricas_dinamicas_datos(filtros)
+
+    titulo = (
+        f"{METRICAS[filtros['metrica']]} por "
+        f"{AGRUPACIONES[filtros['agrupacion']].lower()} · "
+        f"{filtros['anio_desde']}–{filtros['anio_hasta']}"
+    )
+    grafica = generar_grafica_dinamica(
+        serie, titulo, METRICAS[filtros['metrica']], filtros['representacion'])
+
+    try:
+        unidades_disponibles = [
+            unidad['nombre']
+            for unidad in collection_unidades.find(
+                {'activo': True}, {'nombre': 1}).sort('nombre', 1)
+            if unidad.get('nombre')
+        ]
+    except Exception as e:
+        logger.error(f"Error listando unidades (métrica dinámica): {e}")
+        unidades_disponibles = []
+
+    anio_actual = datetime.now().year
+    return render_template(
+        'metrica_dinamica.html',
+        active_section='metricas',
+        filtros=filtros,
+        kpis=kpis,
+        serie=serie,
+        grafica=grafica,
+        titulo_grafica=titulo,
+        metricas=METRICAS,
+        agrupaciones=AGRUPACIONES,
+        representaciones=REPRESENTACIONES,
+        tipos_evento=TIPOS_EVENTO,
+        modalidades=MODALIDADES,
+        roles=ROLES,
+        regiones=REGION_LABEL,
+        perfiles_profesionales=PERFILES_PROFESIONALES,
+        anios_disponibles=list(range(ANIO_MINIMO, anio_actual + 1)),
+        current_year=anio_actual,
+        unidades_disponibles=unidades_disponibles,
+    )
+
+
+@app.route('/tablero/metricas/metrica-dinamica/exportar_csv')
+@login_required
+def metrica_dinamica_exportar_csv():
+    from app.metricas_dinamicas import construir_csv, normalizar_filtros
+
+    filtros = normalizar_filtros(request.args)
+    _kpis, serie = _metricas_dinamicas_datos(filtros)
+    contenido = construir_csv(serie)
+    nombre = (
+        f"metricas_dinamicas_{filtros['anio_desde']}_"
+        f"{filtros['anio_hasta']}.csv"
+    )
+    return Response(
+        contenido.encode('utf-8-sig'),
+        mimetype='text/csv',
+        headers={'Content-Disposition': f'attachment; filename={nombre}'},
+    )
+
 
 ###
 ### Tablero de métricas propias
