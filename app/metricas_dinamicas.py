@@ -167,8 +167,14 @@ def _match_con_evento(filtros, unidad_aliases=None):
     return {**match_evento, **_match_participantes(filtros)}
 
 
-def _pipeline_base(filtros, unidad_aliases=None):
-    return [
+def _pipeline_base(filtros, unidad_aliases=None, codigos_eventos=None):
+    pipeline = []
+    if codigos_eventos is not None:
+        # Prefiltro por los eventos que ya cumplieron el match: evita que el
+        # $lookup recorra todos los participantes históricos.
+        pipeline.append(
+            {'$match': {'codigo_evento': {'$in': list(codigos_eventos)}}})
+    pipeline += [
         {'$lookup': {
             'from': 'eventos',
             'localField': 'codigo_evento',
@@ -178,6 +184,7 @@ def _pipeline_base(filtros, unidad_aliases=None):
         {'$unwind': '$evento'},
         {'$match': _match_con_evento(filtros, unidad_aliases)},
     ]
+    return pipeline
 
 
 def expresion_agrupacion(agrupacion):
@@ -198,9 +205,9 @@ def expresion_agrupacion(agrupacion):
     return '$perfil'
 
 
-def construir_pipeline_grupos(filtros, unidad_aliases=None):
+def construir_pipeline_grupos(filtros, unidad_aliases=None, codigos_eventos=None):
     """Agregación server-side de la serie principal según la métrica elegida."""
-    pipeline = _pipeline_base(filtros, unidad_aliases)
+    pipeline = _pipeline_base(filtros, unidad_aliases, codigos_eventos)
     expresion = expresion_agrupacion(filtros['agrupacion'])
     metrica = filtros['metrica']
 
@@ -241,8 +248,8 @@ def construir_pipeline_kpis_eventos(filtros, unidad_aliases=None):
     ]
 
 
-def construir_pipeline_kpis_participantes(filtros, unidad_aliases=None):
-    pipeline = _pipeline_base(filtros, unidad_aliases)
+def construir_pipeline_kpis_participantes(filtros, unidad_aliases=None, codigos_eventos=None):
+    pipeline = _pipeline_base(filtros, unidad_aliases, codigos_eventos)
     pipeline.append({'$facet': {
         'inscripciones': [{'$count': 'total'}],
         'personas': [
@@ -395,6 +402,7 @@ def construir_csv(serie):
 
 
 INDICES_EVENTOS = [
+    ('codigo', 'metricas_dinamicas_codigo_idx'),
     ('fecha_inicio', 'metricas_dinamicas_fecha_idx'),
     ('region', 'metricas_dinamicas_region_idx'),
     ('unidad_ejecutora', 'metricas_dinamicas_unidad_idx'),
