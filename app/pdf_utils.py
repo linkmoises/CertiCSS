@@ -178,6 +178,19 @@ def es_evento_lms(evento):
     return evento.get('modalidad') in MODALIDADES_VIRTUALES
 
 
+def es_evento_lms_asincronico(evento):
+    """True si la actividad lleva LMS y es asincrónica.
+
+    Esas actividades no ofrecen constancia: solo el certificado (en la
+    lista de certificados y en el mensaje post-examen dentro del LMS).
+    El fallback legacy sin `lms_activo` lo resuelve `es_evento_lms`.
+    """
+    if not evento:
+        return False
+    return evento.get('modalidad') == 'Virtual asincrónica' \
+        and es_evento_lms(evento)
+
+
 def _a_int(valor, defecto=0):
     try:
         return int(float(valor))

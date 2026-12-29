@@ -3930,6 +3930,7 @@ def _buscar_certificados_resultados(cedula, token):
                 'fecha_acreditacion': fecha_acreditacion,
                 'modalidad_evento': evento.get('modalidad', 'No disponible'),
                 'lms_activo': evento.get('lms_activo', evento.get('modalidad') != 'Presencial'),
+                'es_lms_asincronico': es_evento_lms_asincronico(evento),
                 'tipo_evento': evento.get('tipo', 'General'),
                 'carga_horaria': evento.get('carga_horaria', '0'),
                 'carga_prorrateada': carga_prorrateada,
@@ -8608,7 +8609,8 @@ def validate_attendance_template(evento):
         return False
 
 from app.pdf_utils import (generar_pdf_participante, calcular_horas_certificado,
-                            es_evento_lms, construir_parrafos_constancia_graduacion)
+                            es_evento_lms, es_evento_lms_asincronico,
+                            construir_parrafos_constancia_graduacion)
 from app.events.services import es_evento_solo_constancia, es_tipo_graduacion
 from app.dias_evento import (obtener_dias_programados, dias_efectivos_asistencia,
                              dias_asistidos_programados, asistencia_completa,

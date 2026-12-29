@@ -131,6 +131,8 @@
                                         Descargar Certificado
                                     </a>
                                     {% endif %}
+                                    {# LMS asincrónico: sin enlace a constancia, solo certificado. #}
+                                    {% if not es_lms_asincronico %}
                                     <a href="{{ url_for('descargar_constancia', nanoid=nanoid) }}"
                                         class="mt-2 inline-flex items-center gap-x-2 text-sm font-semibold text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-300">
                                         <svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 640 512">
@@ -138,6 +140,7 @@
                                         </svg>
                                         Descargar Constancia
                                     </a>
+                                    {% endif %}
                                 </div>
                                 {% endif %}
                                 {% else %}

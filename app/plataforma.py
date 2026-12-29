@@ -2207,6 +2207,7 @@ def ver_contenido(codigo_evento, orden):
                 contenidos_by_id_ex, contenido_actual
             )
             arbol_ex = build_arbol_lms(contenidos)
+            from app.pdf_utils import es_evento_lms_asincronico
             if secuencial and request.method == "POST":
                 # El intento se guardó arriba: recalcular desbloqueo.
                 nav = _nav_secuencial()
@@ -2232,6 +2233,7 @@ def ver_contenido(codigo_evento, orden):
                 todos_aprobados=todos_aprobados,
                 encuesta_completada=encuesta_completada,
                 certificado_disponible=certificado_disponible,
+                es_lms_asincronico=es_evento_lms_asincronico(evento),
                 arbol=arbol_ex,
                 modulo_padre=modulo_padre_ex,
                 submodulo_padre=submodulo_padre_ex,
