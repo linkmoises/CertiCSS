@@ -5320,14 +5320,31 @@ def tablero_metricas_lms(page=1):
 @login_required
 def tablero_metricas_lms_evento(codigo_evento):
     
-    # Verificar que el evento existe y tiene LMS activado
+    # Verificar que el evento existe y tiene LMS activado. Se usa el
+    # predicado compartido (con fallback legacy por modalidad) para que
+    # los eventos abiertos creados antes del campo `lms_activo` no
+    # respondan 404 desde los enlaces «Ver Métricas LMS».
     evento = collection_eventos.find_one({
         "codigo": codigo_evento,
-        "lms_activo": True
     })
-    
-    if not evento:
+
+    if not evento or not es_evento_lms(evento):
         abort(404)
+
+    # Distribución de participantes por rol: solo en eventos con
+    # registro abierto (su cuadro va en la plantilla de métricas LMS).
+    distribucion_roles = []
+    if evento.get("registro_abierto"):
+        from app.metricas_dinamicas import filas_distribucion_roles
+        pipeline_roles = [
+            {"$match": {"codigo_evento": codigo_evento}},
+            {"$group": {"_id": "$rol", "total": {"$sum": 1}}},
+        ]
+        conteos_roles = {
+            fila["_id"]: fila["total"]
+            for fila in collection_participantes.aggregate(pipeline_roles)
+        }
+        distribucion_roles = filas_distribucion_roles(conteos_roles)
     
     # Verificar si el usuario es organizador
     es_organizador = collection_participantes.find_one({
@@ -5663,6 +5680,7 @@ def tablero_metricas_lms_evento(codigo_evento):
         calificacion_maxima=calificacion_maxima,
         calificacion_minima=calificacion_minima,
         distribucion_calificaciones=distribucion_calificaciones,
+        distribucion_roles=distribucion_roles,
         promedio_intentos=promedio_intentos,
         participantes_con_examenes=participantes_con_examenes,
         examenes=examenes,

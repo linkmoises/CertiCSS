@@ -62,6 +62,40 @@ ROLES = {
     'coorganizador': 'Coorganizador',
 }
 
+
+def filas_distribucion_roles(conteos):
+    """Filas {rol, etiqueta, total, porcentaje} para un cuadro por rol.
+
+    `conteos` mapea el rol del participante en el evento a su cantidad.
+    Ordena por total descendente y etiqueta ascendente ante empates;
+    el rol ausente cuenta como «Sin especificar». Puro, sin Mongo.
+    """
+    if not conteos:
+        return []
+    normalizados = {}
+    for rol, total in conteos.items():
+        clave = (rol or '').strip() or None
+        normalizados[clave] = normalizados.get(clave, 0) + (total or 0)
+    gran_total = sum(normalizados.values())
+    if gran_total <= 0:
+        return []
+    filas = []
+    for rol, total in normalizados.items():
+        if rol is None:
+            etiqueta = SIN_ESPECIFICAR
+        elif rol in ROLES:
+            etiqueta = ROLES[rol]
+        else:
+            etiqueta = rol.replace('_', ' ').capitalize()
+        filas.append({
+            'rol': rol,
+            'etiqueta': etiqueta,
+            'total': total,
+            'porcentaje': round(total * 100 / gran_total, 1),
+        })
+    filas.sort(key=lambda f: (-f['total'], f['etiqueta']))
+    return filas
+
 MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
          'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
