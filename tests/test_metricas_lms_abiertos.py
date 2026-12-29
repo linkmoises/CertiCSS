@@ -6,9 +6,9 @@ Eventos abiertos (registro abierto) en el tablero:
 - La ruta de métricas LMS por evento acepta el evento con
   `es_evento_lms` (incluye el fallback legacy sin `lms_activo`), no solo
   el flag estricto, para que ese enlace no responda 404.
-- Solo para eventos con registro abierto, sus métricas muestran el
-  cuadro «Distribución de Participantes por Rol» (conteos y % por rol
-  del participante en el evento).
+- Solo para eventos con registro abierto, sus métricas muestran la
+  «Gráfica No 1. Participantes según perfil profesional» (misma gráfica
+  de `informe_v2`, generada con `generar_grafica_perfil`).
 
 Ejecutar desde la raíz:
 python tests/test_metricas_lms_abiertos.py
@@ -81,29 +81,10 @@ class _Client:
 import pymongo
 pymongo.MongoClient = _Client  # antes de importar el paquete app
 
-from app.metricas_dinamicas import filas_distribucion_roles
-
 
 def _tpl(nombre):
     return open(os.path.join(RAIZ, 'templates', nombre),
                 encoding='utf-8').read()
-
-
-def test_filas_distribucion_roles():
-    filas = filas_distribucion_roles({'participante': 3, 'ponente': 1})
-    assert [f['etiqueta'] for f in filas] == ['Participante', 'Ponente']
-    assert filas[0]['total'] == 3 and filas[0]['porcentaje'] == 75.0
-    assert filas[1]['total'] == 1 and filas[1]['porcentaje'] == 25.0
-    assert filas_distribucion_roles({}) == []
-    assert filas_distribucion_roles(None) == []
-    # Sin rol y roles fuera del catálogo de métricas dinámicas.
-    filas = filas_distribucion_roles({None: 2, 'organizador': 2,
-                                      'jurado_poster': 1})
-    etiquetas = {f['etiqueta'] for f in filas}
-    assert 'Sin especificar' in etiquetas
-    assert 'Organizador' in etiquetas
-    assert 'Jurado poster' in etiquetas
-    assert sum(f['total'] for f in filas) == 5
 
 
 def test_enlace_metricas_lms_en_abiertos():
@@ -116,21 +97,25 @@ def test_enlace_metricas_lms_en_abiertos():
     assert 'Ver Métricas LMS' in tpl[i_enlace:i_enlace + 300]
 
 
-def test_cuadro_roles_solo_en_metricas_de_abiertos():
+def test_grafica_perfil_solo_en_metricas_de_abiertos():
     tpl = _tpl('metricas_lms_evento.html')
-    assert 'Distribución de Participantes por Rol' in tpl
-    i_titulo = tpl.index('Distribución de Participantes por Rol')
+    assert 'Gráfica No 1. Participantes según perfil profesional' in tpl
+    i_titulo = tpl.index('Gráfica No 1. Participantes según perfil profesional')
     seg = tpl[max(0, i_titulo - 400):i_titulo]
     assert 'evento.registro_abierto' in seg
-    assert 'distribucion_roles' in tpl
+    assert 'grafica_perfil' in tpl
+    assert 'Distribución de Participantes por Rol' not in tpl
+    # No debe reaparecer el cuadro de roles retirado.
+    assert 'distribucion_roles' not in tpl
 
 
-def test_ruta_lms_evento_acepta_fallback_y_pasa_roles():
+def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
     src = open(os.path.join(RAIZ, 'app.py'), encoding='utf-8').read()
     seg = src.split('def tablero_metricas_lms_evento')[1] \
              .split('def listar_eventos_abiertos')[0]
     assert 'es_evento_lms(evento)' in seg
-    assert 'distribucion_roles=distribucion_roles' in seg
+    assert 'grafica_perfil=grafica_perfil' in seg
+    assert 'generar_grafica_perfil(' in seg
 
 
 def test_metricas_lms_evento_http():
@@ -169,25 +154,14 @@ def test_metricas_lms_evento_http():
     mod.collection_eva.docs.append({
         '_id': ObjectId(), 'codigo_evento': 'ABILEG', 'tipo': 'examen',
         'orden': 1, 'titulo': 'Examen 1', 'descripcion': 'Prueba'})
-    for i in range(3):
+    for i, perfil in enumerate(['medico_general', 'medico_general', 'enfermero']):
         mod.collection_participantes.docs.append({
             'codigo_evento': 'ABILEG', 'rol': 'participante',
             'cedula': f'8-111-111{i}', 'nombres': 'Ana',
-            'apellidos': f'P{i}'})
+            'apellidos': f'P{i}', 'perfil': perfil})
     mod.collection_participantes.docs.append({
         'codigo_evento': 'ABILEG', 'rol': 'ponente',
         'cedula': '8-222-2222', 'nombres': 'Pablo', 'apellidos': 'Ponente'})
-
-    # El mock genérico no ejecuta pipelines: se resuelve el $group por rol.
-    def agg_roles(pipeline):
-        codigo = pipeline[0]['$match']['codigo_evento']
-        conteos = {}
-        for d in mod.collection_participantes.docs:
-            if d.get('codigo_evento') == codigo:
-                conteos[d.get('rol')] = conteos.get(d.get('rol'), 0) + 1
-        return _Cur({'_id': rol, 'total': total}
-                    for rol, total in conteos.items())
-    mod.collection_participantes.aggregate = agg_roles
 
     mod.app.config['TESTING'] = True
     c = mod.app.test_client()
@@ -195,18 +169,22 @@ def test_metricas_lms_evento_http():
         s['_user_id'] = str(uid)
         s['_fresh'] = True
 
-    # Legacy abierto: la ruta acepta el fallback y muestra el cuadro.
+    # Legacy abierto: la ruta acepta el fallback y muestra la Gráfica No 1
+    # de perfil profesional (imagen PNG embebida).
     r = c.get('/tablero/metricas/lms/ABILEG')
     assert r.status_code == 200, r.status_code
     cuerpo = r.get_data(as_text=True)
-    assert 'Distribución de Participantes por Rol' in cuerpo
-    assert '75.0%' in cuerpo and 'Ponente' in cuerpo
+    assert 'Gráfica No 1. Participantes según perfil profesional' in cuerpo
+    assert 'alt="Gráfica de perfil profesional"' in cuerpo
+    assert 'data:image/png;base64,' in cuerpo
+    assert 'Distribución de Participantes por Rol' not in cuerpo
 
-    # LMS regular: entra a sus métricas, sin el cuadro de abiertos.
+    # LMS regular: entra a sus métricas, sin la gráfica de abiertos.
     r = c.get('/tablero/metricas/lms/REG001')
     assert r.status_code == 200, r.status_code
-    assert 'Distribución de Participantes por Rol' not in \
-        r.get_data(as_text=True)
+    cuerpo_reg = r.get_data(as_text=True)
+    assert 'Gráfica No 1. Participantes según perfil profesional' not in cuerpo_reg
+    assert 'data:image/png;base64,' not in cuerpo_reg
 
     # Presencial sin LMS: sigue 404.
     assert c.get('/tablero/metricas/lms/PRES001').status_code == 404

@@ -122,37 +122,23 @@
             <!-- End Grid -->
         </div>
 
-        <!-- DISTRIBUCIÓN DE PARTICIPANTES POR ROL (solo eventos con registro abierto) -->
-        {% if evento.registro_abierto and distribucion_roles %}
+        <!-- GRÁFICA DE PERFIL PROFESIONAL (solo eventos con registro abierto) -->
+        {% if evento.registro_abierto %}
         <div class="max-w-[85rem] px-2 pt-1 mx-auto">
             <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
                 <div class="px-6 py-4 border-b border-gray-200">
                     <h2 class="text-xl font-semibold text-gray-800">
-                        Distribución de Participantes por Rol
+                        Gráfica No 1. Participantes según perfil profesional
                     </h2>
-                    <p class="text-sm text-gray-600">
-                        Participantes del evento según su rol en la actividad
-                    </p>
                 </div>
                 <div class="p-6">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase tracking-wide text-gray-800">Rol</th>
-                                <th scope="col" class="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-800">Participantes</th>
-                                <th scope="col" class="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-800">% del total</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            {% for fila in distribucion_roles %}
-                            <tr>
-                                <td class="px-6 py-2 text-sm text-gray-800">{{ fila.etiqueta }}</td>
-                                <td class="px-6 py-2 text-center text-sm text-gray-500">{{ fila.total }}</td>
-                                <td class="px-6 py-2 text-center text-sm text-gray-500">{{ fila.porcentaje }}%</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    {% if grafica_perfil %}
+                    <img src="{{ grafica_perfil }}" alt="Gráfica de perfil profesional" class="w-full h-auto" />
+                    {% else %}
+                    <div class="flex justify-center items-center h-64 bg-gray-50 rounded-lg">
+                        <p class="text-gray-500">No hay datos disponibles para generar la gráfica.</p>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>

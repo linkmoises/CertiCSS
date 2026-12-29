@@ -5330,21 +5330,6 @@ def tablero_metricas_lms_evento(codigo_evento):
 
     if not evento or not es_evento_lms(evento):
         abort(404)
-
-    # Distribución de participantes por rol: solo en eventos con
-    # registro abierto (su cuadro va en la plantilla de métricas LMS).
-    distribucion_roles = []
-    if evento.get("registro_abierto"):
-        from app.metricas_dinamicas import filas_distribucion_roles
-        pipeline_roles = [
-            {"$match": {"codigo_evento": codigo_evento}},
-            {"$group": {"_id": "$rol", "total": {"$sum": 1}}},
-        ]
-        conteos_roles = {
-            fila["_id"]: fila["total"]
-            for fila in collection_participantes.aggregate(pipeline_roles)
-        }
-        distribucion_roles = filas_distribucion_roles(conteos_roles)
     
     # Verificar si el usuario es organizador
     es_organizador = collection_participantes.find_one({
@@ -5439,7 +5424,15 @@ def tablero_metricas_lms_evento(codigo_evento):
             participantes_por_cedula[cedula] = p
     
     participantes_lista = list(participantes_por_cedula.values())
-    
+
+    # Gráfica de perfil profesional (igual que la Gráfica No 1 de
+    # informe_v2): solo en eventos con registro abierto.
+    grafica_perfil = None
+    if evento.get("registro_abierto"):
+        grafica_perfil = generar_grafica_perfil(
+            participantes_lista, evento.get('nombre', 'Evento')
+        )
+
     # Obtener resultados de exámenes por cédula y por examen (solo evaluables).
     # La clave de agrupación prefiere examen_id (estable) con fallback a orden.
     pipeline_intentos = [
@@ -5680,7 +5673,7 @@ def tablero_metricas_lms_evento(codigo_evento):
         calificacion_maxima=calificacion_maxima,
         calificacion_minima=calificacion_minima,
         distribucion_calificaciones=distribucion_calificaciones,
-        distribucion_roles=distribucion_roles,
+        grafica_perfil=grafica_perfil,
         promedio_intentos=promedio_intentos,
         participantes_con_examenes=participantes_con_examenes,
         examenes=examenes,
