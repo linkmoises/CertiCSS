@@ -14,6 +14,7 @@ Este sistema permite asignar permisos específicos a usuarios sin modificar su r
 | `metricas_avanzadas` | Métricas Avanzadas | Ver métricas detalladas del sistema |
 | `exportar_datos` | Exportar Datos | Exportar bases de datos |
 | `gestionar_usuarios` | Gestionar Usuarios | Crear y editar usuarios |
+| `evento_sin_otp` | Eventos sin OTP | Permitir habilitar el registro sin OTP en eventos presenciales y virtual sincrónico sin LMS |
 
 ## Instalación
 

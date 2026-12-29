@@ -149,6 +149,13 @@
                                     </select>
                                 </div>
 
+{% if sin_otp_activo %}
+                                <div class="sm:col-span-12">
+                                    <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                        Registro sin OTP habilitado. El organizador verificará su asistencia física.
+                                    </p>
+                                </div>
+{% else %}
                                 <div class="sm:col-span-3">
                                     <label for="otp" class="inline-block text-sm text-gray-800 mt-2.5">
                                         Código OTP
@@ -160,6 +167,7 @@
                                     <input id="otp" name="otp" type="text" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" autocapitalize="characters" autocorrect="off" autocomplete="off" maxlength="4" class="py-2 px-3 pe-11 block w-full border-gray-200 shadow-sm text-sm rounded-lg focus:border-blue-500 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none" placeholder="Ingrese el código OTP...">
                                 </div>
                                 <!-- End Col -->
+{% endif %}
 
                                 <input type="hidden" name="rol" value="participante">
                                 <input type="hidden" name="codigo_evento" value="{{ codigo_evento }}">

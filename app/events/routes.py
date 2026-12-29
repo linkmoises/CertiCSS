@@ -13,6 +13,13 @@ events_bp = Blueprint('events', __name__, url_prefix='/tablero')
 
 _POR_PAGINA_OPCIONES = (20, 50, 100)
 
+
+def _tiene_permiso(usuario, permiso):
+    comprobador = getattr(usuario, 'has_permission', None)
+    if callable(comprobador):
+        return bool(comprobador(permiso))
+    return False
+
 # Parametro de filtro -> campo en la coleccion de eventos
 _CAMPOS_FILTRO = {
     'estado': 'estado_evento',
@@ -531,6 +538,14 @@ def crear_evento():
         lms_activo = request.form.get('lms_activo') == 'on'
         certificado_solo_expositores = request.form.get('certificado_solo_expositores') == 'on'
         avales = request.form.getlist('aval')
+        # Registro sin OTP: solo con el permiso explicitado y solo aplica a
+        # eventos presenciales / virtual sincrónico sin LMS.
+        sin_otp = (
+            _tiene_permiso(current_user, 'evento_sin_otp')
+            and request.form.get('sin_otp') == 'on'
+            and modalidad in ('Presencial', 'Virtual sincrónica')
+            and not lms_activo
+        )
 
         fecha_inicio_str = request.form['fecha_inicio']
         fecha_fin_str = request.form['fecha_fin']
@@ -650,6 +665,7 @@ def crear_evento():
             'concurso_poster': concurso_poster,
             'registro_abierto': registro_abierto,
             'lms_activo': lms_activo,
+            'sin_otp': sin_otp,
             'certificado_solo_expositores': certificado_solo_expositores,
             'avales': avales,
             'instrumento': instrumento,
@@ -816,6 +832,18 @@ def editar_evento(codigo_evento):
         lms_activo = request.form.get('lms_activo') == 'on'
         certificado_solo_expositores = request.form.get('certificado_solo_expositores') == 'on'
         avales = request.form.getlist('aval')
+        # Registro sin OTP: quien no tiene el permiso no puede cambiarlo
+        # (se preserva el valor actual); solo aplica a Presencial / Virtual
+        # sincrónico sin LMS.
+        if _tiene_permiso(current_user, 'evento_sin_otp'):
+            sin_otp_solicitado = request.form.get('sin_otp') == 'on'
+        else:
+            sin_otp_solicitado = bool(evento.get('sin_otp', False))
+        sin_otp = (
+            sin_otp_solicitado
+            and modalidad in ('Presencial', 'Virtual sincrónica')
+            and not lms_activo
+        )
         aval_cmp_tipo = request.form.get('aval_cmp_tipo')
         aval_cmp_horas = request.form.get('aval_cmp_horas')
         aval_cmp_codigo = request.form.get('aval_cmp_codigo')
@@ -927,6 +955,7 @@ def editar_evento(codigo_evento):
             'concurso_poster': concurso_poster,
             'registro_abierto': registro_abierto,
             'lms_activo': lms_activo,
+            'sin_otp': sin_otp,
             'certificado_solo_expositores': certificado_solo_expositores,
             'avales': avales,
             'aval_cmp_tipo': aval_cmp_tipo,

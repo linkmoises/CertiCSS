@@ -160,6 +160,31 @@
                             </select>
                         </div>
 
+                        {% if current_user.has_permission('evento_sin_otp') %}
+                        <div class="sm:col-span-3">
+                            <label for="sin_otp" class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">
+                                Registro sin OTP
+                            </label>
+                        </div>
+                        <!-- End Col -->
+
+                        <div class="sm:col-span-9">
+                            <div class="flex items-center mt-2.5">
+                                <input type="checkbox" id="sin_otp" name="sin_otp" {% if
+                                    evento.get('sin_otp', False) %}checked{% endif %}
+                                    class="shrink-0 border-gray-200 rounded text-blue-600 focus:ring-blue-500 disabled:opacity-50 disabled:pointer-events-none dark:bg-neutral-800 dark:border-neutral-700 dark:checked:bg-blue-500 dark:checked:border-blue-500 dark:focus:ring-offset-gray-800">
+                                <label for="sin_otp" class="text-sm text-gray-500 ms-3 dark:text-neutral-400">
+                                    Permitir registro de participantes sin código OTP
+                                </label>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-neutral-400">
+                                Solo aplica a eventos Presencial y Virtual sincrónica sin LMS. El organizador
+                                asume la responsabilidad de verificar la asistencia física de los participantes.
+                            </p>
+                        </div>
+                        <!-- End Col -->
+                        {% endif %}
+
                         <div id="enlace_virtual_group" class="sm:col-span-3 hidden">
                             <label for="enlace_virtual"
                                 class="inline-block text-sm text-gray-800 mt-2.5 dark:text-neutral-200">Enlace
@@ -1159,6 +1184,23 @@
         document.getElementById('enlace_virtual_group').classList.toggle('hidden', !show);
         document.getElementById('enlace_virtual_input').classList.toggle('hidden', !show);
     }
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalidad = document.getElementById('modalidad');
+        const lms = document.getElementById('lms_activo');
+        const sinOtp = document.getElementById('sin_otp');
+        if (!sinOtp) return;
+        function actualizarSinOtp() {
+            const modalidadAplica = modalidad && (modalidad.value === 'Presencial' || modalidad.value === 'Virtual sincrónica');
+            const aplica = modalidadAplica && !(lms && lms.checked);
+            sinOtp.disabled = !aplica;
+            if (!aplica) sinOtp.checked = false;
+        }
+        if (modalidad) modalidad.addEventListener('change', actualizarSinOtp);
+        if (lms) lms.addEventListener('change', actualizarSinOtp);
+        actualizarSinOtp();
+    });
 </script>
 </body>
 </html>

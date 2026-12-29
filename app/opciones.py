@@ -244,7 +244,8 @@ def roles_permisos(page=1):
         {'id': 'qbanks_admin', 'nombre': 'Qbanks Admin', 'descripcion': 'Gestionar bancos de preguntas'},
         {'id': 'metricas_avanzadas', 'nombre': 'Métricas Avanzadas', 'descripcion': 'Ver métricas detalladas'},
         {'id': 'exportar_datos', 'nombre': 'Exportar Datos', 'descripcion': 'Exportar bases de datos'},
-        {'id': 'gestionar_usuarios', 'nombre': 'Gestionar Usuarios', 'descripcion': 'Crear y editar usuarios'}
+        {'id': 'gestionar_usuarios', 'nombre': 'Gestionar Usuarios', 'descripcion': 'Crear y editar usuarios'},
+        {'id': 'evento_sin_otp', 'nombre': 'Eventos sin OTP', 'descripcion': 'Permitir habilitar el registro sin OTP en eventos presenciales y virtual sincrónico sin LMS'}
     ]
     
     return render_template('roles_permisos.html',
@@ -276,7 +277,7 @@ def actualizar_permisos(user_id):
     
     # Obtener permisos del formulario
     permisos_nuevos = []
-    permisos_posibles = ['lms_admin', 'lms_edit', 'lms_view', 'qbanks_admin', 'metricas_avanzadas', 'exportar_datos', 'gestionar_usuarios']
+    permisos_posibles = ['lms_admin', 'lms_edit', 'lms_view', 'qbanks_admin', 'metricas_avanzadas', 'exportar_datos', 'gestionar_usuarios', 'evento_sin_otp']
     
     for permiso in permisos_posibles:
         if request.form.get(permiso) == 'on':

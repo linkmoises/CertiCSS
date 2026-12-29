@@ -724,6 +724,11 @@ def registrar_participante(codigo_evento):
     modalidad = evento.get("modalidad", "")
     usa_otp = modalidad in ["Presencial", "Virtual sincrónica"]
     requiere_preregistro = modalidad == "Híbrida"
+    sin_otp_activo = (
+        bool(evento.get('sin_otp', False))
+        and usa_otp
+        and not evento.get('lms_activo', False)
+    )
 
     # Verificar si el evento está cerrado
     if evento.get('estado_evento') == 'cerrado':
@@ -735,23 +740,27 @@ def registrar_participante(codigo_evento):
 
     # Plantilla diferente según el tipo de evento
     if usa_otp:
-        # Eventos presenciales y virtual sincrónica usan OTP
-        otp_doc = collection_otps.find_one({"_id": codigo_evento})
-        if otp_doc and datetime.now() < otp_doc['valid_until']:
-            otp_code = otp_doc['code']
-        else:
-            otp_code = generate_otp()
-            collection_otps.update_one(
-                {"_id": codigo_evento},
-                {"$set": {
-                    "code": otp_code,
-                    "valid_until": datetime.now() + timedelta(minutes=1)
-                }},
-                upsert=True
-            )
+        # Eventos presenciales y virtual sincrónica usan OTP, salvo que el
+        # organizador haya habilitado el registro sin OTP.
+        otp_code = None
+        if not sin_otp_activo:
+            otp_doc = collection_otps.find_one({"_id": codigo_evento})
+            if otp_doc and datetime.now() < otp_doc['valid_until']:
+                otp_code = otp_doc['code']
+            else:
+                otp_code = generate_otp()
+                collection_otps.update_one(
+                    {"_id": codigo_evento},
+                    {"$set": {
+                        "code": otp_code,
+                        "valid_until": datetime.now() + timedelta(minutes=1)
+                    }},
+                    upsert=True
+                )
 
         return render_template('registrar_presencial.html',
             otp=otp_code,
+            sin_otp_activo=sin_otp_activo,
             evento=evento,
             codigo_evento=codigo_evento,
             nombre_evento=evento['nombre'],
@@ -796,6 +805,11 @@ def registrar():
     modalidad = evento.get("modalidad", "")
     usa_otp = modalidad in ["Presencial", "Virtual sincrónica"]
     requiere_preregistro = modalidad == "Híbrida"
+    sin_otp_activo = (
+        bool(evento.get('sin_otp', False))
+        and usa_otp
+        and not evento.get('lms_activo', False)
+    )
 
     # Verificar si el participante ya está registrado en este evento
     if collection_participantes.find_one({"cedula": cedula, "codigo_evento": codigo_evento, "rol": "participante", "indice_registro": datetime.now().strftime('%Y%m%d')}):
@@ -803,7 +817,7 @@ def registrar():
         return redirect(url_for('registrar_participante', codigo_evento=codigo_evento))
 
     # Proceso según tipo de evento
-    if usa_otp:
+    if usa_otp and not sin_otp_activo:
         # Eventos presenciales y virtual sincrónica usan OTP.
         # Se normaliza a mayúsculas: el código generado es A-Z/0-9 y el
         # error más frecuente es que el participante lo escriba en minúsculas.
@@ -813,6 +827,10 @@ def registrar():
         if not otp_doc or datetime.now() > otp_doc['valid_until'] or otp_ingresado != otp_doc['code']:
             flash("El OTP ha expirado o es incorrecto.", "error")
             return redirect(url_for('registrar_participante', codigo_evento=codigo_evento))
+    elif sin_otp_activo:
+        # Registro sin OTP habilitado por el organizador: no se exige OTP ni
+        # preregistro (el organizador asume la verificación física).
+        pass
     elif requiere_preregistro:
         # Para eventos híbridos, validamos contra preregistro
         preregistro = collection_preregistro.find_one({"codigo_evento": codigo_evento, "cedula": cedula})
@@ -3487,21 +3505,30 @@ def mostrar_evento(codigo_evento):
         if not evento.get('evento_padre', False):
             qr_path = generate_qr_code(codigo_evento)
 
-        otp_doc = collection_otps.find_one({"_id": codigo_evento})
-        if otp_doc and datetime.now() < otp_doc['valid_until']:
-            otp_code = otp_doc['code']
-        else:
-            otp_code = generate_otp()
-            collection_otps.update_one(
-                {"_id": codigo_evento},
-                {"$set": {
-                    "code": otp_code,
-                    "valid_until": datetime.now() + timedelta(minutes=1)
-                }},
-                upsert=True
-            )
+        usa_otp_evento = evento.get("modalidad", "") in ["Presencial", "Virtual sincrónica"]
+        sin_otp_activo = (
+            bool(evento.get('sin_otp', False))
+            and usa_otp_evento
+            and not evento.get('lms_activo', False)
+        )
+        otp_code = None
+        if not sin_otp_activo:
+            otp_doc = collection_otps.find_one({"_id": codigo_evento})
+            if otp_doc and datetime.now() < otp_doc['valid_until']:
+                otp_code = otp_doc['code']
+            else:
+                otp_code = generate_otp()
+                collection_otps.update_one(
+                    {"_id": codigo_evento},
+                    {"$set": {
+                        "code": otp_code,
+                        "valid_until": datetime.now() + timedelta(minutes=1)
+                    }},
+                    upsert=True
+                )
 
-        return render_template('evento-individual.html', evento=evento, otp=otp_code)
+        return render_template('evento-individual.html', evento=evento,
+                               otp=otp_code, sin_otp_activo=sin_otp_activo)
     else:
         return "Evento no encontrado", 404
 
