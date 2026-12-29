@@ -5528,6 +5528,7 @@ def tablero_metricas_lms_evento(codigo_evento):
             participantes_con_examenes=participantes_con_examenes,
             aprobados_por_perfil=aprobados_por_perfil,
             reintentos_por_perfil=reintentos_por_perfil,
+            total_participantes=len(participantes_lista),
         )
     
     # Añadir estadísticas por examen (match por examen_id + fallback a orden)
@@ -5724,6 +5725,7 @@ def tablero_metricas_lms_evento(codigo_evento):
         distribucion_calificaciones=distribucion_calificaciones,
         grafica_perfil=grafica_perfil,
         aprobados_examen=aprobados_examen,
+        total_participantes_unicos=len(participantes_lista),
         promedio_intentos=promedio_intentos,
         participantes_con_examenes=participantes_con_examenes,
         examenes=examenes,
@@ -7310,7 +7312,8 @@ def wrap_text(text, max_len=85):
 def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
                            participantes_con_examenes=None,
                            aprobados_por_perfil=None,
-                           reintentos_por_perfil=None):
+                           reintentos_por_perfil=None,
+                           total_participantes=None):
     """
     Genera una gráfica de barras con la distribución de participantes por perfil profesional.
 
@@ -7318,7 +7321,8 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
     una columna por perfil con cuántos aprobaron el examen; con
     `reintentos_por_perfil`, una columna más con cuántos necesitaron más
     de un intento para aprobar. Con `aprobados_examen`, añade además la
-    leyenda con el total de aprobados (calificación >= 80%).
+    leyenda con el total de participantes y el total de aprobados
+    (calificación >= 80%).
     """
     # Mapeo de códigos de perfil a nombres legibles
     PERFILES_MAP = {
@@ -7443,11 +7447,14 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
 
     # Leyenda con el dato de aprobados del examen (si se solicitó).
     if aprobados_examen is not None:
-        total = participantes_con_examenes or 0
+        total_examen = participantes_con_examenes or 0
+        total_personas = (total_participantes if total_participantes is not None
+                          else len(participantes))
         plt.tight_layout(rect=[0, 0.11, 1, 1])
         plt.figtext(
             0.5, 0.055,
-            f'Aprobaron el examen: {aprobados_examen} de {total} participantes con exámenes',
+            f'Total de participantes: {total_personas} · Aprobaron el examen: '
+            f'{aprobados_examen} de {total_examen} participantes con exámenes',
             ha='center', va='center', fontsize=10, fontweight='bold',
             color='#1f2937')
         plt.figtext(

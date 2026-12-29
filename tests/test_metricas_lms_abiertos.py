@@ -128,6 +128,9 @@ def test_grafica_perfil_dos_columnas_por_perfil():
     assert 'reintentos_por_perfil' in seg
     assert "'Con +1 intento para aprobar'" in seg
     assert '#F59E0B' in seg
+    # Total de participantes en la leyenda.
+    assert 'total_participantes' in seg
+    assert 'Total de participantes:' in seg
 
 
 def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
@@ -142,6 +145,8 @@ def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
     assert 'participantes_con_examenes=participantes_con_examenes' in seg
     assert 'aprobados_por_perfil=aprobados_por_perfil' in seg
     assert 'reintentos_por_perfil=reintentos_por_perfil' in seg
+    assert 'total_participantes=len(participantes_lista)' in seg
+    assert 'total_participantes_unicos=len(participantes_lista)' in seg
 
 
 def test_metricas_lms_evento_http():
@@ -254,11 +259,13 @@ def test_metricas_lms_evento_http():
     assert 'Distribución de Participantes por Rol' not in cuerpo
     assert 'Leyenda:' in cuerpo
     assert 'Con +1 intento' in cuerpo
+    assert 'Total de participantes:' in cuerpo
     assert '<strong>3</strong> de' in cuerpo
     assert 'participantes con exámenes' in cuerpo
     assert capturado.get('aprobados_examen') == 3, capturado
     assert capturado.get('participantes_con_examenes') == 3, capturado
     assert capturado.get('participantes') == 3, capturado
+    assert capturado.get('total_participantes') == 3, capturado
     # Columnas por perfil: aprobados y quiénes necesitaron +1 intento.
     assert capturado.get('aprobados_por_perfil') == {
         'medico_general': 2, 'enfermero': 1}, capturado
