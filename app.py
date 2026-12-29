@@ -5474,23 +5474,34 @@ def tablero_metricas_lms_evento(codigo_evento):
     participantes_con_examenes = sum(1 for t in total_intentos_lista if t > 0)
 
     # Gráfica de perfil profesional (igual que la Gráfica No 1 de
-    # informe_v2): solo en eventos con registro abierto. Incluye en la
-    # leyenda cuántos participantes aprobaron el examen (>= 80%).
+    # informe_v2): solo en eventos con registro abierto. Por cada perfil
+    # añade una segunda columna con cuántos aprobaron el examen (>= 80%).
     grafica_perfil = None
     aprobados_examen = 0
+    aprobados_por_perfil = {}
     if evento.get("registro_abierto"):
-        aprobados_examen = sum(
-            1 for p in datos_participantes
+        perfiles_por_cedula = {
+            str(p.get("cedula") or "").strip(): p.get("perfil", "otro")
+            for p in participantes_lista
+        }
+        cedulas_aprobadas = {
+            str(p.get("cedula") or "").strip()
+            for p in datos_participantes
             if any(
                 r.get("mejor_calificacion", 0) >= 80
                 for r in p["resultados"].values()
             )
-        )
+        }
+        aprobados_examen = len(cedulas_aprobadas)
+        for cedula in cedulas_aprobadas:
+            perfil = perfiles_por_cedula.get(cedula, "otro")
+            aprobados_por_perfil[perfil] = aprobados_por_perfil.get(perfil, 0) + 1
         grafica_perfil = generar_grafica_perfil(
             participantes_lista,
             evento.get('nombre', 'Evento'),
             aprobados_examen=aprobados_examen,
             participantes_con_examenes=participantes_con_examenes,
+            aprobados_por_perfil=aprobados_por_perfil,
         )
     
     # Añadir estadísticas por examen (match por examen_id + fallback a orden)
@@ -7271,12 +7282,15 @@ def wrap_text(text, max_len=85):
     return "\n".join(lines)
 
 def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
-                           participantes_con_examenes=None):
+                           participantes_con_examenes=None,
+                           aprobados_por_perfil=None):
     """
     Genera una gráfica de barras con la distribución de participantes por perfil profesional.
 
-    Si `aprobados_examen` viene dado, añade una leyenda con cuántos
-    participantes aprobaron el examen (calificación >= 80%).
+    Si `aprobados_por_perfil` viene dado (dict perfil -> cantidad), añade
+    una segunda columna por perfil con cuántos aprobaron el examen. Con
+    `aprobados_examen`, añade además la leyenda con el total de aprobados
+    (calificación >= 80%).
     """
     # Mapeo de códigos de perfil a nombres legibles
     PERFILES_MAP = {
@@ -7347,9 +7361,39 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
     # Extraer datos ordenados
     labels = [PERFILES_MAP.get(perfil, perfil.title() if perfil else 'Otro') for perfil, _ in perfiles_ordenados]
     values = [count for _, count in perfiles_ordenados]
-    
+    perfiles_codigos = [perfil for perfil, _ in perfiles_ordenados]
+
     # Crear gráfica de barras
-    bars = plt.bar(labels, values, color='#0058A6', alpha=0.8)
+    if aprobados_por_perfil is not None:
+        # Dos columnas por perfil: participantes (azul) y aprobaron el
+        # examen (verde).
+        posiciones = np.arange(len(labels))
+        ancho = 0.38
+        valores_aprobados = [aprobados_por_perfil.get(perfil, 0)
+                             for perfil in perfiles_codigos]
+        bars = plt.bar(posiciones - ancho / 2, values, ancho,
+                       label='Participantes', color='#0058A6', alpha=0.8)
+        bars_aprobados = plt.bar(posiciones + ancho / 2, valores_aprobados, ancho,
+                                 label='Aprobaron examen (≥ 80%)',
+                                 color='#10B981', alpha=0.85)
+        plt.xticks(posiciones, labels, rotation=20, ha='right')
+        for bar, value in zip(bars, values):
+            height = bar.get_height()
+            plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
+                    f'{value}', ha='center', va='bottom', fontweight='bold')
+        for bar, value in zip(bars_aprobados, valores_aprobados):
+            height = bar.get_height()
+            plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
+                    f'{value}', ha='center', va='bottom', fontweight='bold')
+        plt.legend(loc='upper right', fontsize=9)
+    else:
+        bars = plt.bar(labels, values, color='#0058A6', alpha=0.8)
+        # Rotar etiquetas del eje X para mejor legibilidad
+        plt.xticks(rotation=20, ha='right')
+        for bar, value in zip(bars, values):
+            height = bar.get_height()
+            plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
+                    f'{value}', ha='center', va='bottom', fontweight='bold')
     
     # Personalizar la gráfica
     plt.title(f'Distribución de Participantes por Perfil Profesional', 
@@ -7364,15 +7408,6 @@ def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
     
     plt.xlabel('Perfil Profesional de Participantes', fontsize=10, fontweight='bold')
     plt.ylabel('Número de Participantes', fontsize=10, fontweight='bold')
-    
-    # Rotar etiquetas del eje X para mejor legibilidad
-    plt.xticks(rotation=20, ha='right')
-    
-    # Agregar valores en las barras
-    for bar, value in zip(bars, values):
-        height = bar.get_height()
-        plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
-                f'{value}', ha='center', va='bottom', fontweight='bold')
 
     # Leyenda con el dato de aprobados del examen (si se solicitó).
     if aprobados_examen is not None:

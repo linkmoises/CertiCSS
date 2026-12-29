@@ -115,6 +115,17 @@ def test_grafica_perfil_solo_en_metricas_de_abiertos():
     assert 'aprobados_examen' in tpl
 
 
+def test_grafica_perfil_dos_columnas_por_perfil():
+    src = open(os.path.join(RAIZ, 'app.py'), encoding='utf-8').read()
+    seg = src.split('def generar_grafica_perfil')[1] \
+             .split('def generar_grafica_region')[0]
+    # Una columna de participantes y otra de aprobados por perfil.
+    assert "label='Participantes'" in seg
+    assert "label='Aprobaron examen (≥ 80%)'" in seg
+    assert 'aprobados_por_perfil' in seg
+    assert '#10B981' in seg
+
+
 def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
     src = open(os.path.join(RAIZ, 'app.py'), encoding='utf-8').read()
     seg = src.split('def tablero_metricas_lms_evento')[1] \
@@ -125,6 +136,7 @@ def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
     assert 'generar_grafica_perfil(' in seg
     assert 'aprobados_examen=aprobados_examen' in seg
     assert 'participantes_con_examenes=participantes_con_examenes' in seg
+    assert 'aprobados_por_perfil=aprobados_por_perfil' in seg
 
 
 def test_metricas_lms_evento_http():
@@ -235,6 +247,9 @@ def test_metricas_lms_evento_http():
     assert capturado.get('aprobados_examen') == 2, capturado
     assert capturado.get('participantes_con_examenes') == 3, capturado
     assert capturado.get('participantes') == 3, capturado
+    # Segunda columna por perfil: los 2 aprobados son medico_general.
+    assert capturado.get('aprobados_por_perfil') == {'medico_general': 2}, \
+        capturado
 
     # LMS regular: entra a sus métricas, sin la gráfica de abiertos.
     r = c.get('/tablero/metricas/lms/REG001')
