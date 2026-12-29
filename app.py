@@ -9184,6 +9184,11 @@ from app.publicaciones.services import init_publicaciones_services
 init_publicaciones_services(db)
 app.register_blueprint(publicaciones_bp)
 
+### Agenda interna del tablero
+from app.agenda import agenda_bp, init_agenda_services
+init_agenda_services(collection_eventos, db['convocatorias'], collection_usuarios, collection_unidades)
+app.register_blueprint(agenda_bp)
+
 import matplotlib
 matplotlib.use('Agg')  # Configurar matplotlib para usar backend no interactivo
 import matplotlib.pyplot as plt

@@ -1,0 +1,178 @@
+{% include 'tablero-header.html' %}
+
+{% include 'tablero-sidebar.html' %}
+
+    <!-- CONTENIDO -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+
+            <!-- AGENDA -->
+            <div class="w-full px-2 pt-1 mx-auto">
+                <!-- Card -->
+                <div class="flex flex-col">
+                <div class="-m-1.5 overflow-x-auto">
+                    <div class="p-1.5 min-w-full inline-block align-middle">
+                    <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden dark:bg-neutral-800 dark:border-neutral-700">
+
+                        <!-- Header -->
+                        <div class="px-6 py-4 grid gap-3 md:flex md:justify-between md:items-center border-b border-gray-200 dark:border-neutral-700">
+                            <div>
+                                <h2 class="text-xl font-semibold text-gray-800 dark:text-neutral-100">
+                                    Agenda
+                                </h2>
+                                <p class="text-sm text-gray-600 dark:text-neutral-400">
+                                    Convocatorias publicadas y actividades{% if unidad_ejecutora %} de {{ unidad_ejecutora }}{% endif %}
+                                </p>
+                            </div>
+
+                            <div>
+                                <button type="button" data-ag-hoy class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-700">
+                                    Hoy
+                                </button>
+                            </div>
+                        </div>
+                        <!-- End Header -->
+
+                        <!-- Body -->
+                        <div class="px-4 sm:px-6 py-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <button type="button" data-ag-anterior aria-label="Mes anterior" class="calendario-nav inline-flex items-center rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100 dark:border-neutral-600 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                                </button>
+                                <p data-ag-titulo class="text-base sm:text-lg font-semibold text-gray-800 dark:text-neutral-100" aria-live="polite"></p>
+                                <button type="button" data-ag-siguiente aria-label="Mes siguiente" class="calendario-nav inline-flex items-center rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-100 dark:border-neutral-600 dark:text-neutral-300 dark:hover:bg-neutral-700">
+                                    <svg class="size-4 shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                                </button>
+                            </div>
+
+                            <div class="calendario-dias agenda-encabezado mt-4 text-center text-xs sm:text-sm font-medium text-gray-400" aria-hidden="true">
+                                <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+                            </div>
+                            <div data-ag-dias class="calendario-dias agenda-dias mt-1"></div>
+
+                            <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-neutral-400" aria-label="Leyenda">
+                                <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="calendario-punto calendario-punto--vigente"></span>Convocatoria vigente</li>
+                                <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="calendario-punto calendario-punto--por-abrir"></span>Convocatoria por abrir</li>
+                                <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="calendario-punto calendario-punto--archivado"></span>Convocatoria archivada</li>
+                                <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="agenda-marca-actividad"></span>Actividad de tu unidad</li>
+                            </ul>
+
+                            <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                                <section aria-labelledby="agenda-convocatorias-titulo">
+                                    <h3 id="agenda-convocatorias-titulo" class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Convocatorias del mes</h3>
+                                    <ul data-ag-lista-convocatorias class="mt-3 space-y-2 text-sm"></ul>
+                                    <p data-ag-vacio-convocatorias class="mt-3 hidden text-sm text-gray-500 dark:text-neutral-400">Sin convocatorias en este mes.</p>
+                                </section>
+                                <section aria-labelledby="agenda-actividades-titulo">
+                                    <h3 id="agenda-actividades-titulo" class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Actividades del mes</h3>
+                                    <ul data-ag-lista-actividades class="mt-3 space-y-2 text-sm"></ul>
+                                    <p data-ag-vacio-actividades class="mt-3 hidden text-sm text-gray-500 dark:text-neutral-400">Sin actividades de tu unidad en este mes.</p>
+                                </section>
+                            </div>
+
+                            {% if not unidad_ejecutora %}
+                            <p class="mt-6 text-sm text-amber-600 dark:text-amber-400">Tu usuario no tiene una unidad ejecutora asignada: la agenda solo muestra las convocatorias publicadas.</p>
+                            {% endif %}
+
+                            <noscript>
+                                <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                                    <div>
+                                        <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Convocatorias publicadas</h3>
+                                        <ul class="mt-3 space-y-2 text-sm">
+                                            {% for conv in agenda.convocatorias %}
+                                            <li>
+                                                <span class="block text-xs text-gray-500">{{ conv.fecha[8:10] }}/{{ conv.fecha[5:7] }}/{{ conv.fecha[:4] }} · {{ conv.estado_derivado }}</span>
+                                                <a class="font-medium text-blue-600 hover:underline" href="{{ conv.url }}">{{ conv.titulo }}</a>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Actividades de tu unidad</h3>
+                                        <ul class="mt-3 space-y-2 text-sm">
+                                            {% for act in agenda.actividades %}
+                                            <li>
+                                                <span class="block text-xs text-gray-500">{{ act.fecha_inicio[8:10] }}/{{ act.fecha_inicio[5:7] }}/{{ act.fecha_inicio[:4] }}{% if act.fecha_fin and act.fecha_fin != act.fecha_inicio %} – {{ act.fecha_fin[8:10] }}/{{ act.fecha_fin[5:7] }}/{{ act.fecha_fin[:4] }}{% endif %} · {{ act.modalidad }}</span>
+                                                <a class="font-medium text-blue-600 hover:underline" href="{{ act.url }}">{{ act.nombre }}</a>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </noscript>
+                        </div>
+                        <!-- End Body -->
+
+                        <!-- Footer -->
+                        <div class="px-6 py-4 grid gap-3 md:flex md:justify-between md:items-center border-t border-gray-200 dark:border-neutral-700">
+                            <div>
+                            <p class="text-sm text-gray-600 dark:text-neutral-400">
+                                <span class="font-semibold text-gray-800 dark:text-neutral-200">{{ agenda.convocatorias|length }}</span> convocatoria(s) publicada(s) ·
+                                <span class="font-semibold text-gray-800 dark:text-neutral-200">{{ agenda.actividades|length }}</span> actividad(es) de tu unidad
+                            </p>
+                            </div>
+
+                            <div>
+                                <p class="text-sm text-gray-500 dark:text-neutral-400">
+                                    Modalidades: Presencial, Híbrida y Virtual sincrónica
+                                </p>
+                            </div>
+                        </div>
+                        <!-- End Footer -->
+
+                    </div>
+                    </div>
+                </div>
+                </div>
+                <!-- End Card -->
+            </div>
+            <!-- FIN AGENDA -->
+
+{% include 'tablero-footer.html' %}
+
+        </div>
+    </div>
+    <!-- FIN CONTENIDO -->
+
+    <script type="application/json" data-agenda-datos>{{ agenda | tojson }}</script>
+    <!-- JS PLUGINS -->
+    <script src="{{ url_for('static', filename='node_modules/preline/dist/preline.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/agenda.js') }}" defer></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const formBuscador = document.getElementById("buscadorForm");
+            if (!formBuscador) { return; }
+            formBuscador.addEventListener("submit", function (event) {
+                event.preventDefault();
+                const valor = document.getElementById("buscador").value.trim();
+                const patterns = {
+                    cedula: /^(PE|E|N|\d{1,2}(AV|PI)?)-\d{1,4}-\d{1,6}$/,
+                    pasaporte: /^[A-Z]{2}\d{6,9}$/,
+                    id_certificado: /^[a-zA-Z0-9]{8}$/
+                };
+                let action, field;
+                if (patterns.cedula.test(valor)) {
+                    action = "/buscar_certificados"; field = "cedula";
+                } else if (patterns.pasaporte.test(valor)) {
+                    action = "/buscar_certificados"; field = "cedula";
+                } else if (patterns.id_certificado.test(valor)) {
+                    action = "/validar_certificado"; field = "nanoid";
+                } else {
+                    alert("Formato no válido. Introduzca un documento de identificación o un ID de certificado válido.");
+                    return;
+                }
+                const form = event.target;
+                form.action = action;
+                form.method = "POST";
+                form.querySelectorAll("input[type='hidden']").forEach((input) => input.remove());
+                const hiddenInput = document.createElement("input");
+                hiddenInput.type = "hidden";
+                hiddenInput.name = field;
+                hiddenInput.value = valor;
+                form.appendChild(hiddenInput);
+                form.submit();
+            });
+        });
+    </script>
+</body>
+</html>

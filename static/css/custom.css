@@ -463,6 +463,79 @@ pre#log-content {
     cursor: not-allowed;
 }
 
+/* Agenda del tablero: mismo lenguaje visual del mini calendario, a ancho
+   completo del contenedor y con celdas altas que admiten las etiquetas de
+   actividad dentro del día. */
+.agenda-dia {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 5.5rem;
+    padding: 0.375rem;
+    text-align: left;
+}
+
+.agenda-dia-numero {
+    font-weight: 600;
+}
+
+.agenda-puntos {
+    display: flex;
+    gap: 0.125rem;
+    margin-top: 0.125rem;
+}
+
+.agenda-actividad {
+    display: block;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    background-color: #e0e7ff;
+    color: #3730a3;
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    padding: 0.05rem 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dark .agenda-actividad {
+    background-color: #1e3a5f;
+    color: #bfdbfe;
+}
+
+.agenda-mas {
+    font-size: 0.65rem;
+    color: #6b7280;
+}
+
+.dark .agenda-mas {
+    color: #9ca3af;
+}
+
+.agenda-marca-actividad {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.375rem;
+    border-radius: 0.25rem;
+    background-color: #e0e7ff;
+}
+
+.dark .agenda-marca-actividad {
+    background-color: #1e3a5f;
+}
+
+@media (max-width: 640px) {
+    .agenda-dia {
+        min-height: 3.25rem;
+        padding: 0.25rem;
+    }
+
+    .agenda-actividad {
+        font-size: 0.5625rem;
+    }
+}
+
 /* Tarjeta de documento adjunto (páginas, posts y convocatorias): título
    enlazado al archivo y descripción breve debajo. */
 .doc-tarjeta {

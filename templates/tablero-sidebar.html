@@ -93,6 +93,29 @@
                         </a>
                     </li>
 
+                    {% if current_user.rol == 'denadoi' %}
+                    <li>
+                        <a class="flex items-center gap-x-3.5 py-2 px-2.5 text-sm text-gray-800 rounded-lg hover:bg-gray-100 focus:outline-none focus:bg-gray-100 {% if active_section == 'agenda' %}bg-gray-100{% endif %}"
+                            href="{{ url_for('agenda.tablero_agenda') }}">
+                            <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M8 2v4" />
+                                <path d="M16 2v4" />
+                                <rect width="18" height="18" x="3" y="4" rx="2" />
+                                <path d="M3 10h18" />
+                                <path d="M8 14h.01" />
+                                <path d="M12 14h.01" />
+                                <path d="M16 14h.01" />
+                                <path d="M8 18h.01" />
+                                <path d="M12 18h.01" />
+                                <path d="M16 18h.01" />
+                            </svg>
+                            Agenda
+                        </a>
+                    </li>
+                    {% endif %}
+
                     {% if current_user.rol in roles_permitidos %}
                     <li class="hs-accordion" id="publicaciones-accordion">
                         <button type="button"
