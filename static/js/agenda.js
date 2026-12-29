@@ -34,7 +34,8 @@
         "Vigente": "vigente",
         "Por abrir": "por-abrir",
         "Archivado": "archivado",
-        "Cerrada": "cerrada"
+        "Cerrada": "cerrada",
+        "Borrador": "borrador"
     };
     const CLASE_MODALIDAD = {
         "Presencial": "presencial",
@@ -142,9 +143,11 @@
             actsDelDia.slice(0, 2).forEach(function (act) {
                 const etiqueta = document.createElement("span");
                 etiqueta.className = "agenda-actividad agenda-actividad--" +
-                    (CLASE_MODALIDAD[act.modalidad] || "presencial");
+                    (act.borrador ? "borrador"
+                        : (CLASE_MODALIDAD[act.modalidad] || "presencial"));
                 etiqueta.textContent = act.nombre;
-                etiqueta.title = act.nombre + " · " + act.modalidad;
+                etiqueta.title = act.nombre + " · " + act.modalidad +
+                    (act.borrador ? " · Borrador" : "");
                 celda.appendChild(etiqueta);
             });
             if (actsDelDia.length > 2) {
@@ -183,7 +186,7 @@
             if (act.fecha_fin && act.fecha_fin !== act.fecha_inicio) {
                 texto += " – " + etiquetaFecha(act.fecha_fin);
             }
-            return texto + " · " + act.modalidad;
+            return texto + " · " + act.modalidad + (act.borrador ? " · Borrador" : "");
         }, function (act) {
             return act.nombre;
         });

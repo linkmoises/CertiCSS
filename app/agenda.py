@@ -8,6 +8,11 @@ marcas por día:
   modalidad Presencial, Híbrida o Virtual sincrónica. No aparecen
   actividades de otras unidades ejecutoras.
 
+Los borradores (convocatorias y actividades) también se muestran, en gris,
+para detectar solapes de fechas antes de publicar. Es una vista interna:
+las convocatorias borrador enlazan igual a su ruta pública, que solo
+responde si están publicadas.
+
 Por ahora la visibilidad está restringida al rol DENADOI (fase de pruebas):
 la ruta responde 403 a cualquier otro rol y el menú lateral solo se lo
 muestra a DENADOI.
@@ -78,8 +83,10 @@ def _rango_fechas(inicio, fin):
 
 def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy,
                            url_convocatoria=None, url_actividad=None):
-    """Arma el JSON del calendario: convocatorias publicadas (fecha de
-    examen) y actividades de la unidad en las modalidades de la agenda.
+    """Arma el JSON del calendario: convocatorias publicadas y borrador
+    (fecha de examen) y actividades de la unidad en las modalidades de la
+    agenda, borradores incluidos (marcados con `borrador: True` para que
+    la vista los pinte en gris).
 
     `nombres_unidad` es el conjunto de nombres equivalentes de la unidad
     ejecutora del usuario (nombre actual + anteriores). Sin unidad, no hay
@@ -92,7 +99,7 @@ def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy
 
     convocatorias = []
     for conv in convocatorias_docs or []:
-        if conv.get('estado') != 'publicada':
+        if conv.get('estado') not in ('publicada', 'borrador'):
             continue
         fecha_examen = _a_date(conv.get('fecha_examen'))
         if not fecha_examen:
@@ -103,6 +110,7 @@ def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy
             'slug': slug,
             'fecha': fecha_examen.isoformat(),
             'estado_derivado': estado_convocatoria(conv, hoy),
+            'borrador': conv.get('estado') == 'borrador',
             'url': url_convocatoria(slug),
         })
     convocatorias.sort(key=lambda c: (c['fecha'], c['titulo'].lower()))
@@ -111,8 +119,6 @@ def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy
     if nombres_unidad:
         for evento in eventos_docs or []:
             if evento.get('modalidad') not in MODALIDADES_AGENDA:
-                continue
-            if evento.get('estado_evento') == 'borrador':
                 continue
             if (evento.get('unidad_ejecutora') or '') not in nombres_unidad:
                 continue
@@ -127,6 +133,7 @@ def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy
                 'modalidad': evento.get('modalidad') or '',
                 'fecha_inicio': inicio.isoformat(),
                 'fecha_fin': fin.isoformat() if fin else None,
+                'borrador': evento.get('estado_evento') == 'borrador',
                 'fechas': _rango_fechas(inicio, fin),
                 'url': url_actividad(codigo),
             })
@@ -208,15 +215,14 @@ def tablero_agenda():
 
     convocatorias_docs = []
     if collection_convocatorias is not None:
-        convocatorias_docs = list(
-            collection_convocatorias.find({'estado': 'publicada'}))
+        convocatorias_docs = list(collection_convocatorias.find(
+            {'estado': {'$in': ['publicada', 'borrador']}}))
 
     eventos_docs = []
     if nombres_unidad and collection_eventos is not None:
         eventos_docs = list(collection_eventos.find({
             'unidad_ejecutora': {'$in': sorted(nombres_unidad)},
             'modalidad': {'$in': list(MODALIDADES_AGENDA)},
-            'estado_evento': {'$ne': 'borrador'},
         }))
 
     def _url_convocatoria(slug):

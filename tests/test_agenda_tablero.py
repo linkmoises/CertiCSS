@@ -198,12 +198,13 @@ def test_denadoi_ve_convocatorias_publicadas_y_su_unidad(cliente):
     assert '/eventos/ACT001' in cuerpo
     assert 'Actividad Hibrida Legacy' in cuerpo
     assert 'Actividad Virtual Sincronica' in cuerpo
-    # Exclusiones: borrador, sin examen, asincronica, otra unidad, borrador.
-    assert 'Convocatoria Borrador' not in cuerpo
+    # Los borradores SI se muestran (en gris) para detectar solapes de fechas.
+    assert 'Convocatoria Borrador' in cuerpo
+    assert 'Actividad Borrador Excluida' in cuerpo
+    # Exclusiones: sin examen, asincronica y otra unidad ejecutora.
     assert 'Convocatoria Sin Examen' not in cuerpo
     assert 'Actividad Asincronica Excluida' not in cuerpo
     assert 'Actividad Otra Unidad' not in cuerpo
-    assert 'Actividad Borrador Excluida' not in cuerpo
     # Footer con conteos por mes (actualizados por JS al navegar).
     assert 'data-ag-count-convocatorias' in cuerpo
     assert 'data-ag-count-actividades' in cuerpo
@@ -213,6 +214,7 @@ def test_denadoi_ve_convocatorias_publicadas_y_su_unidad(cliente):
     assert 'agenda-marca--hibrida' in cuerpo
     assert 'agenda-marca--virtual' in cuerpo
     assert 'agenda-convocatoria--vigente' in cuerpo
+    assert 'agenda-convocatoria--borrador' in cuerpo
 
 
 @pytest.mark.parametrize('rol', ['administrador', 'coordinador-local'])
@@ -249,6 +251,25 @@ def test_construir_datos_agenda_expande_rango_de_actividad():
     assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1}
 
 
+def test_construir_datos_agenda_incluye_borradores():
+    datos = construir_datos_agenda(
+        [{'_id': ObjectId(), 'titulo': 'Convocatoria Borrador', 'slug': 'conv-borrador',
+          'estado': 'borrador', 'fecha_examen': date(2026, 3, 16)}],
+        [{'_id': ObjectId(), 'codigo': 'ACT006', 'nombre': 'Actividad Borrador',
+          'unidad_ejecutora': 'Unidad DENADOI', 'modalidad': 'Presencial',
+          'estado_evento': 'borrador', 'fecha_inicio': date(2026, 3, 23),
+          'fecha_fin': date(2026, 3, 23)}],
+        {'Unidad DENADOI'}, date(2026, 3, 1),
+        url_convocatoria=lambda slug: f'/conv/{slug}',
+        url_actividad=lambda codigo: f'/ev/{codigo}',
+    )
+    assert datos['convocatorias'][0]['borrador'] is True
+    assert datos['convocatorias'][0]['estado_derivado'] == 'Borrador'
+    assert datos['actividades'][0]['borrador'] is True
+    # El conteo del mes refleja lo que se ve, borradores incluidos.
+    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1}
+
+
 def test_css_trunca_titulos_y_colorea_por_modalidad():
     raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
     with open(os.path.join(raiz, 'static', 'css', 'custom.css'), encoding='utf-8') as fh:
@@ -262,10 +283,15 @@ def test_css_trunca_titulos_y_colorea_por_modalidad():
     assert '.agenda-convocatoria--vigente' in css
     assert '.agenda-convocatoria--por-abrir' in css
     assert '.agenda-convocatoria--archivado' in css
+    # Borradores en gris (convocatoria y actividad), solo vista interna.
+    assert '.agenda-convocatoria--borrador' in css
+    assert '.agenda-actividad--borrador' in css
     with open(os.path.join(raiz, 'static', 'js', 'agenda.js'), encoding='utf-8') as fh:
         js = fh.read()
     assert 'agenda-actividad--' in js
     assert 'agenda-convocatoria--' in js
+    assert '(act.borrador ? "borrador"' in js
+    assert '"Borrador": "borrador"' in js
     assert 'data-ag-count-convocatorias' in js
 
 

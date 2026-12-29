@@ -570,6 +570,22 @@ pre#log-content {
     color: #6b7280;
 }
 
+/* Borradores (convocatoria y actividad): gris con borde punteado para
+   verlos sin confundirlos con lo publicado; solo vista interna. */
+.agenda-convocatoria--borrador,
+.agenda-actividad--borrador {
+    background-color: #e5e7eb;
+    color: #6b7280;
+    border: 1px dashed #9ca3af;
+}
+
+.dark .agenda-convocatoria--borrador,
+.dark .agenda-actividad--borrador {
+    background-color: #262626;
+    color: #9ca3af;
+    border-color: #6b7280;
+}
+
 .dark .agenda-convocatoria--vigente {
     background-color: #052e16;
     color: #bbf7d0;
