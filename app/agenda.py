@@ -132,10 +132,20 @@ def construir_datos_agenda(convocatorias_docs, eventos_docs, nombres_unidad, hoy
             })
         actividades.sort(key=lambda a: (a['fecha_inicio'], a['nombre'].lower()))
 
+    prefijo_actual = hoy.strftime('%Y-%m')
+    conteo_mes_actual = {
+        'convocatorias': sum(
+            1 for c in convocatorias if c['fecha'].startswith(prefijo_actual)),
+        'actividades': sum(
+            1 for a in actividades
+            if any(f.startswith(prefijo_actual) for f in a['fechas'])),
+    }
+
     return {
         'hoy': hoy.isoformat(),
         'convocatorias': convocatorias,
         'actividades': actividades,
+        'conteo_mes_actual': conteo_mes_actual,
     }
 
 

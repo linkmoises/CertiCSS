@@ -1,8 +1,8 @@
 // Agenda del tablero: calendario mensual navegable sin limites de año
 // (enero-diciembre de cada año) a ancho completo del contenedor. Marca las
-// convocatorias publicadas en su fecha de examen (punto por estado, igual
-// que el mini calendario publico) y las actividades de la unidad ejecutora
-// del usuario como etiquetas dentro de cada día. Las listas del mes van
+// convocatorias publicadas en su fecha de examen y las actividades de la
+// unidad ejecutora del usuario como etiquetas con el titulo truncado dentro
+// de cada día (color por estado / por modalidad). Las listas del mes van
 // debajo del calendario para no depender solo del color.
 (function () {
     const fuenteDatos = document.querySelector("[data-agenda-datos]");
@@ -35,6 +35,11 @@
         "Por abrir": "por-abrir",
         "Archivado": "archivado",
         "Cerrada": "cerrada"
+    };
+    const CLASE_MODALIDAD = {
+        "Presencial": "presencial",
+        "Híbrida": "hibrida",
+        "Virtual sincrónica": "virtual"
     };
 
     function partes(fecha) {
@@ -119,22 +124,25 @@
             numero.textContent = String(dia);
             celda.appendChild(numero);
 
-            if (convsDelDia.length) {
-                const puntos = document.createElement("span");
-                puntos.className = "agenda-puntos";
-                puntos.setAttribute("aria-hidden", "true");
-                convsDelDia.slice(0, 3).forEach(function (conv) {
-                    const punto = document.createElement("span");
-                    punto.className = "calendario-punto calendario-punto--" +
-                        (CLASE_ESTADO[conv.estado_derivado] || "vigente");
-                    puntos.appendChild(punto);
-                });
-                celda.appendChild(puntos);
+            convsDelDia.slice(0, 2).forEach(function (conv) {
+                const etiqueta = document.createElement("span");
+                etiqueta.className = "agenda-convocatoria agenda-convocatoria--" +
+                    (CLASE_ESTADO[conv.estado_derivado] || "vigente");
+                etiqueta.textContent = conv.titulo;
+                etiqueta.title = conv.titulo + " · " + conv.estado_derivado;
+                celda.appendChild(etiqueta);
+            });
+            if (convsDelDia.length > 2) {
+                const masConvs = document.createElement("span");
+                masConvs.className = "agenda-mas";
+                masConvs.textContent = "+" + (convsDelDia.length - 2) + " convocatoria(s)";
+                celda.appendChild(masConvs);
             }
 
             actsDelDia.slice(0, 2).forEach(function (act) {
                 const etiqueta = document.createElement("span");
-                etiqueta.className = "agenda-actividad";
+                etiqueta.className = "agenda-actividad agenda-actividad--" +
+                    (CLASE_MODALIDAD[act.modalidad] || "presencial");
                 etiqueta.textContent = act.nombre;
                 etiqueta.title = act.nombre + " · " + act.modalidad;
                 celda.appendChild(etiqueta);
@@ -182,6 +190,11 @@
 
         if (vacioConvs) { vacioConvs.classList.toggle("hidden", convsDelMes.length > 0); }
         if (vacioActs) { vacioActs.classList.toggle("hidden", actsDelMes.length > 0); }
+
+        const conteoConvs = document.querySelector("[data-ag-count-convocatorias]");
+        const conteoActs = document.querySelector("[data-ag-count-actividades]");
+        if (conteoConvs) { conteoConvs.textContent = String(convsDelMes.length); }
+        if (conteoActs) { conteoActs.textContent = String(actsDelMes.length); }
     }
 
     botonAnterior.addEventListener("click", function () {

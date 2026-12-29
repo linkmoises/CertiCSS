@@ -204,6 +204,15 @@ def test_denadoi_ve_convocatorias_publicadas_y_su_unidad(cliente):
     assert 'Actividad Asincronica Excluida' not in cuerpo
     assert 'Actividad Otra Unidad' not in cuerpo
     assert 'Actividad Borrador Excluida' not in cuerpo
+    # Footer con conteos por mes (actualizados por JS al navegar).
+    assert 'data-ag-count-convocatorias' in cuerpo
+    assert 'data-ag-count-actividades' in cuerpo
+    assert 'Modalidades: Presencial' not in cuerpo
+    # Leyenda con un color por modalidad.
+    assert 'agenda-marca--presencial' in cuerpo
+    assert 'agenda-marca--hibrida' in cuerpo
+    assert 'agenda-marca--virtual' in cuerpo
+    assert 'agenda-convocatoria--vigente' in cuerpo
 
 
 @pytest.mark.parametrize('rol', ['administrador', 'coordinador-local'])
@@ -222,7 +231,10 @@ def test_sin_sesion_redirige_a_login(cliente):
 
 def test_construir_datos_agenda_expande_rango_de_actividad():
     datos = construir_datos_agenda(
-        [],
+        [{'_id': ObjectId(), 'titulo': 'Convocatoria Marzo', 'slug': 'conv-marzo',
+          'estado': 'publicada', 'fecha_examen': date(2026, 3, 15)},
+         {'_id': ObjectId(), 'titulo': 'Convocatoria Abril', 'slug': 'conv-abril',
+          'estado': 'publicada', 'fecha_examen': date(2026, 4, 2)}],
         [{'_id': ObjectId(), 'codigo': 'ACT001', 'nombre': 'Actividad Larga',
           'unidad_ejecutora': 'Unidad DENADOI', 'modalidad': 'Presencial',
           'estado_evento': 'publicado', 'fecha_inicio': date(2026, 3, 10),
@@ -233,6 +245,28 @@ def test_construir_datos_agenda_expande_rango_de_actividad():
     )
     assert datos['actividades'][0]['fechas'] == ['2026-03-10', '2026-03-11', '2026-03-12']
     assert datos['actividades'][0]['url'] == '/ev/ACT001'
+    # Conteos del mes actual (hoy) para el footer inicial del servidor.
+    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1}
+
+
+def test_css_trunca_titulos_y_colorea_por_modalidad():
+    raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    with open(os.path.join(raiz, 'static', 'css', 'custom.css'), encoding='utf-8') as fh:
+        css = fh.read()
+    # La rejilla no puede crecer por el titulo: columnas minmax(0, 1fr).
+    assert 'grid-template-columns: repeat(7, minmax(0, 1fr))' in css
+    assert '.agenda-actividad--presencial' in css
+    assert '.agenda-actividad--hibrida' in css
+    assert '.agenda-actividad--virtual' in css
+    # Las convocatorias tambien muestran su titulo en la celda, por estado.
+    assert '.agenda-convocatoria--vigente' in css
+    assert '.agenda-convocatoria--por-abrir' in css
+    assert '.agenda-convocatoria--archivado' in css
+    with open(os.path.join(raiz, 'static', 'js', 'agenda.js'), encoding='utf-8') as fh:
+        js = fh.read()
+    assert 'agenda-actividad--' in js
+    assert 'agenda-convocatoria--' in js
+    assert 'data-ag-count-convocatorias' in js
 
 
 def test_menu_lateral_solo_muestra_agenda_a_denadoi():

@@ -466,10 +466,18 @@ pre#log-content {
 /* Agenda del tablero: mismo lenguaje visual del mini calendario, a ancho
    completo del contenedor y con celdas altas que admiten las etiquetas de
    actividad dentro del día. */
+/* minmax(0, 1fr): la columna nunca crece por el titulo; la etiqueta se
+   trunca con ellipsis dentro del ancho de la celda. */
+.agenda-dias {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
 .agenda-dia {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
+    min-width: 0;
+    overflow: hidden;
     min-height: 5.5rem;
     padding: 0.375rem;
     text-align: left;
@@ -479,18 +487,11 @@ pre#log-content {
     font-weight: 600;
 }
 
-.agenda-puntos {
-    display: flex;
-    gap: 0.125rem;
-    margin-top: 0.125rem;
-}
-
 .agenda-actividad {
     display: block;
+    max-width: 100%;
     margin-top: 0.25rem;
     border-radius: 0.25rem;
-    background-color: #e0e7ff;
-    color: #3730a3;
     font-size: 0.6875rem;
     line-height: 1.25;
     padding: 0.05rem 0.3rem;
@@ -499,9 +500,90 @@ pre#log-content {
     text-overflow: ellipsis;
 }
 
-.dark .agenda-actividad {
+/* Color por modalidad (etiqueta del dia y muestra de la leyenda). */
+.agenda-actividad--presencial,
+.agenda-marca--presencial {
+    background-color: #e0e7ff;
+    color: #3730a3;
+}
+
+.agenda-actividad--hibrida,
+.agenda-marca--hibrida {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.agenda-actividad--virtual,
+.agenda-marca--virtual {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.dark .agenda-actividad--presencial,
+.dark .agenda-marca--presencial {
     background-color: #1e3a5f;
     color: #bfdbfe;
+}
+
+.dark .agenda-actividad--hibrida,
+.dark .agenda-marca--hibrida {
+    background-color: #064e3b;
+    color: #a7f3d0;
+}
+
+.dark .agenda-actividad--virtual,
+.dark .agenda-marca--virtual {
+    background-color: #451a03;
+    color: #fde68a;
+}
+
+/* Convocatorias en la celda: mismo formato truncado que las actividades,
+   coloreadas por estado derivado (verde vigente, azul por abrir, gris
+   archivada) en vez del punto del mini calendario publico. */
+.agenda-convocatoria {
+    display: block;
+    max-width: 100%;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 0.05rem 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agenda-convocatoria--vigente {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.agenda-convocatoria--por-abrir {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.agenda-convocatoria--archivado,
+.agenda-convocatoria--cerrada {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+.dark .agenda-convocatoria--vigente {
+    background-color: #052e16;
+    color: #bbf7d0;
+}
+
+.dark .agenda-convocatoria--por-abrir {
+    background-color: #1e3a5f;
+    color: #bfdbfe;
+}
+
+.dark .agenda-convocatoria--archivado,
+.dark .agenda-convocatoria--cerrada {
+    background-color: #262626;
+    color: #9ca3af;
 }
 
 .agenda-mas {
@@ -518,11 +600,13 @@ pre#log-content {
     width: 0.875rem;
     height: 0.375rem;
     border-radius: 0.25rem;
-    background-color: #e0e7ff;
 }
 
-.dark .agenda-marca-actividad {
-    background-color: #1e3a5f;
+.agenda-marca-convocatoria {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.375rem;
+    border-radius: 0.25rem;
 }
 
 @media (max-width: 640px) {
