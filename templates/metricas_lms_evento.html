@@ -122,28 +122,6 @@
             <!-- End Grid -->
         </div>
 
-        <!-- GRÁFICA DE PERFIL PROFESIONAL (solo eventos con registro abierto) -->
-        {% if evento.registro_abierto %}
-        <div class="max-w-[85rem] px-2 pt-1 mx-auto">
-            <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
-                <div class="px-6 py-4 border-b border-gray-200">
-                    <h2 class="text-xl font-semibold text-gray-800">
-                        Gráfica No 1. Participantes según perfil profesional
-                    </h2>
-                </div>
-                <div class="p-6">
-                    {% if grafica_perfil %}
-                    <img src="{{ grafica_perfil }}" alt="Gráfica de perfil profesional" class="w-full h-auto" />
-                    {% else %}
-                    <div class="flex justify-center items-center h-64 bg-gray-50 rounded-lg">
-                        <p class="text-gray-500">No hay datos disponibles para generar la gráfica.</p>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-
         <!-- MÉTRICAS DE CALIFICACIONES -->
         <div class="max-w-[85rem] px-2 pt-1 mx-auto">
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -220,6 +198,45 @@
                 <!-- End Card -->
             </div>
         </div>
+
+        <!-- GRÁFICA DE PERFIL PROFESIONAL (solo eventos con registro abierto) -->
+        {% if evento.registro_abierto %}
+        <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6">
+                <div class="col-span-1 lg:col-span-3 flex flex-col bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-200">
+                        <h2 class="text-xl font-semibold text-gray-800">
+                            Gráfica No 1. Participantes según perfil profesional
+                        </h2>
+                    </div>
+                    <div class="p-6">
+                        {% if grafica_perfil %}
+                        <img src="{{ grafica_perfil }}" alt="Gráfica de perfil profesional" class="w-full h-auto" />
+                        {% else %}
+                        <div class="flex justify-center items-center h-64 bg-gray-50 rounded-lg">
+                            <p class="text-gray-500">No hay datos disponibles para generar la gráfica.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="col-span-1 flex flex-col bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div class="p-4 md:p-5">
+                        <h4 class="text-base font-semibold text-gray-800 mb-2">Sobre la Gráfica No. 1</h4>
+                        <p class="text-sm text-gray-600 mb-2">
+                            Los datos con los que se genera esta gráfica proceden del llenado del formulario de
+                            registro de cada participante al momento de registrarse.
+                        </p>
+                        <p class="text-sm text-gray-600">
+                            <strong>Leyenda:</strong> aprobaron el examen las personas con calificación ≥ 80%.
+                            Aprobaron el examen: <strong>{{ aprobados_examen }}</strong> de
+                            {{ participantes_con_examenes }} participantes con exámenes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- DISTRIBUCIÓN DE CALIFICACIONES -->
         {% if bell_curve_img %}

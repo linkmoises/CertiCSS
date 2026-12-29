@@ -5425,14 +5425,6 @@ def tablero_metricas_lms_evento(codigo_evento):
     
     participantes_lista = list(participantes_por_cedula.values())
 
-    # Gráfica de perfil profesional (igual que la Gráfica No 1 de
-    # informe_v2): solo en eventos con registro abierto.
-    grafica_perfil = None
-    if evento.get("registro_abierto"):
-        grafica_perfil = generar_grafica_perfil(
-            participantes_lista, evento.get('nombre', 'Evento')
-        )
-
     # Obtener resultados de exámenes por cédula y por examen (solo evaluables).
     # La clave de agrupación prefiere examen_id (estable) con fallback a orden.
     pipeline_intentos = [
@@ -5480,6 +5472,26 @@ def tablero_metricas_lms_evento(codigo_evento):
     ]
     promedio_intentos = round(sum(total_intentos_lista) / len(total_intentos_lista), 2) if total_intentos_lista else 0
     participantes_con_examenes = sum(1 for t in total_intentos_lista if t > 0)
+
+    # Gráfica de perfil profesional (igual que la Gráfica No 1 de
+    # informe_v2): solo en eventos con registro abierto. Incluye en la
+    # leyenda cuántos participantes aprobaron el examen (>= 80%).
+    grafica_perfil = None
+    aprobados_examen = 0
+    if evento.get("registro_abierto"):
+        aprobados_examen = sum(
+            1 for p in datos_participantes
+            if any(
+                r.get("mejor_calificacion", 0) >= 80
+                for r in p["resultados"].values()
+            )
+        )
+        grafica_perfil = generar_grafica_perfil(
+            participantes_lista,
+            evento.get('nombre', 'Evento'),
+            aprobados_examen=aprobados_examen,
+            participantes_con_examenes=participantes_con_examenes,
+        )
     
     # Añadir estadísticas por examen (match por examen_id + fallback a orden)
     for examen in examenes:
@@ -5674,6 +5686,7 @@ def tablero_metricas_lms_evento(codigo_evento):
         calificacion_minima=calificacion_minima,
         distribucion_calificaciones=distribucion_calificaciones,
         grafica_perfil=grafica_perfil,
+        aprobados_examen=aprobados_examen,
         promedio_intentos=promedio_intentos,
         participantes_con_examenes=participantes_con_examenes,
         examenes=examenes,
@@ -7257,9 +7270,13 @@ def wrap_text(text, max_len=85):
         lines.append(current_line)
     return "\n".join(lines)
 
-def generar_grafica_perfil(participantes, evento_nombre):
+def generar_grafica_perfil(participantes, evento_nombre, aprobados_examen=None,
+                           participantes_con_examenes=None):
     """
-    Genera una gráfica de barras con la distribución de participantes por perfil profesional
+    Genera una gráfica de barras con la distribución de participantes por perfil profesional.
+
+    Si `aprobados_examen` viene dado, añade una leyenda con cuántos
+    participantes aprobaron el examen (calificación >= 80%).
     """
     # Mapeo de códigos de perfil a nombres legibles
     PERFILES_MAP = {
@@ -7356,10 +7373,24 @@ def generar_grafica_perfil(participantes, evento_nombre):
         height = bar.get_height()
         plt.text(bar.get_x() + bar.get_width()/2., height + 0.1,
                 f'{value}', ha='center', va='bottom', fontweight='bold')
-    
-    # Ajustar layout
-    plt.tight_layout()
-    
+
+    # Leyenda con el dato de aprobados del examen (si se solicitó).
+    if aprobados_examen is not None:
+        total = participantes_con_examenes or 0
+        plt.tight_layout(rect=[0, 0.11, 1, 1])
+        plt.figtext(
+            0.5, 0.055,
+            f'Aprobaron el examen: {aprobados_examen} de {total} participantes con exámenes',
+            ha='center', va='center', fontsize=10, fontweight='bold',
+            color='#1f2937')
+        plt.figtext(
+            0.5, 0.015,
+            'Leyenda: aprobado = participante con calificación ≥ 80% en el examen del evento.',
+            ha='center', va='center', fontsize=8, style='italic', color='#4b5563')
+    else:
+        # Ajustar layout
+        plt.tight_layout()
+
     # Convertir la gráfica a imagen base64
     img_buffer = io.BytesIO()
     plt.savefig(img_buffer, format='png', dpi=300, bbox_inches='tight')

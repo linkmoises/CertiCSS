@@ -101,12 +101,18 @@ def test_grafica_perfil_solo_en_metricas_de_abiertos():
     tpl = _tpl('metricas_lms_evento.html')
     assert 'Gráfica No 1. Participantes según perfil profesional' in tpl
     i_titulo = tpl.index('Gráfica No 1. Participantes según perfil profesional')
-    seg = tpl[max(0, i_titulo - 400):i_titulo]
-    assert 'evento.registro_abierto' in seg
+    # Debe estar debajo de las tarjetas de calificaciones.
+    assert tpl.index('MÉTRICAS DE CALIFICACIONES') < i_titulo
+    assert 'Promedio de Intentos' in tpl[:i_titulo]
+    i_if = tpl.rfind('evento.registro_abierto', 0, i_titulo)
+    assert i_if != -1
     assert 'grafica_perfil' in tpl
     assert 'Distribución de Participantes por Rol' not in tpl
     # No debe reaparecer el cuadro de roles retirado.
     assert 'distribucion_roles' not in tpl
+    # Leyenda explicativa del dato de aprobados.
+    assert 'Leyenda:' in tpl
+    assert 'aprobados_examen' in tpl
 
 
 def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
@@ -115,7 +121,10 @@ def test_ruta_lms_evento_acepta_fallback_y_pasa_grafica_perfil():
              .split('def listar_eventos_abiertos')[0]
     assert 'es_evento_lms(evento)' in seg
     assert 'grafica_perfil=grafica_perfil' in seg
+    assert 'aprobados_examen=aprobados_examen' in seg
     assert 'generar_grafica_perfil(' in seg
+    assert 'aprobados_examen=aprobados_examen' in seg
+    assert 'participantes_con_examenes=participantes_con_examenes' in seg
 
 
 def test_metricas_lms_evento_http():
@@ -163,6 +172,49 @@ def test_metricas_lms_evento_http():
         'codigo_evento': 'ABILEG', 'rol': 'ponente',
         'cedula': '8-222-2222', 'nombres': 'Pablo', 'apellidos': 'Ponente'})
 
+    # Resultados de examen: 2 de 3 participantes aprueban (>=80%).
+    examen_id = str(mod.collection_eva.docs[-1]['_id'])
+    for cedula, nota in (('8-111-1110', 90), ('8-111-1111', 85),
+                         ('8-111-1112', 50)):
+        mod.collection_exam_results.docs.append({
+            'codigo_evento': 'ABILEG', 'cedula_participante': cedula,
+            'orden_examen': 1, 'examen_id': examen_id,
+            'calificacion': nota, 'numero_intento': 1})
+
+    # El mock genérico no ejecuta pipelines: se emula el $group de intentos
+    # por cédula/examen que usa la vista.
+    def agg_exam_results(pipeline):
+        match = pipeline[0].get('$match', {})
+        group = pipeline[1].get('$group') or {}
+        if isinstance(group.get('_id'), dict) and 'cedula' in group['_id']:
+            docs = [d for d in mod.collection_exam_results.docs
+                    if _match(d, match)]
+            agrupados = {}
+            for d in docs:
+                clave = (d.get('cedula_participante'), d.get('orden_examen'),
+                         d.get('examen_id'))
+                g = agrupados.setdefault(clave, {
+                    '_id': {'cedula': clave[0], 'orden': clave[1],
+                            'eid': clave[2]},
+                    'total_intentos': 0, 'mejor_calificacion': 0,
+                })
+                g['total_intentos'] = max(
+                    g['total_intentos'], d.get('numero_intento', 0))
+                g['mejor_calificacion'] = max(
+                    g['mejor_calificacion'], d.get('calificacion', 0))
+            return _Cur(agrupados.values())
+        return _Cur()
+    mod.collection_exam_results.aggregate = agg_exam_results
+
+    capturado = {}
+    _grafica_original = mod.generar_grafica_perfil
+
+    def _grafica_spy(participantes, nombre, **kw):
+        capturado.update(kw)
+        capturado['participantes'] = len(participantes)
+        return _grafica_original(participantes, nombre, **kw)
+    mod.generar_grafica_perfil = _grafica_spy
+
     mod.app.config['TESTING'] = True
     c = mod.app.test_client()
     with c.session_transaction() as s:
@@ -170,7 +222,7 @@ def test_metricas_lms_evento_http():
         s['_fresh'] = True
 
     # Legacy abierto: la ruta acepta el fallback y muestra la Gráfica No 1
-    # de perfil profesional (imagen PNG embebida).
+    # de perfil profesional (imagen PNG embebida) con el dato de aprobados.
     r = c.get('/tablero/metricas/lms/ABILEG')
     assert r.status_code == 200, r.status_code
     cuerpo = r.get_data(as_text=True)
@@ -178,6 +230,11 @@ def test_metricas_lms_evento_http():
     assert 'alt="Gráfica de perfil profesional"' in cuerpo
     assert 'data:image/png;base64,' in cuerpo
     assert 'Distribución de Participantes por Rol' not in cuerpo
+    assert 'Leyenda:' in cuerpo
+    assert '2' in cuerpo and 'participantes con exámenes' in cuerpo
+    assert capturado.get('aprobados_examen') == 2, capturado
+    assert capturado.get('participantes_con_examenes') == 3, capturado
+    assert capturado.get('participantes') == 3, capturado
 
     # LMS regular: entra a sus métricas, sin la gráfica de abiertos.
     r = c.get('/tablero/metricas/lms/REG001')
