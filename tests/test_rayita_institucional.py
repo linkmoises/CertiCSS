@@ -83,6 +83,32 @@ class TestRayitaInstitucional(unittest.TestCase):
                 self.assertLess(html.index(eyebrow), i_span)
                 self.assertLess(i_span, html.index('<h1', i_span))
 
+    def test_secciones_del_landing_con_eyebrow_rayita_y_h2(self):
+        html = read(os.path.join(TEMPLATES, 'home.html'))
+        esperados = [
+            ('Agenda', 'Próximos eventos'),
+            ('Agenda', 'Eventos recientes'),
+            ('Formación', 'Educación continua en salud'),
+            ('Unidades ejecutoras', 'Docencias'),
+            ('Unidades administrativas', 'Actividades docentes'),
+        ]
+        for eyebrow_text, titulo in esperados:
+            with self.subTest(titulo=titulo):
+                eyebrow = (
+                    'tracking-wide eyebrow-institucional">'
+                    f'{eyebrow_text}</p>')
+                self.assertIn(eyebrow, html)
+                i_eyebrow = html.index(eyebrow)
+                i_span = html.index(
+                    '<span class="rayita-institucional"', i_eyebrow)
+                titulo_html = (
+                    'leading-tight text-gray-900">'
+                    f'{titulo}</h2>')
+                self.assertIn(titulo_html, html)
+                i_titulo = html.index(titulo_html, i_span)
+                self.assertLess(i_eyebrow, i_span)
+                self.assertLess(i_span, i_titulo)
+
     def test_subtitulo_del_h1_en_gris_500(self):
         for name in CON_SUBTITULO:
             with self.subTest(template=name):

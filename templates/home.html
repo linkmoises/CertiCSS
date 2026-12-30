@@ -111,19 +111,22 @@
 
     <!--====== CARDS ======-->
     <section class="bg-white">
-        <div class="text-center">
+        <div class="max-w-[85rem] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 mx-auto">
             {% if mostrar_recientes %}
-            <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Eventos Recientes</h1>
-            <p class="mt-1 text-gray-600 dark:text-neutral-400">Un vistazo a nuestras actividades académicas recientes
-            </p>
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Agenda</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h2 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Eventos recientes</h2>
+            <p class="mt-2 text-lg text-gray-500 dark:text-neutral-400">Un vistazo a nuestras actividades académicas recientes</p>
             {% else %}
-            <h1 class="text-3xl font-bold text-gray-800 sm:text-4xl dark:text-white">Próximos Eventos</h1>
-            <p class="mt-1 text-gray-600 dark:text-neutral-400">Un vistazo a los eventos que se avecinan</p>
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Agenda</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h2 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Próximos eventos</h2>
+            <p class="mt-2 text-lg text-gray-500 dark:text-neutral-400">Un vistazo a los eventos que se avecinan</p>
             {% endif %}
         </div>
 
         <!-- Tarjetas de evento -->
-        <div class="max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 mx-auto">
+        <div class="max-w-[85rem] px-4 pb-10 sm:px-6 lg:px-8 lg:pb-14 mx-auto">
             <!-- Grid -->
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {% for evento in eventos %}
@@ -223,9 +226,11 @@
                             <img class="w-1/2 max-w-xs h-auto" src="{{ url_for('static', filename='assets/css-colmed.png') }}" alt="CSS COLMED" />
                         </div>
                         <div class="space-y-2 md:space-y-4">
-                            <h2 class="font-bold text-3xl lg:text-4xl text-gray-800">
-                                Educación continua en salud
-                            </h2>
+                            <div>
+                                <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Formación</p>
+                                <span class="rayita-institucional" aria-hidden="true"></span>
+                                <h2 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Educación continua en salud</h2>
+                            </div>
                             <p class="text-gray-500">
                                 Si eres funcionario de la CSS, accede a programas de <strong>educación continua en salud</strong> acreditados por el <strong>Departamento Nacional de Docencia e Investigación</strong>, diseñados para fortalecer tu práctica clínica y potenciar tu desarrollo profesional.
                             </p>
@@ -320,9 +325,11 @@
                 <div class="mt-5 sm:mt-10 lg:mt-0 lg:col-span-5">
                     <div class="space-y-6 sm:space-y-8">
                         <div class="space-y-2 md:space-y-4">
-                            <h2 class="font-bold text-3xl lg:text-4xl text-gray-800">
-                                Docencias de Unidades Ejecutoras
-                            </h2>
+                            <div>
+                                <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Unidades ejecutoras</p>
+                                <span class="rayita-institucional" aria-hidden="true"></span>
+                                <h2 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Docencias</h2>
+                            </div>
                             <p class="text-gray-500">
                                 En las unidades ejecutoras de la Caja de Seguro Social se desarrollan actividades de docencia y educación continua orientadas a responder a las necesidades de formación y actualización de sus equipos de salud.
                             </p>
@@ -373,9 +380,11 @@
                 <div class="mt-5 sm:mt-10 lg:mt-0 lg:col-span-5">
                     <div class="space-y-6 sm:space-y-8">
                         <div class="space-y-2 md:space-y-4">
-                            <h2 class="font-bold text-3xl lg:text-4xl text-gray-800">
-                                Actividades Docentes de Unidades Administrativas
-                            </h2>
+                            <div>
+                                <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">Unidades administrativas</p>
+                                <span class="rayita-institucional" aria-hidden="true"></span>
+                                <h2 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900">Actividades docentes</h2>
+                            </div>
                             <p class="text-gray-500">
                                 Las unidades administrativas de la Caja de Seguro Social diseñan y coordinan actividades académicas dirigidas a abordar temas de importancia para la institución y el sistema de salud a nivel nacional.
                             </p>
