@@ -27,6 +27,7 @@ categorias = None
 convocatorias = None
 multimedia = None
 redirecciones = None
+unidades = None
 
 
 _RE_CODIFICADO = re.compile(
@@ -62,14 +63,15 @@ _TAGS_BLOQUE_PARRAFO = {
 _TAGS_AUTOCIERRE = {'br', 'img', 'hr'}
 _RE_ETIQUETA_HTML = re.compile(
     r'<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>')
-_RE_CLASE_GALERIA = re.compile(
-    r'\bclass\s*=\s*(["\'])\s*galeria-imagenes\s*\1', re.IGNORECASE)
+_RE_CLASE_BLOQUE = re.compile(
+    r'\bclass\s*=\s*(["\'])\s*(?:galeria-imagenes|unidad-tarjeta)\s*\1',
+    re.IGNORECASE)
 
 
 def _envolver_tramos_sueltos(fragmento):
     """Envuelve en <p> el texto o contenido inline suelto entre bloques y
-    convierte <div> en <p>; los bloques existentes y el bloque de galería
-    (`div.galeria-imagenes`) se conservan."""
+    convierte <div> en <p>; los bloques existentes y los bloques
+    preservados (`div.galeria-imagenes`, `div.unidad-tarjeta`) se conservan."""
     salida = []
     pendiente = []
     pila = []
@@ -111,11 +113,11 @@ def _envolver_tramos_sueltos(fragmento):
         agregar_texto(fragmento[pos:coincidencia.start()], bool(pila))
         pos = coincidencia.end()
         token = coincidencia.group(0)
-        es_galeria = tag == 'div' and (
-            bool(_RE_CLASE_GALERIA.search(atributos))
+        es_bloque_preservado = tag == 'div' and (
+            bool(_RE_CLASE_BLOQUE.search(atributos))
             or (cierra and 'div' in pila))
-        tag_efectiva = 'p' if tag == 'div' and not es_galeria else tag
-        if tag == 'div' and not es_galeria:
+        tag_efectiva = 'p' if tag == 'div' and not es_bloque_preservado else tag
+        if tag == 'div' and not es_bloque_preservado:
             token = '</p>' if cierra else '<p>'
         if pila:
             salida.append(token)
@@ -167,6 +169,11 @@ def normalizar_parrafos(texto):
         return f'\x00PRE{len(guardados) - 1}\x00'
 
     actual = re.sub(r'<pre\b.*?</pre>', _proteger, str(texto), flags=re.I | re.S)
+    # La tarjeta de unidad es un bloque opaco: sus saltos de línea o <br>
+    # dobles son parte del texto del autor y no separan párrafos.
+    actual = re.sub(
+        r'<div\b[^>]*\bclass\s*=\s*(["\'])\s*unidad-tarjeta\s*\1[^>]*>.*?</div>',
+        _proteger, actual, flags=re.I | re.S)
     actual = re.sub(r'<(?:p|div)>\s*(?:<br\s*/?>)?\s*</(?:p|div)>', '\n\n', actual, flags=re.I)
     actual = re.sub(r'(?:<br\s*/?>\s*){2,}', '\n\n', actual, flags=re.I)
     actual = re.sub(r'\n[ \t]*\n(?:[ \t]*\n)*', '\n\n', actual)
@@ -242,6 +249,132 @@ def procesar_metadatos_tarjetas(html_texto):
     return _RE_TARJETA_DOC.sub(_reemplazar, html_texto)
 
 
+# --- Tarjetas de unidad ejecutora (páginas, posts y convocatorias) ---
+
+_RE_TARJETA_UNIDAD = re.compile(
+    r'<div class="unidad-tarjeta"(?: data-unidad-slug="([^"]*)")?>(.*?)</div>',
+    re.S)
+_RE_TITULO_UNIDAD = re.compile(
+    r'<span class="unidad-tarjeta-titulo">(.*?)</span>', re.S)
+_RE_TEXTO_UNIDAD = re.compile(
+    r'<span class="unidad-tarjeta-texto">(.*?)</span>', re.S)
+
+FOTO_UNIDAD_DEFECTO = '/static/assets/unidades/default.jpg'
+
+
+def foto_url_unidad(unidad):
+    """URL de la foto/logo de la unidad, con fallback si no tiene."""
+    foto = (unidad.get('foto') or '').strip()
+    if foto:
+        return f'/static/uploads/unidades/{foto}'
+    return FOTO_UNIDAD_DEFECTO
+
+
+def url_catalogo_unidad(unidad):
+    """URL pública del catálogo docente de la unidad (física o administrativa)."""
+    slug = (unidad.get('slug') or '').strip()
+    if not slug:
+        return ''
+    if unidad.get('categoria') == 'administrativa':
+        return f'/catalogo/unidades-administrativas/{slug}'
+    return f'/catalogo/unidades/{slug}'
+
+
+def etiqueta_tipo_unidad(unidad):
+    """Texto breve del tipo y categoría de la unidad para la tarjeta."""
+    tipo = (unidad.get('tipo') or '').strip()
+    categoria = ('Administrativa'
+                 if unidad.get('categoria') == 'administrativa' else 'Física')
+    return f'{tipo} · {categoria}' if tipo else categoria
+
+
+def render_tarjeta_unidad(unidad, titulo_html='', texto_html=''):
+    """HTML canónico de una tarjeta de unidad ejecutora.
+
+    La usan tanto el editor (previsualización al insertar) como el
+    proveedor que refresca la tarjeta al guardar/mostrar. `titulo_html` y
+    `texto_html` ya vienen saneados; el resto se escapa aquí.
+    """
+    slug = (unidad.get('slug') or '').strip()
+    nombre_texto = (unidad.get('nombre') or '').strip()
+    nombre = _html.escape(nombre_texto)
+    url = url_catalogo_unidad(unidad)
+    foto = foto_url_unidad(unidad)
+    alt = _html.escape(f'Unidad ejecutora: {nombre_texto}', quote=True)
+    imagen = (f'<img src="{_html.escape(foto, quote=True)}" '
+              f'alt="{alt}" loading="lazy">')
+    if url:
+        href = _html.escape(url, quote=True)
+        enlace_imagen = (
+            f'<a class="unidad-tarjeta-imagen" href="{href}" '
+            f'target="_blank" rel="noopener noreferrer">{imagen}</a>')
+        enlace_nombre = (
+            f'<a class="unidad-tarjeta-unidad" href="{href}" '
+            f'target="_blank" rel="noopener noreferrer">{nombre}</a>')
+    else:
+        enlace_imagen = imagen
+        enlace_nombre = f'<span class="unidad-tarjeta-unidad">{nombre}</span>'
+    tipo = _html.escape(etiqueta_tipo_unidad(unidad))
+    partes = [
+        enlace_imagen,
+        '<span class="unidad-tarjeta-contenido">',
+        enlace_nombre,
+        f'<span class="unidad-tarjeta-tipo">{tipo}</span>',
+    ]
+    if titulo_html:
+        partes.append(
+            f'<span class="unidad-tarjeta-titulo">{titulo_html}</span>')
+    if texto_html:
+        partes.append(
+            f'<span class="unidad-tarjeta-texto">{texto_html}</span>')
+    partes.append('</span>')
+    return (f'<div class="unidad-tarjeta" '
+            f'data-unidad-slug="{_html.escape(slug, quote=True)}">'
+            f'{"".join(partes)}</div>')
+
+
+def procesar_tarjetas_unidad(html_texto):
+    """Refresca las tarjetas de unidad con imagen/nombre/tipo actuales.
+
+    Igual que las tarjetas de documento, la tarjeta guardada es una foto
+    del momento de la inserción: si la unidad sigue existiendo, se
+    reconstruye con su foto actual (o el fallback) y su nombre/tipo
+    vigentes, conservando el título y el texto que añadió el autor. Si la
+    unidad ya no existe, la tarjeta queda tal cual se guardó.
+    """
+    if not html_texto or 'unidad-tarjeta' not in html_texto or unidades is None:
+        return html_texto
+    slugs = {
+        _html.unescape(m.group(1))
+        for m in _RE_TARJETA_UNIDAD.finditer(html_texto)
+        if m.group(1)
+    }
+    if not slugs:
+        return html_texto
+    mapa = {}
+    for doc in unidades.find({'slug': {'$in': list(slugs)}}):
+        slug = (doc.get('slug') or '').strip()
+        if slug:
+            mapa[slug] = doc
+    if not mapa:
+        return html_texto
+
+    def _reemplazar(m):
+        slug = _html.unescape(m.group(1) or '').strip()
+        unidad = mapa.get(slug)
+        if not unidad:
+            return m.group(0)
+        interior = m.group(2)
+        titulo = _RE_TITULO_UNIDAD.search(interior)
+        texto = _RE_TEXTO_UNIDAD.search(interior)
+        return render_tarjeta_unidad(
+            unidad,
+            titulo.group(1) if titulo else '',
+            texto.group(1) if texto else '')
+
+    return _RE_TARJETA_UNIDAD.sub(_reemplazar, html_texto)
+
+
 def es_imagen_destacada_valida(url):
     """La imagen destacada solo puede ser una imagen propia ya subida a
     la biblioteca (/static/uploads/imagenes/<archivo>)."""
@@ -251,13 +384,19 @@ def es_imagen_destacada_valida(url):
 
 
 def init_publicaciones_services(db):
-    global paginas, posts, categorias, convocatorias, multimedia, redirecciones
+    global paginas, posts, categorias, convocatorias, multimedia, redirecciones, unidades
     paginas = db['paginas']
     posts = db['posts']
     categorias = db['categorias']
     convocatorias = db['convocatorias']
     multimedia = db['multimedia']
     redirecciones = db['redirecciones']
+    unidades = db['unidades']
+
+    # Las tarjetas de unidad ya insertadas refrescan imagen/nombre/tipo
+    # actuales al guardar y al mostrar el contenido.
+    from app.rich_text import establecer_proveedor_unidad
+    establecer_proveedor_unidad(procesar_tarjetas_unidad)
 
     # Índices: un fallo al crearlos no debe impedir el arranque (patrón votacion).
     indices = [

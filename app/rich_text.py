@@ -20,12 +20,24 @@ _TAGS_PERMITIDOS = {
 }
 
 # Clases de la tarjeta de documento adjunto (editor de publicaciones):
-# único class permitido en <a>/<span> del contenido enriquecido.
+# permitidas en <span> del contenido enriquecido.
 _CLASES_TARJETA_DOC = {'doc-tarjeta-titulo', 'doc-tarjeta-desc'}
 
-# Bloque de galería de imágenes (editor de publicaciones): único <div>
-# que se conserva como bloque en lugar de convertirse en <p>.
+# Clases de la tarjeta de unidad ejecutora (editor de publicaciones):
+# spans internos y enlaces (imagen y nombre de la unidad).
+_CLASES_TARJETA_UNIDAD = {
+    'unidad-tarjeta-contenido', 'unidad-tarjeta-unidad',
+    'unidad-tarjeta-tipo', 'unidad-tarjeta-titulo', 'unidad-tarjeta-texto',
+}
+_CLASES_ENLACE_UNIDAD = {'unidad-tarjeta-imagen', 'unidad-tarjeta-unidad'}
+
+# Bloques preservados como <div> (no se convierten en <p>):
+# galería de imágenes y tarjeta de unidad ejecutora.
 _CLASE_GALERIA = 'galeria-imagenes'
+_CLASE_TARJETA_UNIDAD = 'unidad-tarjeta'
+
+# Slug de unidad admitido en el atributo data-unidad-slug de la tarjeta.
+_RE_SLUG_UNIDAD = re.compile(r'^[A-Za-z0-9_-]{1,128}$')
 
 # Etiquetas cuyo contenido se descarta por completo. `iframe` solo es válido
 # como embed de YouTube (ver _src_youtube_seguro); el resto siempre se descarta.
@@ -286,10 +298,10 @@ class _LimpiadorHTML(HTMLParser):
         if self._saltar:
             return
         if tag == 'span':
-            # Solo se conserva el span de la tarjeta de documento; el
-            # resto sigue transparente (se conserva el texto).
+            # Solo se conservan los spans con clase propia de las tarjetas
+            # de documento y de unidad; el resto sigue transparente.
             clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
-            if clase in _CLASES_TARJETA_DOC:
+            if clase in _CLASES_TARJETA_DOC or clase in _CLASES_TARJETA_UNIDAD:
                 self._salida.append(f'<span class="{clase}">')
                 self._pila.append('span')
                 self._en_pila.add('span')
@@ -300,6 +312,18 @@ class _LimpiadorHTML(HTMLParser):
             clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
             if clase == _CLASE_GALERIA:
                 self._salida.append(f'<div class="{_CLASE_GALERIA}">')
+                self._pila.append('div')
+                self._en_pila.add('div')
+                return
+            if clase == _CLASE_TARJETA_UNIDAD:
+                slug = (next(
+                    (v for k, v in attrs if k.lower() == 'data-unidad-slug'),
+                    '') or '').strip()
+                extra = ''
+                if slug and _RE_SLUG_UNIDAD.match(slug):
+                    extra = f' data-unidad-slug="{escape(slug, quote=True)}"'
+                self._salida.append(
+                    f'<div class="{_CLASE_TARJETA_UNIDAD}"{extra}>')
                 self._pila.append('div')
                 self._en_pila.add('div')
                 return
@@ -317,8 +341,8 @@ class _LimpiadorHTML(HTMLParser):
             seguro = _href_seguro(href)
             if seguro is not None:
                 clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
-                if clase == 'doc-tarjeta':
-                    atributos = (f' class="doc-tarjeta" href="{escape(seguro, quote=True)}"'
+                if clase == 'doc-tarjeta' or clase in _CLASES_ENLACE_UNIDAD:
+                    atributos = (f' class="{clase}" href="{escape(seguro, quote=True)}"'
                                  ' target="_blank" rel="noopener noreferrer"')
                 else:
                     atributos = (f' href="{escape(seguro, quote=True)}"'
@@ -423,6 +447,17 @@ def establecer_proveedor_metadatos(proveedor):
     _proveedor_metadatos = proveedor
 
 
+# Proveedor opcional de tarjetas de unidad ejecutora: recibe el HTML ya
+# saneado y refresca cada tarjeta con la imagen, el nombre y el tipo
+# actuales de la unidad en la base de datos.
+_proveedor_unidad = None
+
+
+def establecer_proveedor_unidad(proveedor):
+    global _proveedor_unidad
+    _proveedor_unidad = proveedor
+
+
 def sanitizar_html(texto, nivel_minimo_encabezado=1, nivel_maximo_encabezado=4):
     """Devuelve el HTML del mensaje limitado a etiquetas y atributos seguros.
 
@@ -438,6 +473,11 @@ def sanitizar_html(texto, nivel_minimo_encabezado=1, nivel_maximo_encabezado=4):
     parser.feed(texto)
     parser.close()
     resultado = parser.resultado()
+    if _proveedor_unidad is not None and 'unidad-tarjeta' in resultado:
+        try:
+            resultado = _proveedor_unidad(resultado)
+        except Exception:
+            pass  # Sin datos de la unidad se muestra la tarjeta tal cual venía.
     if _proveedor_metadatos is not None and 'doc-tarjeta' in resultado:
         try:
             resultado = _proveedor_metadatos(resultado)

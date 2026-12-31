@@ -7,6 +7,7 @@
 {% set cargar_como_html = cargar_como_html | default(false) %}
 {% set permitir_html = permitir_html | default(false) %}
 {% set biblioteca_url = biblioteca_url | default('') %}
+{% set unidades_url = unidades_url | default('') %}
 <div class="editor-rico" data-editor-rico="{{ editor_id }}">
     <div class="editor-rico-js">
     <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border border-b-0 border-gray-200 rounded-t-lg bg-gray-50 dark:bg-neutral-700 dark:border-neutral-600">
@@ -52,6 +53,10 @@
         {% if biblioteca_url %}
         <button type="button" data-comando="biblioteca" title="Elegir de lo ya subido" aria-label="Biblioteca de medios"
             class="editor-rico-boton">Biblioteca</button>
+        {% endif %}
+        {% if unidades_url %}
+        <button type="button" data-comando="unidad" title="Insertar tarjeta de unidad ejecutora" aria-label="Insertar tarjeta de unidad ejecutora"
+            class="editor-rico-boton">Unidad</button>
         {% endif %}
         <button type="button" data-comando="quitar" title="Quitar formato" aria-label="Quitar formato"
             class="editor-rico-boton">Quitar formato</button>
@@ -137,6 +142,51 @@
         </div>
     </div>
     {% endif %}
+    {% if unidades_url %}
+    <div id="{{ editor_id }}_unidad_modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-neutral-700 flex items-center justify-between gap-3">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-neutral-100">Tarjeta de unidad ejecutora</h3>
+                <button type="button" id="{{ editor_id }}_unidad_cerrar" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cerrar</button>
+            </div>
+            <div id="{{ editor_id }}_unidad_paso_lista" class="p-5 overflow-y-auto space-y-4">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <input type="text" id="{{ editor_id }}_unidad_buscar" placeholder="Buscar unidad por nombre o tipo..." autocomplete="off"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                    <select id="{{ editor_id }}_unidad_filtro" aria-label="Filtrar unidades"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                        <option value="">Todas las unidades</option>
+                        <option value="fisica">Unidades físicas</option>
+                        <option value="administrativa">Unidades administrativas</option>
+                    </select>
+                </div>
+                <div id="{{ editor_id }}_unidad_lista" class="grid gap-2 sm:grid-cols-2 overflow-y-auto" style="max-height: 45vh;">
+                    <p class="text-sm text-gray-500 sm:col-span-2">Cargando…</p>
+                </div>
+            </div>
+            <div id="{{ editor_id }}_unidad_paso_detalle" class="hidden p-5 overflow-y-auto space-y-4">
+                <div id="{{ editor_id }}_unidad_seleccionada" class="flex items-center gap-3 border border-gray-200 dark:border-neutral-700 rounded-lg p-3"></div>
+                <div>
+                    <label for="{{ editor_id }}_unidad_titulo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Título del contenido</label>
+                    <input type="text" id="{{ editor_id }}_unidad_titulo" maxlength="180" autocomplete="off"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                </div>
+                <div>
+                    <label for="{{ editor_id }}_unidad_texto" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Texto a añadir</label>
+                    <textarea id="{{ editor_id }}_unidad_texto" rows="3"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
+                </div>
+                <div class="flex flex-wrap gap-2 justify-between">
+                    <button type="button" id="{{ editor_id }}_unidad_cambiar" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cambiar unidad</button>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="{{ editor_id }}_unidad_eliminar" class="hidden py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border bg-white shadow-sm dark:bg-neutral-800 unidad-boton-eliminar">Eliminar tarjeta</button>
+                        <button type="button" id="{{ editor_id }}_unidad_insertar" class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Insertar en el contenido</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
     <div id="{{ editor_id }}" contenteditable="true" role="textbox" aria-multiline="true"
         data-placeholder="{{ placeholder }}"
         class="mensaje-rico min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
@@ -167,6 +217,21 @@
     var subirDocumentoUrl = {{ subir_documento_url | tojson }};
     var cargarComoHtml = {{ cargar_como_html | tojson }};
     var bibliotecaUrl = {{ biblioteca_url | tojson }};
+    var unidadesUrl = {{ unidades_url | tojson }};
+    var unidadModal = document.getElementById('{{ editor_id }}_unidad_modal');
+    var unidadPasoLista = document.getElementById('{{ editor_id }}_unidad_paso_lista');
+    var unidadPasoDetalle = document.getElementById('{{ editor_id }}_unidad_paso_detalle');
+    var unidadLista = document.getElementById('{{ editor_id }}_unidad_lista');
+    var unidadBuscar = document.getElementById('{{ editor_id }}_unidad_buscar');
+    var unidadFiltro = document.getElementById('{{ editor_id }}_unidad_filtro');
+    var unidadSeleccionadaHtml = document.getElementById('{{ editor_id }}_unidad_seleccionada');
+    var unidadTitulo = document.getElementById('{{ editor_id }}_unidad_titulo');
+    var unidadTexto = document.getElementById('{{ editor_id }}_unidad_texto');
+    var unidadInsertar = document.getElementById('{{ editor_id }}_unidad_insertar');
+    var unidadEliminar = document.getElementById('{{ editor_id }}_unidad_eliminar');
+    var unidadesCache = null;
+    var unidadSeleccionada = null;
+    var tarjetaUnidadEditada = null;
     var fuenteHtml = document.getElementById('{{ editor_id }}_html_fuente');
     var enModoHtml = false;
     var formulario = editor.closest('form');
@@ -196,8 +261,8 @@
 
     function htmlParaGuardar() {
         var copia = editor.cloneNode(true);
-        Array.prototype.forEach.call(copia.querySelectorAll('.galeria-imagenes'), function (galeria) {
-            galeria.removeAttribute('contenteditable');
+        Array.prototype.forEach.call(copia.querySelectorAll('.galeria-imagenes, .unidad-tarjeta'), function (bloque) {
+            bloque.removeAttribute('contenteditable');
         });
         return copia.innerHTML;
     }
@@ -312,7 +377,8 @@
             if (nodo.nodeType !== 1) { return; }
             var tag = nodo.tagName.toLowerCase();
             if (tag === 'div') {
-                if ((nodo.getAttribute('class') || '').trim() === 'galeria-imagenes') {
+                var claseDiv = (nodo.getAttribute('class') || '').trim();
+                if (claseDiv === 'galeria-imagenes' || claseDiv === 'unidad-tarjeta') {
                     cerrarPendiente();
                     nodo.removeAttribute('contenteditable');
                     salida.appendChild(nodo);
@@ -550,7 +616,7 @@
         if (!nodo || !nodo.closest) { return null; }
         var imagen = nodo.closest('img');
         if (!imagen || !editor.contains(imagen)) { return null; }
-        if (imagen.closest('.galeria-imagenes')) { return null; }
+        if (imagen.closest('.galeria-imagenes, .unidad-tarjeta')) { return null; }
         return imagen;
     }
 
@@ -656,8 +722,8 @@
     // --- Galería de imágenes ---
 
     function marcarGalerias() {
-        Array.prototype.forEach.call(editor.querySelectorAll('.galeria-imagenes'), function (galeria) {
-            galeria.setAttribute('contenteditable', 'false');
+        Array.prototype.forEach.call(editor.querySelectorAll('.galeria-imagenes, .unidad-tarjeta'), function (bloque) {
+            bloque.setAttribute('contenteditable', 'false');
         });
     }
 
@@ -859,6 +925,202 @@
         sincronizar();
         guardarSeleccion();
         abrirGaleria(nueva);
+    }
+
+    // --- Tarjeta de unidad ejecutora ---
+
+    function etiquetaTipoUnidad(unidad) {
+        var categoria = unidad.categoria === 'administrativa' ? 'Administrativa' : 'Física';
+        var tipo = (unidad.tipo || '').trim();
+        return tipo ? (tipo + ' · ' + categoria) : categoria;
+    }
+
+    function construirTarjetaUnidad(unidad, titulo, texto) {
+        var slug = escaparHtml(unidad.slug || '');
+        var nombre = escaparHtml(unidad.nombre || '');
+        var url = escaparHtml(unidad.url || '');
+        var foto = escaparHtml(unidad.foto_url || '');
+        var alt = escaparHtml('Unidad ejecutora: ' + (unidad.nombre || ''));
+        var html = '<div class="unidad-tarjeta" contenteditable="false" data-unidad-slug="' + slug + '">' +
+            '<a class="unidad-tarjeta-imagen" href="' + url + '"><img src="' + foto + '" alt="' + alt + '"></a>' +
+            '<span class="unidad-tarjeta-contenido">' +
+            '<a class="unidad-tarjeta-unidad" href="' + url + '">' + nombre + '</a>' +
+            '<span class="unidad-tarjeta-tipo">' + escaparHtml(etiquetaTipoUnidad(unidad)) + '</span>' +
+            (titulo ? '<span class="unidad-tarjeta-titulo">' + escaparHtml(titulo) + '</span>' : '') +
+            (texto ? '<span class="unidad-tarjeta-texto">' + escaparHtml(texto) + '</span>' : '') +
+            '</span></div>';
+        return html;
+    }
+
+    function cargarUnidades() {
+        if (unidadesCache) { return Promise.resolve(unidadesCache); }
+        if (!unidadesUrl) { return Promise.resolve([]); }
+        return fetch(unidadesUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (respuesta) {
+                if (!respuesta.ok) {
+                    throw new Error('No se pudo cargar la lista de unidades.');
+                }
+                return respuesta.json();
+            })
+            .then(function (datos) {
+                unidadesCache = (datos && datos.unidades) || [];
+                return unidadesCache;
+            });
+    }
+
+    function renderUnidades() {
+        if (!unidadLista) { return; }
+        if (!unidadesCache) {
+            unidadLista.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-2">Cargando…</p>';
+            return;
+        }
+        var q = (unidadBuscar ? unidadBuscar.value : '').trim().toLowerCase();
+        var filtro = unidadFiltro ? unidadFiltro.value : '';
+        var todas = unidadesCache || [];
+        if (!todas.length) {
+            unidadLista.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-2">No hay unidades disponibles.</p>';
+            return;
+        }
+        var visibles = todas.filter(function (u) {
+            if (filtro && u.categoria !== filtro) { return false; }
+            if (!q) { return true; }
+            var texto = ((u.nombre || '') + ' ' + (u.tipo || '') + ' ' + etiquetaTipoUnidad(u)).toLowerCase();
+            return texto.indexOf(q) !== -1;
+        });
+        if (!visibles.length) {
+            unidadLista.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-2">Sin unidades que coincidan.</p>';
+            return;
+        }
+        unidadLista.innerHTML = visibles.map(function (u) {
+            return '<button type="button" class="unidad-picker-item" data-unidad-slug="' + escaparHtml(u.slug) + '">' +
+                '<img src="' + escaparHtml(u.foto_url) + '" alt="" class="unidad-picker-thumb">' +
+                '<span class="min-w-0">' +
+                '<span class="unidad-picker-nombre">' + escaparHtml(u.nombre) + '</span>' +
+                '<span class="unidad-picker-tipo">' + escaparHtml(etiquetaTipoUnidad(u)) + '</span>' +
+                '</span></button>';
+        }).join('');
+    }
+
+    function renderUnidadSeleccionada() {
+        if (!unidadSeleccionadaHtml || !unidadSeleccionada) { return; }
+        var u = unidadSeleccionada;
+        unidadSeleccionadaHtml.innerHTML =
+            '<img src="' + escaparHtml(u.foto_url || '') + '" alt="" class="unidad-picker-thumb">' +
+            '<span class="min-w-0">' +
+            '<span class="unidad-picker-nombre">' + escaparHtml(u.nombre || '') + '</span>' +
+            '<span class="unidad-picker-tipo">' + escaparHtml(etiquetaTipoUnidad(u)) + '</span>' +
+            '</span>';
+    }
+
+    function mostrarPasoUnidad(mostrarLista) {
+        if (!unidadPasoLista || !unidadPasoDetalle) { return; }
+        unidadPasoLista.classList.toggle('hidden', !mostrarLista);
+        unidadPasoDetalle.classList.toggle('hidden', mostrarLista);
+    }
+
+    function actualizarBotonUnidad() {
+        if (unidadInsertar) {
+            unidadInsertar.textContent = tarjetaUnidadEditada ? 'Guardar cambios' : 'Insertar en el contenido';
+        }
+        if (unidadEliminar) {
+            unidadEliminar.classList.toggle('hidden', !tarjetaUnidadEditada);
+        }
+    }
+
+    function abrirUnidadModal(tarjeta) {
+        if (!unidadModal) { return; }
+        deseleccionarImagen();
+        tarjetaUnidadEditada = tarjeta || null;
+        unidadSeleccionada = null;
+        if (unidadBuscar) { unidadBuscar.value = ''; }
+        if (unidadFiltro) { unidadFiltro.value = ''; }
+        if (unidadTitulo) { unidadTitulo.value = ''; }
+        if (unidadTexto) { unidadTexto.value = ''; }
+        actualizarBotonUnidad();
+        if (tarjeta) {
+            var slug = tarjeta.getAttribute('data-unidad-slug') || '';
+            var enlaceUnidad = tarjeta.querySelector('.unidad-tarjeta-unidad');
+            var imagen = tarjeta.querySelector('img');
+            var tipoEl = tarjeta.querySelector('.unidad-tarjeta-tipo');
+            var tituloEl = tarjeta.querySelector('.unidad-tarjeta-titulo');
+            var textoEl = tarjeta.querySelector('.unidad-tarjeta-texto');
+            var tipoTexto = tipoEl ? tipoEl.textContent : '';
+            if (unidadTitulo) { unidadTitulo.value = tituloEl ? tituloEl.textContent : ''; }
+            if (unidadTexto) { unidadTexto.value = textoEl ? textoEl.textContent : ''; }
+            unidadSeleccionada = {
+                slug: slug,
+                nombre: enlaceUnidad ? enlaceUnidad.textContent : '',
+                tipo: tipoTexto.replace(/ · (Física|Administrativa)$/, ''),
+                categoria: /Administrativa$/.test(tipoTexto) ? 'administrativa' : 'fisica',
+                foto_url: imagen ? (imagen.getAttribute('src') || '') : '',
+                url: enlaceUnidad ? (enlaceUnidad.getAttribute('href') || '') : ''
+            };
+            renderUnidadSeleccionada();
+            mostrarPasoUnidad(false);
+        } else {
+            mostrarPasoUnidad(true);
+            if (unidadLista) {
+                unidadLista.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-2">Cargando…</p>';
+            }
+        }
+        unidadModal.classList.remove('hidden');
+        cargarUnidades().then(function (lista) {
+            if (!unidadModal || unidadModal.classList.contains('hidden')) { return; }
+            if (tarjetaUnidadEditada) {
+                var buscado = tarjetaUnidadEditada.getAttribute('data-unidad-slug') || '';
+                var encontrada = null;
+                for (var i = 0; i < lista.length; i++) {
+                    if (lista[i].slug === buscado) { encontrada = lista[i]; break; }
+                }
+                if (encontrada) {
+                    unidadSeleccionada = encontrada;
+                    renderUnidadSeleccionada();
+                }
+            }
+            renderUnidades();
+        }).catch(function () {
+            if (unidadPasoLista && !unidadPasoLista.classList.contains('hidden') && unidadLista) {
+                unidadLista.innerHTML = '<p class="text-sm text-red-600 sm:col-span-2">No se pudo cargar la lista de unidades.</p>';
+            }
+        });
+    }
+
+    function cerrarUnidadModal() {
+        if (unidadModal) { unidadModal.classList.add('hidden'); }
+        tarjetaUnidadEditada = null;
+        unidadSeleccionada = null;
+        sincronizar();
+    }
+
+    function insertarTarjetaUnidad() {
+        if (!unidadSeleccionada) { return; }
+        var titulo = unidadTitulo ? unidadTitulo.value.trim() : '';
+        var texto = unidadTexto ? unidadTexto.value.trim() : '';
+        var html = construirTarjetaUnidad(unidadSeleccionada, titulo, texto);
+        if (tarjetaUnidadEditada) {
+            var provisional = document.createElement('div');
+            provisional.innerHTML = html;
+            var nueva = provisional.firstChild;
+            if (nueva && tarjetaUnidadEditada.parentNode) {
+                tarjetaUnidadEditada.parentNode.replaceChild(nueva, tarjetaUnidadEditada);
+            }
+        } else {
+            if (enModoHtml) { alternarHtml(); }
+            restaurarSeleccion();
+            editor.focus();
+            document.execCommand('insertHTML', false, html + '<p><br></p>');
+            marcarGalerias();
+        }
+        sincronizar();
+        guardarSeleccion();
+        cerrarUnidadModal();
+    }
+
+    function eliminarTarjetaUnidadEditada() {
+        if (!tarjetaUnidadEditada || !tarjetaUnidadEditada.parentNode) { return; }
+        tarjetaUnidadEditada.parentNode.removeChild(tarjetaUnidadEditada);
+        sincronizar();
+        cerrarUnidadModal();
     }
 
     function subirArchivoMultimedia(entrada, url, esImagen) {
@@ -1216,6 +1478,43 @@
         }
     }
 
+    if (unidadModal) {
+        document.getElementById('{{ editor_id }}_unidad_cerrar').addEventListener('click', cerrarUnidadModal);
+        document.getElementById('{{ editor_id }}_unidad_cambiar').addEventListener('click', function () {
+            mostrarPasoUnidad(true);
+            renderUnidades();
+            cargarUnidades().then(renderUnidades).catch(function () {
+                if (unidadPasoLista && !unidadPasoLista.classList.contains('hidden') && unidadLista) {
+                    unidadLista.innerHTML = '<p class="text-sm text-red-600 sm:col-span-2">No se pudo cargar la lista de unidades.</p>';
+                }
+            });
+        });
+        if (unidadBuscar) { unidadBuscar.addEventListener('input', renderUnidades); }
+        if (unidadFiltro) { unidadFiltro.addEventListener('change', renderUnidades); }
+        if (unidadLista) {
+            unidadLista.addEventListener('click', function (evento) {
+                var boton = evento.target.closest('[data-unidad-slug]');
+                if (!boton) { return; }
+                var slug = boton.dataset.unidadSlug;
+                var lista = unidadesCache || [];
+                var unidad = null;
+                for (var i = 0; i < lista.length; i++) {
+                    if (lista[i].slug === slug) { unidad = lista[i]; break; }
+                }
+                if (!unidad) { return; }
+                unidadSeleccionada = unidad;
+                renderUnidadSeleccionada();
+                mostrarPasoUnidad(false);
+                if (unidadTitulo) { unidadTitulo.focus(); }
+            });
+        }
+        if (unidadInsertar) { unidadInsertar.addEventListener('click', insertarTarjetaUnidad); }
+        if (unidadEliminar) { unidadEliminar.addEventListener('click', eliminarTarjetaUnidadEditada); }
+        unidadModal.addEventListener('click', function (evento) {
+            if (evento.target === unidadModal) { cerrarUnidadModal(); }
+        });
+    }
+
     raiz.querySelectorAll('[data-comando]').forEach(function (boton) {
         boton.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
         boton.addEventListener('click', function () {
@@ -1257,6 +1556,9 @@
                         window.alert('Dirección de YouTube no válida.');
                     }
                 }
+            } else if (comando === 'unidad') {
+                abrirUnidadModal(null);
+                return;
             } else if (comando === 'biblioteca') {
                 abrirBiblioteca('todos');
             } else if (comando === 'galeria') {
@@ -1296,6 +1598,13 @@
             evento.preventDefault();
             deseleccionarImagen();
             abrirGaleria(galeria);
+            return;
+        }
+        var tarjetaUnidad = evento.target.closest('.unidad-tarjeta');
+        if (tarjetaUnidad) {
+            evento.preventDefault();
+            deseleccionarImagen();
+            abrirUnidadModal(tarjetaUnidad);
             return;
         }
         var imagen = esImagenSuelta(evento.target);
