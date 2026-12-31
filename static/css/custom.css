@@ -324,6 +324,15 @@ pre#log-content {
     position: relative;
 }
 
+/* Barra de herramientas fija al hacer scroll dentro de contenidos largos,
+   debajo de la cabecera sticky del tablero (JS ajusta --editor-rico-barra-top). */
+.editor-rico-barra {
+    position: sticky;
+    top: var(--editor-rico-barra-top, 0px);
+    z-index: 40;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
 .editor-rico-imagen-marco {
     position: absolute;
     z-index: 20;

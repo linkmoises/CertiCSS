@@ -685,6 +685,18 @@ def test_editor_y_css_incluyen_galeria_masonry():
     assert 'column-count: 3' in css
 
 
+def test_editor_rico_tiene_barra_fija_al_hacer_scroll():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'editor-rico-barra' in editor
+    assert 'function ajustarTopBarraEditor()' in editor
+    assert "header.sticky" in editor
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    inicio = css.index('.editor-rico-barra')
+    bloque = css[inicio:css.index('}', inicio)]
+    assert 'position: sticky' in bloque
+    assert '--editor-rico-barra-top' in bloque
+
+
 def test_editor_rico_permite_mover_bloques_arriba_y_abajo():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     # Botones en la barra + controles flotantes por bloque y atajos Alt+↑/↓.

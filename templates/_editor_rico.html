@@ -10,7 +10,7 @@
 {% set unidades_url = unidades_url | default('') %}
 <div class="editor-rico" data-editor-rico="{{ editor_id }}">
     <div class="editor-rico-js">
-    <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border border-b-0 border-gray-200 rounded-t-lg bg-gray-50 dark:bg-neutral-700 dark:border-neutral-600">
+    <div class="editor-rico-barra flex flex-wrap items-center gap-1 px-2 py-1.5 border border-b-0 border-gray-200 rounded-t-lg bg-gray-50 dark:bg-neutral-700 dark:border-neutral-600">
         <button type="button" data-comando="bold" title="Negrita" aria-label="Negrita"
             class="editor-rico-boton font-bold">B</button>
         <button type="button" data-comando="italic" title="Cursiva" aria-label="Cursiva"
@@ -215,6 +215,7 @@
 (function () {
     var raiz = document.querySelector('[data-editor-rico="{{ editor_id }}"]');
     if (!raiz) { return; }
+    var barraEditor = raiz.querySelector('.editor-rico-barra');
     var editor = document.getElementById('{{ editor_id }}');
     var oculto = document.getElementById('{{ editor_id }}_html');
     var inicial = {{ contenido_inicial | tojson }};
@@ -731,7 +732,17 @@
         sincronizar();
     }
 
+    // La barra del editor queda fija bajo la cabecera del tablero para
+    // cambiar formato sin volver arriba en contenidos largos.
+    function ajustarTopBarraEditor() {
+        if (!barraEditor) { return; }
+        var cabecera = document.querySelector('header.sticky');
+        var alto = cabecera ? Math.ceil(cabecera.getBoundingClientRect().height) : 0;
+        raiz.style.setProperty('--editor-rico-barra-top', alto + 'px');
+    }
+    ajustarTopBarraEditor();
     window.addEventListener('resize', function () {
+        ajustarTopBarraEditor();
         if (imagenSeleccionada) { posicionarControlesImagen(); }
         if (controlesBloque && !controlesBloque.hidden) { posicionarControlesBloque(); }
     });
