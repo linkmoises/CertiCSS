@@ -849,8 +849,101 @@ pre#log-content {
     }
 }
 
-/* Selector de unidad en el modal del editor rico. */
-.unidad-picker-item {
+/* Tarjeta personalizada (editor de páginas, posts y convocatorias):
+   mismo estilo visual que la tarjeta de unidad, con imagen elegida de
+   la biblioteca, título y contenido propios. */
+.tarjeta-personalizada {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+    background: #fff;
+    margin: 1.25rem 0;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.tarjeta-personalizada-imagen {
+    flex: 0 0 9.5rem;
+    display: block;
+    align-self: stretch;
+    background: #f3f4f6;
+    text-decoration: none;
+}
+
+.tarjeta-personalizada .tarjeta-personalizada-imagen a {
+    display: block;
+    height: 100%;
+    text-decoration: none;
+}
+
+.tarjeta-personalizada .tarjeta-personalizada-imagen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 8.5rem;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+}
+
+.tarjeta-personalizada-contenido {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.95rem 1.25rem 0.95rem 1rem;
+}
+
+.tarjeta-personalizada-titulo {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #111827;
+}
+
+.tarjeta-personalizada-texto {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: #374151;
+    white-space: pre-line;
+}
+
+.editor-rico .tarjeta-personalizada {
+    cursor: pointer;
+}
+
+.editor-rico .tarjeta-personalizada:hover {
+    border-color: #93c5fd;
+}
+
+@media (max-width: 639px) {
+    .tarjeta-personalizada {
+        flex-direction: column;
+    }
+
+    .tarjeta-personalizada-imagen {
+        flex: 0 0 auto;
+    }
+
+    .tarjeta-personalizada .tarjeta-personalizada-imagen img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        min-height: 0;
+    }
+}
+
+/* Selector de unidad en el modal del editor rico y selector de imagen
+   para la tarjeta personalizada. */
+.unidad-picker-item,
+.tarjeta-picker-item {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -864,12 +957,15 @@ pre#log-content {
 }
 
 .unidad-picker-item:hover,
-.unidad-picker-item:focus {
+.unidad-picker-item:focus,
+.tarjeta-picker-item:hover,
+.tarjeta-picker-item:focus {
     border-color: #60a5fa;
     background: #f8fbff;
 }
 
-.unidad-picker-thumb {
+.unidad-picker-thumb,
+.tarjeta-picker-thumb {
     flex-shrink: 0;
     width: 4rem;
     height: 3rem;
@@ -878,7 +974,8 @@ pre#log-content {
     object-fit: cover;
 }
 
-.unidad-picker-nombre {
+.unidad-picker-nombre,
+.tarjeta-picker-nombre {
     display: block;
     font-size: 0.875rem;
     font-weight: 600;
@@ -896,13 +993,16 @@ pre#log-content {
     text-overflow: ellipsis;
 }
 
-.dark .unidad-picker-item {
+.dark .unidad-picker-item,
+.dark .tarjeta-picker-item {
     background: #262626;
     border-color: #404040;
 }
 
 .dark .unidad-picker-item:hover,
-.dark .unidad-picker-item:focus {
+.dark .unidad-picker-item:focus,
+.dark .tarjeta-picker-item:hover,
+.dark .tarjeta-picker-item:focus {
     border-color: #60a5fa;
     background: #1f2937;
 }

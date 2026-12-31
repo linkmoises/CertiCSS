@@ -64,7 +64,7 @@ _TAGS_AUTOCIERRE = {'br', 'img', 'hr'}
 _RE_ETIQUETA_HTML = re.compile(
     r'<\s*(/?)\s*([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>')
 _RE_CLASE_BLOQUE = re.compile(
-    r'\bclass\s*=\s*(["\'])\s*(?:galeria-imagenes|unidad-tarjeta)\s*\1',
+    r'\bclass\s*=\s*(["\'])\s*(?:galeria-imagenes|unidad-tarjeta|tarjeta-personalizada)\s*\1',
     re.IGNORECASE)
 
 
@@ -172,7 +172,7 @@ def normalizar_parrafos(texto):
     # La tarjeta de unidad es un bloque opaco: sus saltos de línea o <br>
     # dobles son parte del texto del autor y no separan párrafos.
     actual = re.sub(
-        r'<div\b[^>]*\bclass\s*=\s*(["\'])\s*unidad-tarjeta\s*\1[^>]*>.*?</div>',
+        r'<div\b[^>]*\bclass\s*=\s*(["\'])\s*(?:unidad-tarjeta|tarjeta-personalizada)\s*\1[^>]*>.*?</div>',
         _proteger, actual, flags=re.I | re.S)
     actual = re.sub(r'<(?:p|div)>\s*(?:<br\s*/?>)?\s*</(?:p|div)>', '\n\n', actual, flags=re.I)
     actual = re.sub(r'(?:<br\s*/?>\s*){2,}', '\n\n', actual, flags=re.I)

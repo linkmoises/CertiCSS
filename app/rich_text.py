@@ -31,10 +31,18 @@ _CLASES_TARJETA_UNIDAD = {
 }
 _CLASES_ENLACE_UNIDAD = {'unidad-tarjeta-imagen', 'unidad-tarjeta-unidad'}
 
+# Clases de la tarjeta personalizada (editor de publicaciones): imagen de
+# biblioteca, título y contenido.
+_CLASES_TARJETA_PERSONALIZADA = {
+    'tarjeta-personalizada-imagen', 'tarjeta-personalizada-contenido',
+    'tarjeta-personalizada-titulo', 'tarjeta-personalizada-texto',
+}
+
 # Bloques preservados como <div> (no se convierten en <p>):
-# galería de imágenes y tarjeta de unidad ejecutora.
+# galería de imágenes, tarjeta de unidad ejecutora y tarjeta personalizada.
 _CLASE_GALERIA = 'galeria-imagenes'
 _CLASE_TARJETA_UNIDAD = 'unidad-tarjeta'
+_CLASE_TARJETA_PERSONALIZADA = 'tarjeta-personalizada'
 
 # Slug de unidad admitido en el atributo data-unidad-slug de la tarjeta.
 _RE_SLUG_UNIDAD = re.compile(r'^[A-Za-z0-9_-]{1,128}$')
@@ -301,7 +309,8 @@ class _LimpiadorHTML(HTMLParser):
             # Solo se conservan los spans con clase propia de las tarjetas
             # de documento y de unidad; el resto sigue transparente.
             clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
-            if clase in _CLASES_TARJETA_DOC or clase in _CLASES_TARJETA_UNIDAD:
+            if (clase in _CLASES_TARJETA_DOC or clase in _CLASES_TARJETA_UNIDAD
+                    or clase in _CLASES_TARJETA_PERSONALIZADA):
                 self._salida.append(f'<span class="{clase}">')
                 self._pila.append('span')
                 self._en_pila.add('span')
@@ -327,6 +336,12 @@ class _LimpiadorHTML(HTMLParser):
                 self._pila.append('div')
                 self._en_pila.add('div')
                 return
+            if clase == _CLASE_TARJETA_PERSONALIZADA:
+                self._salida.append(
+                    f'<div class="{_CLASE_TARJETA_PERSONALIZADA}">')
+                self._pila.append('div')
+                self._en_pila.add('div')
+                return
             tag = 'p'
         if tag in _TAGS_ENCABEZADO and self._encabezado_fuera_de_rango(tag):
             # Encabezado fuera del rango permitido (p. ej. un <h1> dentro del
@@ -341,7 +356,8 @@ class _LimpiadorHTML(HTMLParser):
             seguro = _href_seguro(href)
             if seguro is not None:
                 clase = (next((v for k, v in attrs if k.lower() == 'class'), '') or '').strip()
-                if clase == 'doc-tarjeta' or clase in _CLASES_ENLACE_UNIDAD:
+                if (clase == 'doc-tarjeta' or clase == 'tarjeta-personalizada-imagen'
+                        or clase in _CLASES_ENLACE_UNIDAD):
                     atributos = (f' class="{clase}" href="{escape(seguro, quote=True)}"'
                                  ' target="_blank" rel="noopener noreferrer"')
                 else:

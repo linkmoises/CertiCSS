@@ -685,6 +685,60 @@ def test_editor_y_css_incluyen_galeria_masonry():
     assert 'column-count: 3' in css
 
 
+TARJETA_PERSONALIZADA = (
+    '<div class="tarjeta-personalizada">'
+    '<a class="tarjeta-personalizada-imagen" href="/static/uploads/imagenes/x.jpg" '
+    'target="_blank" rel="noopener noreferrer">'
+    '<img src="/static/uploads/imagenes/x.jpg" alt="Foto"></a>'
+    '<span class="tarjeta-personalizada-contenido">'
+    '<span class="tarjeta-personalizada-titulo">Título</span>'
+    '<span class="tarjeta-personalizada-texto">Línea 1\n\nLínea 2</span>'
+    '</span></div>'
+)
+
+
+def test_sanitizer_conserva_tarjeta_personalizada():
+    limpio = sanitizar_html(TARJETA_PERSONALIZADA, 2, 3)
+    assert '<div class="tarjeta-personalizada">' in limpio
+    assert 'class="tarjeta-personalizada-imagen"' in limpio
+    assert 'target="_blank"' in limpio
+    assert '<span class="tarjeta-personalizada-titulo">Título</span>' in limpio
+    assert 'Línea 1\n\nLínea 2' in limpio
+    assert sanitizar_html(limpio, 2, 3) == limpio
+    sucio = limpio.replace('</span></div>', '<script>alert(1)</script></span></div>')
+    assert 'script' not in sanitizar_html(sucio, 2, 3).lower()
+
+
+def test_normalizar_parrafos_preserva_tarjeta_personalizada():
+    salida = pub_services.normalizar_parrafos(
+        '<p>Antes</p>' + TARJETA_PERSONALIZADA + '<p>Después</p>')
+    assert salida.count('<div class="tarjeta-personalizada">') == 1
+    assert '<p>Antes</p>' in salida and '<p>Después</p>' in salida
+    bloque = salida.split('<div class="tarjeta-personalizada">', 1)[1].split('</div>', 1)[0]
+    assert 'Línea 1' in bloque and 'Línea 2' in bloque
+
+
+def test_guardar_post_con_tarjeta_personalizada(cliente):
+    respuesta = _guardar_post(cliente, cuerpo_html='<p>Antes</p>' + TARJETA_PERSONALIZADA)
+    assert respuesta.status_code == 302
+    guardado = pub_services.posts.docs[0]['contenido']
+    assert '<div class="tarjeta-personalizada">' in guardado
+    assert 'tarjeta-personalizada-titulo' in guardado
+    assert 'Línea 1' in guardado and 'Línea 2' in guardado
+
+
+def test_editor_y_css_incluyen_tarjeta_personalizada():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    assert 'data-comando="tarjeta-personalizada"' in editor
+    assert '_tarjeta_modal' in editor
+    assert 'construirTarjetaPersonalizada' in editor
+    assert 'tarjeta-personalizada-titulo' in editor
+    assert "closest('.tarjeta-personalizada')" in editor
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    assert '.tarjeta-personalizada' in css
+    assert '.tarjeta-picker-item' in css
+
+
 def test_editor_rico_tiene_barra_fija_al_hacer_scroll():
     editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
     assert 'editor-rico-barra' in editor

@@ -58,6 +58,10 @@
         <button type="button" data-comando="unidad" title="Insertar tarjeta de unidad ejecutora" aria-label="Insertar tarjeta de unidad ejecutora"
             class="editor-rico-boton">Unidad</button>
         {% endif %}
+        {% if biblioteca_url %}
+        <button type="button" data-comando="tarjeta-personalizada" title="Insertar tarjeta personalizada (imagen, título y contenido)" aria-label="Insertar tarjeta personalizada"
+            class="editor-rico-boton">Tarjeta</button>
+        {% endif %}
         <span class="w-px h-5 bg-gray-300 dark:bg-neutral-500 mx-0.5"></span>
         <button type="button" data-comando="bloque-arriba" title="Mover bloque hacia arriba (Alt+↑)" aria-label="Mover bloque hacia arriba"
             class="editor-rico-boton">↑ Bloque</button>
@@ -192,6 +196,41 @@
         </div>
     </div>
     {% endif %}
+    {% if biblioteca_url %}
+    <div id="{{ editor_id }}_tarjeta_modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div class="bg-white dark:bg-neutral-800 rounded-xl shadow-xl w-full max-w-3xl max-h-[80vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-neutral-700 flex items-center justify-between gap-3">
+                <h3 class="text-lg font-semibold text-gray-800 dark:text-neutral-100">Tarjeta personalizada</h3>
+                <button type="button" id="{{ editor_id }}_tarjeta_cerrar" class="py-1.5 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-700 dark:text-white">Cerrar</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div>
+                    <p class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Imagen de la biblioteca *</p>
+                    <div id="{{ editor_id }}_tarjeta_imagen_actual" class="mb-3"></div>
+                    <input type="text" id="{{ editor_id }}_tarjeta_buscar" placeholder="Buscar imagen por nombre..." autocomplete="off"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                    <div id="{{ editor_id }}_tarjeta_biblioteca" class="mt-3 grid gap-2 sm:grid-cols-3 md:grid-cols-4 overflow-y-auto" style="max-height: 14rem;">
+                        <p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Cargando…</p>
+                    </div>
+                </div>
+                <div>
+                    <label for="{{ editor_id }}_tarjeta_titulo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Título</label>
+                    <input type="text" id="{{ editor_id }}_tarjeta_titulo" maxlength="200" autocomplete="off"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                </div>
+                <div>
+                    <label for="{{ editor_id }}_tarjeta_texto" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</label>
+                    <textarea id="{{ editor_id }}_tarjeta_texto" rows="4"
+                        class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-gray-200 dark:border-neutral-700 flex flex-wrap gap-2 justify-between">
+                <button type="button" id="{{ editor_id }}_tarjeta_eliminar" class="hidden py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border bg-white shadow-sm dark:bg-neutral-800 unidad-boton-eliminar">Eliminar tarjeta</button>
+                <button type="button" id="{{ editor_id }}_tarjeta_insertar" class="py-2 px-4 inline-flex items-center gap-x-2 text-sm font-semibold rounded-lg border border-transparent bg-blue-600 text-white hover:bg-blue-700">Insertar en el contenido</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
     <div id="{{ editor_id }}" contenteditable="true" role="textbox" aria-multiline="true"
         data-placeholder="{{ placeholder }}"
         class="mensaje-rico min-h-[10rem] py-2 px-3 block w-full border border-gray-200 rounded-b-lg text-sm focus:border-blue-500 focus:ring-blue-500 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></div>
@@ -238,6 +277,17 @@
     var unidadesCache = null;
     var unidadSeleccionada = null;
     var tarjetaUnidadEditada = null;
+    var tarjetaModal = document.getElementById('{{ editor_id }}_tarjeta_modal');
+    var tarjetaImagenActual = document.getElementById('{{ editor_id }}_tarjeta_imagen_actual');
+    var tarjetaBuscar = document.getElementById('{{ editor_id }}_tarjeta_buscar');
+    var tarjetaBiblioteca = document.getElementById('{{ editor_id }}_tarjeta_biblioteca');
+    var tarjetaTitulo = document.getElementById('{{ editor_id }}_tarjeta_titulo');
+    var tarjetaTexto = document.getElementById('{{ editor_id }}_tarjeta_texto');
+    var tarjetaInsertar = document.getElementById('{{ editor_id }}_tarjeta_insertar');
+    var tarjetaEliminar = document.getElementById('{{ editor_id }}_tarjeta_eliminar');
+    var bibliotecaTarjetaCache = null;
+    var tarjetaImagenSeleccionada = null;
+    var tarjetaPersonalizadaEditada = null;
     var fuenteHtml = document.getElementById('{{ editor_id }}_html_fuente');
     var enModoHtml = false;
     var formulario = editor.closest('form');
@@ -271,7 +321,7 @@
 
     function htmlParaGuardar() {
         var copia = editor.cloneNode(true);
-        Array.prototype.forEach.call(copia.querySelectorAll('.galeria-imagenes, .unidad-tarjeta'), function (bloque) {
+        Array.prototype.forEach.call(copia.querySelectorAll('.galeria-imagenes, .unidad-tarjeta, .tarjeta-personalizada'), function (bloque) {
             bloque.removeAttribute('contenteditable');
         });
         return copia.innerHTML;
@@ -395,7 +445,7 @@
             var tag = nodo.tagName.toLowerCase();
             if (tag === 'div') {
                 var claseDiv = (nodo.getAttribute('class') || '').trim();
-                if (claseDiv === 'galeria-imagenes' || claseDiv === 'unidad-tarjeta') {
+                if (claseDiv === 'galeria-imagenes' || claseDiv === 'unidad-tarjeta' || claseDiv === 'tarjeta-personalizada') {
                     cerrarPendiente();
                     nodo.removeAttribute('contenteditable');
                     salida.appendChild(nodo);
@@ -633,13 +683,13 @@
         if (!nodo || !nodo.closest) { return null; }
         var imagen = nodo.closest('img');
         if (!imagen || !editor.contains(imagen)) { return null; }
-        if (imagen.closest('.galeria-imagenes, .unidad-tarjeta')) { return null; }
+        if (imagen.closest('.galeria-imagenes, .unidad-tarjeta, .tarjeta-personalizada')) { return null; }
         return imagen;
     }
 
     function contenedorImagen(imagen) {
         var figura = imagen.closest('figure');
-        if (figura && editor.contains(figura) && !figura.closest('.galeria-imagenes')) {
+        if (figura && editor.contains(figura) && !figura.closest('.galeria-imagenes, .tarjeta-personalizada')) {
             return figura;
         }
         return imagen;
@@ -899,7 +949,7 @@
     // --- Galería de imágenes ---
 
     function marcarGalerias() {
-        Array.prototype.forEach.call(editor.querySelectorAll('.galeria-imagenes, .unidad-tarjeta'), function (bloque) {
+        Array.prototype.forEach.call(editor.querySelectorAll('.galeria-imagenes, .unidad-tarjeta, .tarjeta-personalizada'), function (bloque) {
             bloque.setAttribute('contenteditable', 'false');
         });
     }
@@ -1306,6 +1356,174 @@
         cerrarUnidadModal();
     }
 
+    // --- Tarjeta personalizada (imagen de biblioteca, título y contenido) ---
+
+    function renderTarjetaImagenSeleccionada() {
+        if (!tarjetaImagenActual) { return; }
+        if (!tarjetaImagenSeleccionada) {
+            tarjetaImagenActual.innerHTML = '';
+            return;
+        }
+        tarjetaImagenActual.innerHTML =
+            '<div class="flex items-center gap-3 border border-gray-200 dark:border-neutral-700 rounded-lg p-3">' +
+            '<img src="' + escaparHtml(tarjetaImagenSeleccionada.url_vista || tarjetaImagenSeleccionada.url) + '" alt="" class="tarjeta-picker-thumb">' +
+            '<span class="min-w-0"><span class="tarjeta-picker-nombre">' + escaparHtml(tarjetaImagenSeleccionada.nombre || '') + '</span></span>' +
+            '</div>';
+    }
+
+    function renderBibliotecaTarjeta() {
+        if (!tarjetaBiblioteca) { return; }
+        if (bibliotecaTarjetaCache === null) {
+            tarjetaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Cargando…</p>';
+            return;
+        }
+        var q = (tarjetaBuscar ? tarjetaBuscar.value : '').trim().toLowerCase();
+        var visibles = bibliotecaTarjetaCache.filter(function (a) {
+            if (!q) { return true; }
+            return ((a.titulo || '') + ' ' + (a.nombre || '') + ' ' + (a.descripcion || ''))
+                .toLowerCase().indexOf(q) !== -1;
+        });
+        if (!bibliotecaTarjetaCache.length) {
+            tarjetaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">La biblioteca no tiene imágenes. Súbelas desde Biblioteca.</p>';
+            return;
+        }
+        if (!visibles.length) {
+            tarjetaBiblioteca.innerHTML = '<p class="text-sm text-gray-500 sm:col-span-3 md:col-span-4">Sin imágenes que coincidan.</p>';
+            return;
+        }
+        tarjetaBiblioteca.innerHTML = visibles.map(function (a) {
+            var indice = bibliotecaTarjetaCache.indexOf(a);
+            return '<button type="button" class="tarjeta-picker-item" data-tarjeta-indice="' + indice + '">' +
+                '<img src="' + escaparHtml(a.url_vista || a.url) + '" alt="" class="tarjeta-picker-thumb">' +
+                '<span class="min-w-0"><span class="tarjeta-picker-nombre">' +
+                escaparHtml(a.titulo || a.nombre || '') + '</span></span></button>';
+        }).join('');
+    }
+
+    function cargarBibliotecaTarjeta() {
+        bibliotecaTarjetaCache = null;
+        renderBibliotecaTarjeta();
+        return fetch(bibliotecaUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (respuesta) {
+                if (!respuesta.ok) {
+                    throw new Error('No se pudo cargar la biblioteca.');
+                }
+                return respuesta.json();
+            })
+            .then(function (datos) {
+                bibliotecaTarjetaCache = ((datos && datos.archivos) || []).filter(function (a) {
+                    return a.tipo === 'imagen';
+                });
+                renderBibliotecaTarjeta();
+                return bibliotecaTarjetaCache;
+            })
+            .catch(function (error) {
+                if (tarjetaBiblioteca) {
+                    tarjetaBiblioteca.innerHTML = '<p class="text-sm text-red-600 sm:col-span-3 md:col-span-4">No se pudo cargar la biblioteca.</p>';
+                }
+                throw error;
+            });
+    }
+
+    function construirTarjetaPersonalizada(imagen, titulo, texto) {
+        var url = escaparHtml(imagen.url || '');
+        var alt = escaparHtml(imagen.nombre || '');
+        var html = '<div class="tarjeta-personalizada" contenteditable="false">' +
+            '<a class="tarjeta-personalizada-imagen" href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+            '<img src="' + url + '" alt="' + alt + '"></a>' +
+            '<span class="tarjeta-personalizada-contenido">';
+        if (titulo) {
+            html += '<span class="tarjeta-personalizada-titulo">' + escaparHtml(titulo) + '</span>';
+        }
+        if (texto) {
+            html += '<span class="tarjeta-personalizada-texto">' + escaparHtml(texto) + '</span>';
+        }
+        html += '</span></div>';
+        return html;
+    }
+
+    function actualizarBotonTarjeta() {
+        if (tarjetaInsertar) {
+            tarjetaInsertar.textContent = tarjetaPersonalizadaEditada ? 'Guardar cambios' : 'Insertar en el contenido';
+        }
+        if (tarjetaEliminar) {
+            tarjetaEliminar.classList.toggle('hidden', !tarjetaPersonalizadaEditada);
+        }
+    }
+
+    function abrirTarjetaModal(tarjeta) {
+        if (!tarjetaModal) { return; }
+        deseleccionarImagen();
+        tarjetaPersonalizadaEditada = tarjeta || null;
+        tarjetaImagenSeleccionada = null;
+        if (tarjetaBuscar) { tarjetaBuscar.value = ''; }
+        if (tarjetaTitulo) { tarjetaTitulo.value = ''; }
+        if (tarjetaTexto) { tarjetaTexto.value = ''; }
+        if (tarjeta) {
+            bloqueActivo = bloqueDeNodo(tarjeta) || tarjeta;
+            actualizarBotonesBloque(bloqueActivo);
+            var tituloEl = tarjeta.querySelector('.tarjeta-personalizada-titulo');
+            var textoEl = tarjeta.querySelector('.tarjeta-personalizada-texto');
+            var imagenEl = tarjeta.querySelector('.tarjeta-personalizada-imagen img');
+            if (tarjetaTitulo) { tarjetaTitulo.value = tituloEl ? tituloEl.textContent : ''; }
+            if (tarjetaTexto) { tarjetaTexto.value = textoEl ? textoEl.textContent : ''; }
+            if (imagenEl) {
+                var enlaceImagen = imagenEl.closest('a');
+                var urlOriginal = enlaceImagen ? enlaceImagen.getAttribute('href') : '';
+                tarjetaImagenSeleccionada = {
+                    url: urlOriginal || imagenEl.getAttribute('src') || '',
+                    url_vista: imagenEl.getAttribute('src') || urlOriginal || '',
+                    nombre: imagenEl.getAttribute('alt') || ''
+                };
+            }
+        }
+        renderTarjetaImagenSeleccionada();
+        actualizarBotonTarjeta();
+        tarjetaModal.classList.remove('hidden');
+        cargarBibliotecaTarjeta().catch(function () { });
+    }
+
+    function cerrarTarjetaModal() {
+        if (tarjetaModal) { tarjetaModal.classList.add('hidden'); }
+        tarjetaPersonalizadaEditada = null;
+        tarjetaImagenSeleccionada = null;
+        sincronizar();
+    }
+
+    function insertarTarjetaPersonalizada() {
+        if (!tarjetaImagenSeleccionada) {
+            window.alert('Selecciona una imagen de la biblioteca para la tarjeta.');
+            return;
+        }
+        var titulo = tarjetaTitulo ? tarjetaTitulo.value.trim() : '';
+        var texto = tarjetaTexto ? tarjetaTexto.value.trim() : '';
+        var html = construirTarjetaPersonalizada(tarjetaImagenSeleccionada, titulo, texto);
+        if (tarjetaPersonalizadaEditada) {
+            var provisional = document.createElement('div');
+            provisional.innerHTML = html;
+            var nueva = provisional.firstChild;
+            if (nueva && tarjetaPersonalizadaEditada.parentNode) {
+                tarjetaPersonalizadaEditada.parentNode.replaceChild(nueva, tarjetaPersonalizadaEditada);
+            }
+        } else {
+            if (enModoHtml) { alternarHtml(); }
+            restaurarSeleccion();
+            editor.focus();
+            document.execCommand('insertHTML', false, html + '<p><br></p>');
+            marcarGalerias();
+        }
+        sincronizar();
+        guardarSeleccion();
+        cerrarTarjetaModal();
+    }
+
+    function eliminarTarjetaPersonalizadaEditada() {
+        if (!tarjetaPersonalizadaEditada || !tarjetaPersonalizadaEditada.parentNode) { return; }
+        tarjetaPersonalizadaEditada.parentNode.removeChild(tarjetaPersonalizadaEditada);
+        sincronizar();
+        cerrarTarjetaModal();
+    }
+
     function subirArchivoMultimedia(entrada, url, esImagen) {
         var archivo = entrada.files && entrada.files[0];
         if (!archivo || !url) { return; }
@@ -1698,6 +1916,31 @@
         });
     }
 
+    if (tarjetaModal) {
+        document.getElementById('{{ editor_id }}_tarjeta_cerrar').addEventListener('click', cerrarTarjetaModal);
+        if (tarjetaBuscar) { tarjetaBuscar.addEventListener('input', renderBibliotecaTarjeta); }
+        if (tarjetaBiblioteca) {
+            tarjetaBiblioteca.addEventListener('click', function (evento) {
+                var boton = evento.target.closest('[data-tarjeta-indice]');
+                if (!boton) { return; }
+                var indice = Number(boton.dataset.tarjetaIndice);
+                var imagen = (bibliotecaTarjetaCache || [])[indice];
+                if (!imagen) { return; }
+                tarjetaImagenSeleccionada = {
+                    url: imagen.url,
+                    url_vista: imagen.url_vista || imagen.url,
+                    nombre: imagen.titulo || imagen.nombre || ''
+                };
+                renderTarjetaImagenSeleccionada();
+            });
+        }
+        if (tarjetaInsertar) { tarjetaInsertar.addEventListener('click', insertarTarjetaPersonalizada); }
+        if (tarjetaEliminar) { tarjetaEliminar.addEventListener('click', eliminarTarjetaPersonalizadaEditada); }
+        tarjetaModal.addEventListener('click', function (evento) {
+            if (evento.target === tarjetaModal) { cerrarTarjetaModal(); }
+        });
+    }
+
     raiz.querySelectorAll('[data-comando]').forEach(function (boton) {
         boton.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
         boton.addEventListener('click', function () {
@@ -1741,6 +1984,9 @@
                 }
             } else if (comando === 'unidad') {
                 abrirUnidadModal(null);
+                return;
+            } else if (comando === 'tarjeta-personalizada') {
+                abrirTarjetaModal(null);
                 return;
             } else if (comando === 'biblioteca') {
                 abrirBiblioteca('todos');
@@ -1802,6 +2048,13 @@
             evento.preventDefault();
             deseleccionarImagen();
             abrirUnidadModal(tarjetaUnidad);
+            return;
+        }
+        var tarjetaPersonalizada = evento.target.closest('.tarjeta-personalizada');
+        if (tarjetaPersonalizada) {
+            evento.preventDefault();
+            deseleccionarImagen();
+            abrirTarjetaModal(tarjetaPersonalizada);
             return;
         }
         var imagen = esImagenSuelta(evento.target);
