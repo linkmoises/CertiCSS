@@ -359,6 +359,72 @@ pre#log-content {
     display: none;
 }
 
+/* Controles flotantes para reordenar bloques del editor (párrafos,
+   títulos, imágenes, galerías, tarjetas) arriba/abajo. */
+.editor-rico-bloque-controles {
+    position: absolute;
+    z-index: 22;
+    display: flex;
+    gap: 0.2rem;
+    padding: 0.15rem;
+    transform: translateX(-100%);
+    border: 1px solid #dbeafe;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+
+.editor-rico-bloque-controles[hidden] {
+    display: none;
+}
+
+.editor-rico-bloque-boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.55rem;
+    height: 1.55rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.editor-rico-bloque-boton:hover,
+.editor-rico-bloque-boton:focus {
+    background: #dbeafe;
+}
+
+.editor-rico-bloque-boton:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.dark .editor-rico-bloque-controles {
+    border-color: #404040;
+    background: #262626;
+}
+
+.dark .editor-rico-bloque-boton {
+    background: #1f2937;
+    color: #93c5fd;
+}
+
+.dark .editor-rico-bloque-boton:hover,
+.dark .editor-rico-bloque-boton:focus {
+    background: #374151;
+}
+
+.editor-rico-boton:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
 .editor-rico .galeria-imagenes {
     position: relative;
     cursor: pointer;

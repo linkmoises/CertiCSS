@@ -58,6 +58,11 @@
         <button type="button" data-comando="unidad" title="Insertar tarjeta de unidad ejecutora" aria-label="Insertar tarjeta de unidad ejecutora"
             class="editor-rico-boton">Unidad</button>
         {% endif %}
+        <span class="w-px h-5 bg-gray-300 dark:bg-neutral-500 mx-0.5"></span>
+        <button type="button" data-comando="bloque-arriba" title="Mover bloque hacia arriba (Alt+↑)" aria-label="Mover bloque hacia arriba"
+            class="editor-rico-boton">↑ Bloque</button>
+        <button type="button" data-comando="bloque-abajo" title="Mover bloque hacia abajo (Alt+↓)" aria-label="Mover bloque hacia abajo"
+            class="editor-rico-boton">↓ Bloque</button>
         <button type="button" data-comando="quitar" title="Quitar formato" aria-label="Quitar formato"
             class="editor-rico-boton">Quitar formato</button>
         {% if permitir_html %}
@@ -246,6 +251,10 @@
     var imagenSeleccionada = null;
     var marcoImagen = null;
     var botonEliminarImagen = null;
+    var bloqueActivo = null;
+    var controlesBloque = null;
+    var botonBloqueArriba = null;
+    var botonBloqueAbajo = null;
 
     try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { }
 
@@ -274,6 +283,7 @@
     function alternarHtml() {
         if (!fuenteHtml) { return; }
         deseleccionarImagen();
+        ocultarControlesBloque();
         var botonHtml = raiz.querySelector('[data-comando="verHtml"]');
         if (!enModoHtml) {
             var normalizado = normalizarContenido(editor.innerHTML);
@@ -284,6 +294,7 @@
             fuenteHtml.classList.remove('hidden');
             enModoHtml = true;
             if (botonHtml) { botonHtml.textContent = 'Ocultar HTML'; }
+            actualizarBotonesBloque();
             fuenteHtml.focus();
             return;
         }
@@ -293,6 +304,7 @@
         editor.classList.remove('hidden');
         enModoHtml = false;
         if (botonHtml) { botonHtml.textContent = 'Ver HTML'; }
+        actualizarBotonesBloque();
         sincronizar();
     }
 
@@ -326,7 +338,11 @@
     }
 
     document.addEventListener('selectionchange', function () {
-        if (document.activeElement === editor) { guardarSeleccion(); }
+        if (document.activeElement !== editor) { return; }
+        guardarSeleccion();
+        var bloque = bloqueActual();
+        if (bloque) { bloqueActivo = bloque; }
+        actualizarBotonesBloque(bloque);
     });
 
     // Bloques permitidos para normalizar el HTML del editor: convierte
@@ -717,6 +733,156 @@
 
     window.addEventListener('resize', function () {
         if (imagenSeleccionada) { posicionarControlesImagen(); }
+        if (controlesBloque && !controlesBloque.hidden) { posicionarControlesBloque(); }
+    });
+
+    // --- Bloques: mover arriba/abajo ---
+
+    function bloqueDeNodo(nodo) {
+        if (!nodo) { return null; }
+        var actual = nodo.nodeType === 1 ? nodo : nodo.parentNode;
+        while (actual && actual !== editor) {
+            if (actual.parentNode === editor) { return actual; }
+            actual = actual.parentNode;
+        }
+        return null;
+    }
+
+    function bloqueActual() {
+        if (imagenSeleccionada && editor.contains(imagenSeleccionada)) {
+            var deImagen = bloqueDeNodo(imagenSeleccionada);
+            if (deImagen) { return deImagen; }
+        }
+        var seleccion = window.getSelection();
+        if (seleccion && seleccion.rangeCount) {
+            var rango = seleccion.getRangeAt(0);
+            if (editor.contains(rango.startContainer)) {
+                var deRango = bloqueDeNodo(rango.startContainer);
+                if (deRango) { return deRango; }
+            }
+        }
+        if (bloqueActivo && bloqueActivo.parentNode === editor) {
+            return bloqueActivo;
+        }
+        return null;
+    }
+
+    function crearControlesBloque() {
+        if (controlesBloque) { return; }
+        controlesBloque = document.createElement('div');
+        controlesBloque.className = 'editor-rico-bloque-controles';
+        controlesBloque.hidden = true;
+        controlesBloque.setAttribute('role', 'group');
+        controlesBloque.setAttribute('aria-label', 'Mover bloque');
+        botonBloqueArriba = document.createElement('button');
+        botonBloqueArriba.type = 'button';
+        botonBloqueArriba.className = 'editor-rico-bloque-boton';
+        botonBloqueArriba.textContent = '↑';
+        botonBloqueArriba.title = 'Mover bloque hacia arriba';
+        botonBloqueArriba.setAttribute('aria-label', 'Mover bloque hacia arriba');
+        botonBloqueAbajo = document.createElement('button');
+        botonBloqueAbajo.type = 'button';
+        botonBloqueAbajo.className = 'editor-rico-bloque-boton';
+        botonBloqueAbajo.textContent = '↓';
+        botonBloqueAbajo.title = 'Mover bloque hacia abajo';
+        botonBloqueAbajo.setAttribute('aria-label', 'Mover bloque hacia abajo');
+        [botonBloqueArriba, botonBloqueAbajo].forEach(function (boton) {
+            boton.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
+            controlesBloque.appendChild(boton);
+        });
+        botonBloqueArriba.addEventListener('click', function () { moverBloqueActivo(-1); });
+        botonBloqueAbajo.addEventListener('click', function () { moverBloqueActivo(1); });
+        controlesBloque.addEventListener('mouseleave', function (evento) {
+            if (evento.relatedTarget && editor.contains(evento.relatedTarget)) { return; }
+            ocultarControlesBloque();
+        });
+        raiz.appendChild(controlesBloque);
+    }
+
+    function actualizarBotonesBloque(bloque) {
+        var actual = bloque;
+        if (typeof actual === 'undefined') { actual = bloqueActual(); }
+        var hayArriba = !!(actual && actual.previousElementSibling);
+        var hayAbajo = !!(actual && actual.nextElementSibling);
+        var permitido = !!actual && !enModoHtml;
+        if (botonBloqueArriba) { botonBloqueArriba.disabled = !(permitido && hayArriba); }
+        if (botonBloqueAbajo) { botonBloqueAbajo.disabled = !(permitido && hayAbajo); }
+        var botonesBarra = raiz.querySelectorAll('[data-comando="bloque-arriba"], [data-comando="bloque-abajo"]');
+        Array.prototype.forEach.call(botonesBarra, function (boton) {
+            var esArriba = boton.dataset.comando === 'bloque-arriba';
+            boton.disabled = !(permitido && (esArriba ? hayArriba : hayAbajo));
+        });
+    }
+
+    function posicionarControlesBloque() {
+        if (!controlesBloque || controlesBloque.hidden) { return; }
+        if (!bloqueActivo || bloqueActivo.parentNode !== editor) {
+            ocultarControlesBloque();
+            return;
+        }
+        var rect = bloqueActivo.getBoundingClientRect();
+        var rectRaiz = raiz.getBoundingClientRect();
+        controlesBloque.style.top = (rect.top - rectRaiz.top + 4) + 'px';
+        controlesBloque.style.left = (rect.right - rectRaiz.left - 4) + 'px';
+    }
+
+    function mostrarControlesBloque(bloque) {
+        if (!bloque || bloque.parentNode !== editor) {
+            ocultarControlesBloque();
+            return;
+        }
+        crearControlesBloque();
+        bloqueActivo = bloque;
+        actualizarBotonesBloque(bloque);
+        controlesBloque.hidden = false;
+        posicionarControlesBloque();
+    }
+
+    function ocultarControlesBloque() {
+        if (controlesBloque) { controlesBloque.hidden = true; }
+    }
+
+    function moverBloque(bloque, direccion) {
+        if (!bloque || bloque.parentNode !== editor) { return false; }
+        if (direccion < 0) {
+            var anterior = bloque.previousElementSibling;
+            if (!anterior) { return false; }
+            editor.insertBefore(bloque, anterior);
+        } else {
+            var siguiente = bloque.nextElementSibling;
+            if (!siguiente) { return false; }
+            editor.insertBefore(siguiente, bloque);
+        }
+        bloqueActivo = bloque;
+        deseleccionarImagen();
+        sincronizar();
+        if (controlesBloque && !controlesBloque.hidden) {
+            posicionarControlesBloque();
+        }
+        actualizarBotonesBloque(bloque);
+        return true;
+    }
+
+    function moverBloqueActivo(direccion) {
+        if (enModoHtml) {
+            window.alert('Sal del modo HTML para mover bloques.');
+            return false;
+        }
+        var bloque = bloqueActual();
+        if (!bloque) { return false; }
+        return moverBloque(bloque, direccion);
+    }
+
+    editor.addEventListener('mouseover', function (evento) {
+        var bloque = bloqueDeNodo(evento.target);
+        if (bloque) { mostrarControlesBloque(bloque); }
+    });
+    editor.addEventListener('mouseleave', function (evento) {
+        if (evento.relatedTarget && controlesBloque &&
+            controlesBloque.contains(evento.relatedTarget)) {
+            return;
+        }
+        ocultarControlesBloque();
     });
 
     // --- Galería de imágenes ---
@@ -883,6 +1049,8 @@
     function abrirGaleria(galeria) {
         if (!galeriaModal) { return; }
         deseleccionarImagen();
+        var bloqueGaleria = bloqueDeNodo(galeria);
+        if (bloqueGaleria) { bloqueActivo = bloqueGaleria; actualizarBotonesBloque(bloqueActivo); }
         galeriaActiva = galeria;
         normalizarGaleria(galeria);
         if (galeriaBuscar) { galeriaBuscar.value = ''; }
@@ -1030,6 +1198,10 @@
     function abrirUnidadModal(tarjeta) {
         if (!unidadModal) { return; }
         deseleccionarImagen();
+        if (tarjeta) {
+            bloqueActivo = bloqueDeNodo(tarjeta) || tarjeta;
+            actualizarBotonesBloque(bloqueActivo);
+        }
         tarjetaUnidadEditada = tarjeta || null;
         unidadSeleccionada = null;
         if (unidadBuscar) { unidadBuscar.value = ''; }
@@ -1573,6 +1745,14 @@
                 } catch (e) { actual = ''; }
                 var destino = (actual === bloque && bloque !== 'p') ? 'p' : bloque;
                 document.execCommand('formatBlock', false, '<' + destino + '>');
+            } else if (comando === 'bloque-arriba') {
+                moverBloqueActivo(-1);
+                guardarSeleccion();
+                return;
+            } else if (comando === 'bloque-abajo') {
+                moverBloqueActivo(1);
+                guardarSeleccion();
+                return;
             } else if (comando === 'quitar') {
                 document.execCommand('removeFormat');
             } else if (comando === 'formatBlock') {
@@ -1587,12 +1767,18 @@
     editor.addEventListener('input', function () {
         if (imagenSeleccionada) { deseleccionarImagen(); }
         sincronizar();
+        actualizarBotonesBloque();
     });
     editor.addEventListener('blur', function () {
         guardarSeleccion();
         sincronizar();
     });
     editor.addEventListener('click', function (evento) {
+        var bloqueClicado = bloqueDeNodo(evento.target);
+        if (bloqueClicado) {
+            bloqueActivo = bloqueClicado;
+            actualizarBotonesBloque(bloqueActivo);
+        }
         var galeria = evento.target.closest('.galeria-imagenes');
         if (galeria) {
             evento.preventDefault();
@@ -1616,6 +1802,13 @@
         guardarSeleccion();
     });
     editor.addEventListener('keydown', function (evento) {
+        if (evento.altKey && !evento.ctrlKey && !evento.metaKey &&
+            (evento.key === 'ArrowUp' || evento.key === 'ArrowDown')) {
+            evento.preventDefault();
+            moverBloqueActivo(evento.key === 'ArrowUp' ? -1 : 1);
+            guardarSeleccion();
+            return;
+        }
         if (!imagenSeleccionada) { return; }
         if (evento.key === 'Delete' || evento.key === 'Backspace') {
             evento.preventDefault();
@@ -1645,9 +1838,12 @@
         }
     });
 
+    actualizarBotonesBloque();
+
     if (formulario) {
         formulario.addEventListener('submit', function (evento) {
             deseleccionarImagen();
+            ocultarControlesBloque();
             if (enModoHtml && fuenteHtml) {
                 editor.innerHTML = normalizarContenido(fuenteHtml.value);
                 fuenteHtml.value = editor.innerHTML;

@@ -683,3 +683,20 @@ def test_editor_y_css_incluyen_galeria_masonry():
     css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
     assert '.galeria-imagenes' in css
     assert 'column-count: 3' in css
+
+
+def test_editor_rico_permite_mover_bloques_arriba_y_abajo():
+    editor = (RAIZ / 'templates' / '_editor_rico.html').read_text(encoding='utf-8')
+    # Botones en la barra + controles flotantes por bloque y atajos Alt+↑/↓.
+    assert 'data-comando="bloque-arriba"' in editor
+    assert 'data-comando="bloque-abajo"' in editor
+    assert 'Mover bloque hacia arriba' in editor
+    assert 'Mover bloque hacia abajo' in editor
+    assert 'function moverBloqueActivo(direccion)' in editor
+    assert 'function moverBloque(bloque, direccion)' in editor
+    assert 'function bloqueDeNodo(nodo)' in editor
+    assert 'editor-rico-bloque-controles' in editor
+    assert "evento.key === 'ArrowUp' || evento.key === 'ArrowDown'" in editor
+    css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+    assert '.editor-rico-bloque-controles' in css
+    assert '.editor-rico-bloque-boton' in css
