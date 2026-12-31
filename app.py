@@ -22,7 +22,7 @@ from app.helpers import generate_otp, generate_nanoid, generar_codigo_evento, ob
 from app.template_selection import determine_template_path, parse_event_date, is_legacy_event
 from app.logs import get_logger
 from app.analisis import analisis_bp, puede_editar_analisis
-from app.unidades_data import resolver_unidad, nombres_equivalentes, REGION_A_CSS
+from app.unidades_data import resolver_unidad, nombres_equivalentes, REGION_A_CSS, REGION_LABEL
 
 # Inicializar logger
 logger = get_logger()
@@ -52,6 +52,9 @@ app.jinja_env.filters['date'] = format_date
 # Etiquetas legibles de roles para plantillas (la app servida es esta)
 from app.helpers import etiqueta_rol
 app.jinja_env.globals['etiqueta_rol'] = etiqueta_rol
+
+# Etiquetas legibles de región para las plantillas (renombramientos, unidades).
+app.jinja_env.globals['REGION_LABEL'] = REGION_LABEL
 
 def nl2br(text):
     if not text:

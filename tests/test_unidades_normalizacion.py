@@ -571,3 +571,6 @@ def test_app_raiz_wsgi_inyecta_globales_unidades():
         'unidades_por_region_usuario',
         'unidades_jerarquizadas',
     } <= set(ctx)
+    # La app servida también debe exponer REGION_LABEL (lo usan las
+    # plantillas de renombramientos y unidades).
+    assert mod.app.jinja_env.globals.get('REGION_LABEL') is not None
