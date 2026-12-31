@@ -709,6 +709,19 @@ def test_sanitizer_conserva_tarjeta_personalizada():
     assert 'script' not in sanitizar_html(sucio, 2, 3).lower()
 
 
+def test_tarjeta_personalizada_admite_enlaces_en_contenido():
+    html = TARJETA_PERSONALIZADA.replace(
+        'Línea 1\n\nLínea 2',
+        'Consulta <a href="https://css.gob.pa" target="_blank">la CSS</a> '
+        '<a href="javascript:alert(1)">malo</a>')
+    limpio = sanitizar_html(html, 2, 3)
+    assert 'href="https://css.gob.pa"' in limpio
+    assert 'la CSS</a>' in limpio
+    assert 'javascript:' not in limpio.lower()
+    assert 'malo' in limpio
+    assert '<div class="tarjeta-personalizada">' in limpio
+
+
 def test_normalizar_parrafos_preserva_tarjeta_personalizada():
     salida = pub_services.normalizar_parrafos(
         '<p>Antes</p>' + TARJETA_PERSONALIZADA + '<p>Después</p>')
@@ -732,6 +745,7 @@ def test_editor_y_css_incluyen_tarjeta_personalizada():
     assert 'data-comando="tarjeta-personalizada"' in editor
     assert '_tarjeta_modal' in editor
     assert 'construirTarjetaPersonalizada' in editor
+    assert 'limpiarContenidoTarjeta' in editor
     assert 'tarjeta-personalizada-titulo' in editor
     assert "closest('.tarjeta-personalizada')" in editor
     css = (RAIZ / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')

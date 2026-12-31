@@ -222,6 +222,7 @@
                     <label for="{{ editor_id }}_tarjeta_texto" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Contenido</label>
                     <textarea id="{{ editor_id }}_tarjeta_texto" rows="4"
                         class="py-2 px-3 block w-full border-gray-200 rounded-lg text-sm dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300"></textarea>
+                    <p class="text-xs text-gray-400 mt-1.5">Admite HTML básico: &lt;a href="https://..."&gt;texto&lt;/a&gt;, &lt;strong&gt;, &lt;em&gt;, &lt;br&gt;. El contenido se sanea al guardar.</p>
                 </div>
             </div>
             <div class="px-5 py-4 border-t border-gray-200 dark:border-neutral-700 flex flex-wrap gap-2 justify-between">
@@ -1425,6 +1426,56 @@
             });
     }
 
+    function limpiarContenidoTarjeta(texto) {
+        var permitidas = ['a', 'strong', 'b', 'em', 'i', 'u', 's', 'del', 'code', 'br'];
+        var origen = document.createElement('div');
+        origen.innerHTML = texto || '';
+        var salida = document.createElement('div');
+        function copiar(desde, hacia) {
+            Array.prototype.forEach.call(Array.prototype.slice.call(desde.childNodes), function (nodo) {
+                if (nodo.nodeType === 3) {
+                    hacia.appendChild(document.createTextNode(nodo.nodeValue));
+                    return;
+                }
+                if (nodo.nodeType !== 1) { return; }
+                var tag = nodo.tagName.toLowerCase();
+                if (tag === 'script' || tag === 'style' || tag === 'object' ||
+                    tag === 'embed' || tag === 'svg' || tag === 'math') {
+                    return;
+                }
+                if (tag === 'br') {
+                    hacia.appendChild(document.createElement('br'));
+                    return;
+                }
+                if (permitidas.indexOf(tag) === -1) {
+                    if (tag === 'p' || tag === 'div') {
+                        if (hacia.childNodes.length) { hacia.appendChild(document.createElement('br')); }
+                    }
+                    copiar(nodo, hacia);
+                    return;
+                }
+                if (tag === 'a') {
+                    var href = nodo.getAttribute('href') || '';
+                    if (!/^(https?:|mailto:|tel:|\/(?!\/))/i.test(href)) {
+                        copiar(nodo, hacia);
+                        return;
+                    }
+                    var enlace = document.createElement('a');
+                    enlace.setAttribute('href', href);
+                    enlace.setAttribute('rel', 'noopener noreferrer');
+                    copiar(nodo, enlace);
+                    hacia.appendChild(enlace);
+                    return;
+                }
+                var nuevo = document.createElement(tag);
+                copiar(nodo, nuevo);
+                hacia.appendChild(nuevo);
+            });
+        }
+        copiar(origen, salida);
+        return salida.innerHTML;
+    }
+
     function construirTarjetaPersonalizada(imagen, titulo, texto) {
         var url = escaparHtml(imagen.url || '');
         var alt = escaparHtml(imagen.nombre || '');
@@ -1435,8 +1486,9 @@
         if (titulo) {
             html += '<span class="tarjeta-personalizada-titulo">' + escaparHtml(titulo) + '</span>';
         }
-        if (texto) {
-            html += '<span class="tarjeta-personalizada-texto">' + escaparHtml(texto) + '</span>';
+        var textoHtml = limpiarContenidoTarjeta(texto);
+        if (textoHtml) {
+            html += '<span class="tarjeta-personalizada-texto">' + textoHtml + '</span>';
         }
         html += '</span></div>';
         return html;
@@ -1466,7 +1518,7 @@
             var textoEl = tarjeta.querySelector('.tarjeta-personalizada-texto');
             var imagenEl = tarjeta.querySelector('.tarjeta-personalizada-imagen img');
             if (tarjetaTitulo) { tarjetaTitulo.value = tituloEl ? tituloEl.textContent : ''; }
-            if (tarjetaTexto) { tarjetaTexto.value = textoEl ? textoEl.textContent : ''; }
+            if (tarjetaTexto) { tarjetaTexto.value = textoEl ? textoEl.innerHTML : ''; }
             if (imagenEl) {
                 var enlaceImagen = imagenEl.closest('a');
                 var urlOriginal = enlaceImagen ? enlaceImagen.getAttribute('href') : '';
