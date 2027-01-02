@@ -677,6 +677,44 @@ pre#log-content {
     color: #9ca3af;
 }
 
+/* Reuniones internas: violeta con borde segmentado; no es ni modalidad
+   ni borrador, y solo existe dentro del tablero. */
+.agenda-reunion-interna {
+    display: block;
+    max-width: 100%;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    padding: 0.05rem 0.3rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: #ede9fe;
+    color: #5b21b6;
+    border: 1px dashed #8b5cf6;
+}
+
+.dark .agenda-reunion-interna {
+    background-color: #2e1065;
+    color: #ddd6fe;
+    border-color: #8b5cf6;
+}
+
+.agenda-marca-reunion {
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.375rem;
+    border-radius: 0.25rem;
+    background-color: #ede9fe;
+    border: 1px dashed #8b5cf6;
+}
+
+.dark .agenda-marca-reunion {
+    background-color: #2e1065;
+}
+
 .agenda-mas {
     font-size: 0.65rem;
     color: #6b7280;
@@ -706,7 +744,8 @@ pre#log-content {
         padding: 0.25rem;
     }
 
-    .agenda-actividad {
+    .agenda-actividad,
+    .agenda-reunion-interna {
         font-size: 0.5625rem;
     }
 }

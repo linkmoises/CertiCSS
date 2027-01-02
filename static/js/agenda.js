@@ -14,8 +14,10 @@
     const botonHoy = document.querySelector("[data-ag-hoy]");
     const listaConvs = document.querySelector("[data-ag-lista-convocatorias]");
     const listaActs = document.querySelector("[data-ag-lista-actividades]");
+    const listaReuniones = document.querySelector("[data-ag-lista-reuniones]");
     const vacioConvs = document.querySelector("[data-ag-vacio-convocatorias]");
     const vacioActs = document.querySelector("[data-ag-vacio-actividades]");
+    const vacioReuniones = document.querySelector("[data-ag-vacio-reuniones]");
     if (!contDias || !tituloMes || !botonAnterior || !botonSiguiente) { return; }
 
     let datos;
@@ -26,6 +28,7 @@
     }
     const convocatorias = datos.convocatorias || [];
     const actividades = datos.actividades || [];
+    const reuniones = datos.reuniones || [];
     const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun",
@@ -74,8 +77,15 @@
             actsPorFecha[fecha].push(act);
         });
     });
+    const reunionesPorFecha = {};
+    reuniones.forEach(function (reunion) {
+        (reunion.fechas || [reunion.fecha]).forEach(function (fecha) {
+            if (!reunionesPorFecha[fecha]) { reunionesPorFecha[fecha] = []; }
+            reunionesPorFecha[fecha].push(reunion);
+        });
+    });
 
-    function pintarLista(ul, items, textoMeta, textoEnlace) {
+    function pintarLista(ul, items, textoMeta, textoEnlace, nuevaPestana) {
         if (!ul) { return; }
         ul.innerHTML = "";
         items.forEach(function (item) {
@@ -86,8 +96,10 @@
             const enlace = document.createElement("a");
             enlace.href = item.url;
             enlace.className = "font-medium text-blue-600 hover:underline dark:text-blue-400";
-            enlace.target = "_blank";
-            enlace.rel = "noopener noreferrer";
+            if (nuevaPestana !== false) {
+                enlace.target = "_blank";
+                enlace.rel = "noopener noreferrer";
+            }
             enlace.textContent = textoEnlace(item);
             li.appendChild(meta);
             li.appendChild(enlace);
@@ -116,6 +128,7 @@
             const fecha = isoConCeros(anio, mes, dia);
             const convsDelDia = convsPorFecha[fecha] || [];
             const actsDelDia = actsPorFecha[fecha] || [];
+            const reunionesDelDia = reunionesPorFecha[fecha] || [];
             const celda = document.createElement("div");
             celda.className = "calendario-dia agenda-dia";
             if (fecha === datos.hoy) { celda.classList.add("calendario-dia--hoy"); }
@@ -157,11 +170,28 @@
                 celda.appendChild(mas);
             }
 
-            if (convsDelDia.length || actsDelDia.length) {
+            reunionesDelDia.slice(0, 2).forEach(function (reunion) {
+                const etiqueta = document.createElement("span");
+                etiqueta.className = "agenda-reunion-interna";
+                etiqueta.textContent = reunion.titulo;
+                etiqueta.title = reunion.titulo + " · " + reunion.hora_inicio +
+                    "–" + reunion.hora_fin + " · Reunión interna" +
+                    (reunion.lugar ? " · " + reunion.lugar : "");
+                celda.appendChild(etiqueta);
+            });
+            if (reunionesDelDia.length > 2) {
+                const masReuniones = document.createElement("span");
+                masReuniones.className = "agenda-mas";
+                masReuniones.textContent = "+" + (reunionesDelDia.length - 2) + " reunión(es) interna(s)";
+                celda.appendChild(masReuniones);
+            }
+
+            if (convsDelDia.length || actsDelDia.length || reunionesDelDia.length) {
                 celda.setAttribute("aria-label",
                     dia + " de " + nombreMes + " de " + anio + ": " +
                     convsDelDia.length + " convocatoria(s), " +
-                    actsDelDia.length + " actividad(es)");
+                    actsDelDia.length + " actividad(es), " +
+                    reunionesDelDia.length + " reunión(es) interna(s)");
             }
             contDias.appendChild(celda);
         }
@@ -172,6 +202,11 @@
         });
         const actsDelMes = actividades.filter(function (act) {
             return (act.fechas || []).some(function (fecha) {
+                return fecha.indexOf(prefijoMes) === 0;
+            });
+        });
+        const reunionesDelMes = reuniones.filter(function (reunion) {
+            return (reunion.fechas || []).some(function (fecha) {
                 return fecha.indexOf(prefijoMes) === 0;
             });
         });
@@ -190,14 +225,26 @@
         }, function (act) {
             return act.nombre;
         });
+        pintarLista(listaReuniones, reunionesDelMes, function (reunion) {
+            let texto = etiquetaFecha(reunion.fecha) + " · " +
+                reunion.hora_inicio + "–" + reunion.hora_fin + " · " + reunion.tipo;
+            if (reunion.recurrente) { texto += " · Recurrente"; }
+            if (reunion.lugar) { texto += " · " + reunion.lugar; }
+            return texto;
+        }, function (reunion) {
+            return reunion.titulo;
+        }, false);
 
         if (vacioConvs) { vacioConvs.classList.toggle("hidden", convsDelMes.length > 0); }
         if (vacioActs) { vacioActs.classList.toggle("hidden", actsDelMes.length > 0); }
+        if (vacioReuniones) { vacioReuniones.classList.toggle("hidden", reunionesDelMes.length > 0); }
 
         const conteoConvs = document.querySelector("[data-ag-count-convocatorias]");
         const conteoActs = document.querySelector("[data-ag-count-actividades]");
+        const conteoReuniones = document.querySelector("[data-ag-count-reuniones]");
         if (conteoConvs) { conteoConvs.textContent = String(convsDelMes.length); }
         if (conteoActs) { conteoActs.textContent = String(actsDelMes.length); }
+        if (conteoReuniones) { conteoReuniones.textContent = String(reunionesDelMes.length); }
     }
 
     botonAnterior.addEventListener("click", function () {

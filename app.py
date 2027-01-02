@@ -9487,7 +9487,7 @@ app.register_blueprint(publicaciones_bp)
 
 ### Agenda interna del tablero
 from app.agenda import agenda_bp, init_agenda_services
-init_agenda_services(collection_eventos, db['convocatorias'], collection_usuarios, collection_unidades)
+init_agenda_services(collection_eventos, db['convocatorias'], collection_usuarios, collection_unidades, db['reuniones_internas'])
 app.register_blueprint(agenda_bp)
 
 import matplotlib

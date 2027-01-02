@@ -21,11 +21,15 @@
                                     Agenda
                                 </h2>
                                 <p class="text-sm text-gray-600 dark:text-neutral-400">
-                                    Convocatorias publicadas y actividades{% if unidad_ejecutora %} de {{ unidad_ejecutora }}{% endif %}
+                                    Convocatorias publicadas, actividades{% if unidad_ejecutora %} de {{ unidad_ejecutora }}{% endif %} y reuniones internas (solo DENADOI)
                                 </p>
                             </div>
 
-                            <div>
+                            <div class="flex items-center gap-2">
+                                <a href="{{ url_for('agenda.nueva_reunion') }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:bg-blue-700">
+                                    <svg class="shrink-0 size-4" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                                    Nueva reunión interna
+                                </a>
                                 <button type="button" data-ag-hoy class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:bg-gray-50 dark:bg-neutral-800 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-700">
                                     Hoy
                                 </button>
@@ -58,9 +62,10 @@
                                 <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="agenda-marca-actividad agenda-marca--presencial"></span>Presencial</li>
                                 <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="agenda-marca-actividad agenda-marca--hibrida"></span>Híbrida</li>
                                 <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="agenda-marca-actividad agenda-marca--virtual"></span>Virtual sincrónica</li>
+                                <li class="inline-flex items-center gap-1"><span aria-hidden="true" class="agenda-marca-reunion agenda-reunion-interna"></span>Reunión interna</li>
                             </ul>
 
-                            <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                            <div class="mt-6 grid gap-6 lg:grid-cols-3">
                                 <section aria-labelledby="agenda-convocatorias-titulo">
                                     <h3 id="agenda-convocatorias-titulo" class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Convocatorias del mes</h3>
                                     <ul data-ag-lista-convocatorias class="mt-3 space-y-2 text-sm"></ul>
@@ -71,6 +76,11 @@
                                     <ul data-ag-lista-actividades class="mt-3 space-y-2 text-sm"></ul>
                                     <p data-ag-vacio-actividades class="mt-3 hidden text-sm text-gray-500 dark:text-neutral-400">Sin actividades de tu unidad en este mes.</p>
                                 </section>
+                                <section aria-labelledby="agenda-reuniones-titulo">
+                                    <h3 id="agenda-reuniones-titulo" class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-neutral-400">Reuniones internas del mes</h3>
+                                    <ul data-ag-lista-reuniones class="mt-3 space-y-2 text-sm"></ul>
+                                    <p data-ag-vacio-reuniones class="mt-3 hidden text-sm text-gray-500 dark:text-neutral-400">Sin reuniones internas en este mes.</p>
+                                </section>
                             </div>
 
                             {% if not unidad_ejecutora %}
@@ -78,7 +88,7 @@
                             {% endif %}
 
                             <noscript>
-                                <div class="mt-6 grid gap-6 lg:grid-cols-2">
+                                <div class="mt-6 grid gap-6 lg:grid-cols-3">
                                     <div>
                                         <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Convocatorias publicadas</h3>
                                         <ul class="mt-3 space-y-2 text-sm">
@@ -101,6 +111,17 @@
                                             {% endfor %}
                                         </ul>
                                     </div>
+                                    <div>
+                                        <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Reuniones internas</h3>
+                                        <ul class="mt-3 space-y-2 text-sm">
+                                            {% for reunion in agenda.reuniones %}
+                                            <li>
+                                                <span class="block text-xs text-gray-500">{{ reunion.fecha[8:10] }}/{{ reunion.fecha[5:7] }}/{{ reunion.fecha[:4] }} · {{ reunion.hora_inicio }}–{{ reunion.hora_fin }} · {{ reunion.tipo }}</span>
+                                                <a class="font-medium text-blue-600 hover:underline" href="{{ reunion.url }}">{{ reunion.titulo }}</a>
+                                            </li>
+                                            {% endfor %}
+                                        </ul>
+                                    </div>
                                 </div>
                             </noscript>
                         </div>
@@ -111,7 +132,8 @@
                             <div>
                             <p class="text-sm text-gray-600 dark:text-neutral-400">
                                 <span class="font-semibold text-gray-800 dark:text-neutral-200" data-ag-count-convocatorias>{{ agenda.conteo_mes_actual.convocatorias }}</span> convocatoria(s) ·
-                                <span class="font-semibold text-gray-800 dark:text-neutral-200" data-ag-count-actividades>{{ agenda.conteo_mes_actual.actividades }}</span> actividad(es) este mes
+                                <span class="font-semibold text-gray-800 dark:text-neutral-200" data-ag-count-actividades>{{ agenda.conteo_mes_actual.actividades }}</span> actividad(es) ·
+                                <span class="font-semibold text-gray-800 dark:text-neutral-200" data-ag-count-reuniones>{{ agenda.conteo_mes_actual.reuniones }}</span> reunión(es) interna(s) este mes
                             </p>
                             </div>
                         </div>

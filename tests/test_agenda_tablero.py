@@ -22,6 +22,7 @@ from flask import Flask
 from flask_login import LoginManager, UserMixin, login_user
 from jinja2 import ChoiceLoader, DictLoader, FileSystemLoader
 
+from app import agenda as agenda_modulo
 from app.agenda import agenda_bp, construir_datos_agenda, init_agenda_services
 
 
@@ -38,8 +39,12 @@ def _coincide(doc, filtro):
             for operacion, operando in esperado.items():
                 if operacion == '$ne' and valor == operando:
                     return False
-                if operacion == '$in' and valor not in operando:
-                    return False
+                if operacion == '$in':
+                    if isinstance(valor, list):
+                        if not any(v in operando for v in valor):
+                            return False
+                    elif valor not in operando:
+                        return False
             continue
         if isinstance(valor, list):
             if any(str(v) == str(esperado) for v in valor):
@@ -78,6 +83,53 @@ class FakeCollection:
     def find(self, filtro=None):
         return FakeCursor([d for d in self.docs if _coincide(d, filtro)])
 
+    def insert_one(self, doc):
+        doc = dict(doc)
+        doc.setdefault('_id', ObjectId())
+        self.docs.append(doc)
+
+        class _Resultado:
+            inserted_id = doc['_id']
+        return _Resultado()
+
+    def update_one(self, filtro, actualizacion):
+        for doc in self.docs:
+            if _coincide(doc, filtro):
+                for clave, valor in actualizacion.get('$set', {}).items():
+                    destino = doc
+                    partes = clave.split('.')
+                    for parte in partes[:-1]:
+                        destino = destino.setdefault(parte, {})
+                    destino[partes[-1]] = valor
+                for clave, valor in actualizacion.get('$addToSet', {}).items():
+                    destino = doc
+                    partes = clave.split('.')
+                    for parte in partes[:-1]:
+                        destino = destino.setdefault(parte, {})
+                    lista = destino.setdefault(partes[-1], [])
+                    if valor not in lista:
+                        lista.append(valor)
+
+                class _Resultado:
+                    modified_count = 1
+                return _Resultado()
+        class _Resultado:
+            modified_count = 0
+        return _Resultado()
+
+    def delete_one(self, filtro):
+        for indice, doc in enumerate(self.docs):
+            if _coincide(doc, filtro):
+                del self.docs[indice]
+
+                class _Resultado:
+                    deleted_count = 1
+                return _Resultado()
+
+        class _Resultado:
+            deleted_count = 0
+        return _Resultado()
+
 
 class FakeUser(UserMixin):
     def __init__(self, id, rol):
@@ -88,6 +140,8 @@ class FakeUser(UserMixin):
 ID_DENADOI = ObjectId()
 ID_ADMIN = ObjectId()
 ID_LOCAL = ObjectId()
+ID_REUNION = ObjectId()
+ID_REUNION_OTRA_UNIDAD = ObjectId()
 _USUARIOS_LOGIN = {}
 
 
@@ -180,7 +234,22 @@ def cliente():
          'estado_evento': 'borrador', 'fecha_inicio': date(2026, 3, 23),
          'fecha_fin': date(2026, 3, 23)},
     ])
-    init_agenda_services(eventos, convocatorias, usuarios, unidades)
+    reuniones = FakeCollection([
+        {'_id': ID_REUNION, 'titulo': 'Reunión de Comisión A', 'tipo': 'Comisión',
+         'fecha_inicio': '2026-03-10', 'fecha_fin': '2026-03-10',
+         'hora_inicio': '10:00', 'hora_fin': '11:00', 'lugar': 'Sala 1',
+         'descripcion': '', 'unidades': ['Nombre Anterior DENADOI'],
+         'recurrencia': {'frecuencia': 'semanal', 'hasta': '2026-03-24',
+                         'excepciones': ['2026-03-17']},
+         'creado_por': str(ID_DENADOI)},
+        {'_id': ID_REUNION_OTRA_UNIDAD, 'titulo': 'Reunión Otra Unidad', 'tipo': 'Administrativa',
+         'fecha_inicio': '2026-03-12', 'fecha_fin': '2026-03-12',
+         'hora_inicio': '09:00', 'hora_fin': '10:00', 'lugar': '',
+         'descripcion': '', 'unidades': ['Hospital Ajeno'],
+         'recurrencia': {'frecuencia': '', 'hasta': None, 'excepciones': []},
+         'creado_por': str(ID_DENADOI)},
+    ])
+    init_agenda_services(eventos, convocatorias, usuarios, unidades, reuniones)
     return _crear_app().test_client()
 
 
@@ -205,9 +274,19 @@ def test_denadoi_ve_convocatorias_publicadas_y_su_unidad(cliente):
     assert 'Convocatoria Sin Examen' not in cuerpo
     assert 'Actividad Asincronica Excluida' not in cuerpo
     assert 'Actividad Otra Unidad' not in cuerpo
+    # Reuniones internas: misma unidad (alias incluido), recurrentes con su
+    # ocurrencia cancelada excluida; la de otra unidad no aparece.
+    assert 'Reunión de Comisión A' in cuerpo
+    assert '2026-03-10' in cuerpo
+    assert '2026-03-24' in cuerpo
+    assert '2026-03-17' not in cuerpo
+    assert 'Reunión Otra Unidad' not in cuerpo
+    assert 'data-ag-lista-reuniones' in cuerpo
+    assert 'agenda-reunion-interna' in cuerpo
     # Footer con conteos por mes (actualizados por JS al navegar).
     assert 'data-ag-count-convocatorias' in cuerpo
     assert 'data-ag-count-actividades' in cuerpo
+    assert 'data-ag-count-reuniones' in cuerpo
     assert 'Modalidades: Presencial' not in cuerpo
     # Leyenda con un color por modalidad.
     assert 'agenda-marca--presencial' in cuerpo
@@ -248,7 +327,7 @@ def test_construir_datos_agenda_expande_rango_de_actividad():
     assert datos['actividades'][0]['fechas'] == ['2026-03-10', '2026-03-11', '2026-03-12']
     assert datos['actividades'][0]['url'] == '/ev/ACT001'
     # Conteos del mes actual (hoy) para el footer inicial del servidor.
-    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1}
+    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1, 'reuniones': 0}
 
 
 def test_construir_datos_agenda_incluye_borradores():
@@ -267,7 +346,7 @@ def test_construir_datos_agenda_incluye_borradores():
     assert datos['convocatorias'][0]['estado_derivado'] == 'Borrador'
     assert datos['actividades'][0]['borrador'] is True
     # El conteo del mes refleja lo que se ve, borradores incluidos.
-    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1}
+    assert datos['conteo_mes_actual'] == {'convocatorias': 1, 'actividades': 1, 'reuniones': 0}
 
 
 def test_css_trunca_titulos_y_colorea_por_modalidad():
@@ -286,6 +365,8 @@ def test_css_trunca_titulos_y_colorea_por_modalidad():
     # Borradores en gris (convocatoria y actividad), solo vista interna.
     assert '.agenda-convocatoria--borrador' in css
     assert '.agenda-actividad--borrador' in css
+    # Reuniones internas con color propio, distinto de modalidad y borrador.
+    assert '.agenda-reunion-interna' in css
     with open(os.path.join(raiz, 'static', 'js', 'agenda.js'), encoding='utf-8') as fh:
         js = fh.read()
     assert 'agenda-actividad--' in js
@@ -293,6 +374,9 @@ def test_css_trunca_titulos_y_colorea_por_modalidad():
     assert '(act.borrador ? "borrador"' in js
     assert '"Borrador": "borrador"' in js
     assert 'data-ag-count-convocatorias' in js
+    assert 'agenda-reunion-interna' in js
+    assert 'data-ag-count-reuniones' in js
+    assert 'data-ag-lista-reuniones' in js
 
 
 def test_menu_lateral_solo_muestra_agenda_a_denadoi():
@@ -301,3 +385,152 @@ def test_menu_lateral_solo_muestra_agenda_a_denadoi():
         contenido = fh.read()
     assert "url_for('agenda.tablero_agenda')" in contenido
     assert "current_user.rol == 'denadoi'" in contenido
+
+
+def test_construir_datos_agenda_expande_reuniones_recurrentes():
+    id_semanal = ObjectId()
+    id_mensual = ObjectId()
+    datos = construir_datos_agenda(
+        [],
+        [],
+        {'Unidad DENADOI'}, date(2026, 3, 1),
+        reuniones_docs=[
+            {'_id': id_semanal, 'titulo': 'Comisión Semanal', 'tipo': 'Comisión',
+             'fecha_inicio': '2026-03-10', 'fecha_fin': '2026-03-10',
+             'hora_inicio': '10:00', 'hora_fin': '11:00', 'lugar': 'Sala 1',
+             'unidades': ['Unidad DENADOI'],
+             'recurrencia': {'frecuencia': 'semanal', 'hasta': '2026-03-24',
+                             'excepciones': ['2026-03-17']}},
+            {'_id': id_mensual, 'titulo': 'Comisión Mensual', 'tipo': 'Comisión',
+             'fecha_inicio': date(2026, 1, 31), 'fecha_fin': date(2026, 1, 31),
+             'hora_inicio': '15:00', 'hora_fin': '16:00', 'lugar': '',
+             'unidades': ['Unidad DENADOI'],
+             'recurrencia': {'frecuencia': 'mensual', 'hasta': '2026-04-30',
+                             'excepciones': []}},
+            {'_id': ObjectId(), 'titulo': 'Reunión Ajenos', 'tipo': 'Otra',
+             'fecha_inicio': '2026-03-05', 'fecha_fin': '2026-03-05',
+             'hora_inicio': '08:00', 'hora_fin': '09:00', 'lugar': '',
+             'unidades': ['Hospital Ajeno'],
+             'recurrencia': {'frecuencia': '', 'hasta': None, 'excepciones': []}},
+        ],
+        url_reunion=lambda sid, fecha=None: (
+            f'/tablero/agenda/reuniones/{sid}/editar'
+            + (f'?ocurrencia={fecha}' if fecha else '')),
+    )
+    por_id = {}
+    for reunion in datos['reuniones']:
+        por_id.setdefault(reunion['id'], []).append(reunion)
+    # Semanal: la ocurrencia cancelada (17) no se expande.
+    assert [r['fecha'] for r in por_id[str(id_semanal)]] == ['2026-03-10', '2026-03-24']
+    # Mensual anclada al día base: 31 de enero -> 28 de febrero -> 31 de marzo.
+    assert [r['fecha'] for r in por_id[str(id_mensual)]] == [
+        '2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']
+    # Otra unidad ejecutora: excluida.
+    assert all(r['titulo'] != 'Reunión Ajenos' for r in datos['reuniones'])
+    # Cada ocurrencia enlaza a editar la serie de ese día.
+    ocurrencia = por_id[str(id_semanal)][1]
+    assert ocurrencia['url'] == (
+        f'/tablero/agenda/reuniones/{id_semanal}/editar?ocurrencia=2026-03-24')
+    assert ocurrencia['recurrente'] is True
+    assert ocurrencia['hora_inicio'] == '10:00'
+    # Marzo: 2 semanales + 1 mensual.
+    assert datos['conteo_mes_actual']['reuniones'] == 3
+
+
+def _datos_form_reunion(**cambios):
+    datos = {
+        'titulo': 'Reunión Nueva', 'tipo': 'Comisión',
+        'fecha_inicio': '2026-04-06', 'fecha_fin': '2026-04-06',
+        'hora_inicio': '09:00', 'hora_fin': '10:00',
+        'lugar': 'Sala 2', 'descripcion': 'Notas de la reunión',
+        'recurrencia': 'semanal', 'recurrencia_hasta': '2026-04-20',
+    }
+    datos.update(cambios)
+    return datos
+
+
+def test_denadoi_crea_reunion_interna_y_aparece_en_agenda(cliente):
+    assert cliente.get('/_entrar/denadoi').status_code == 200
+    respuesta = cliente.post('/tablero/agenda/reuniones/nueva', data=_datos_form_reunion())
+    assert respuesta.status_code == 302
+    creadas = [d for d in agenda_modulo.collection_reuniones.docs
+               if d.get('titulo') == 'Reunión Nueva']
+    assert len(creadas) == 1
+    # Se guarda con todas las unidades equivalentes del creador.
+    assert set(creadas[0]['unidades']) == {'Unidad DENADOI', 'Nombre Anterior DENADOI'}
+    assert creadas[0]['recurrencia']['frecuencia'] == 'semanal'
+    cuerpo = cliente.get('/tablero/agenda').get_data(as_text=True)
+    assert 'Reunión Nueva' in cuerpo
+    assert '2026-04-13' in cuerpo  # segunda ocurrencia semanal
+
+
+def test_formulario_reunion_rechaza_datos_invalidos(cliente):
+    assert cliente.get('/_entrar/denadoi').status_code == 200
+    antes = len(agenda_modulo.collection_reuniones.docs)
+    respuesta = cliente.post('/tablero/agenda/reuniones/nueva',
+                             data=_datos_form_reunion(titulo=''), follow_redirects=True)
+    assert respuesta.status_code == 200
+    assert 'El título es obligatorio.' in respuesta.get_data(as_text=True)
+    assert len(agenda_modulo.collection_reuniones.docs) == antes
+    # Recurrencia sin fecha de fin: también inválida.
+    respuesta = cliente.post('/tablero/agenda/reuniones/nueva',
+                             data=_datos_form_reunion(recurrencia_hasta=''))
+    assert respuesta.status_code == 302
+    assert len(agenda_modulo.collection_reuniones.docs) == antes
+
+
+def test_solo_denadoi_puede_crear_y_editar_reuniones(cliente):
+    assert cliente.get('/_entrar/administrador').status_code == 200
+    assert cliente.get('/tablero/agenda/reuniones/nueva').status_code == 403
+    antes = len(agenda_modulo.collection_reuniones.docs)
+    respuesta = cliente.post('/tablero/agenda/reuniones/nueva', data=_datos_form_reunion())
+    assert respuesta.status_code == 403
+    assert len(agenda_modulo.collection_reuniones.docs) == antes
+    respuesta = cliente.post(f'/tablero/agenda/reuniones/{ID_REUNION}/editar',
+                             data=_datos_form_reunion(titulo='Intrusión'))
+    assert respuesta.status_code == 403
+
+
+def test_denadoi_edita_elimina_y_cancela_una_ocurrencia(cliente):
+    assert cliente.get('/_entrar/denadoi').status_code == 200
+    # Cancelar solo la ocurrencia del 24/03: la serie sigue viva el 10/03.
+    respuesta = cliente.post(
+        f'/tablero/agenda/reuniones/{ID_REUNION}/cancelar-ocurrencia',
+        data={'fecha': '2026-03-24'})
+    assert respuesta.status_code == 302
+    doc = agenda_modulo.collection_reuniones.find_one({'_id': ID_REUNION})
+    assert set(doc['recurrencia']['excepciones']) == {'2026-03-17', '2026-03-24'}
+    cuerpo = cliente.get('/tablero/agenda').get_data(as_text=True)
+    assert '2026-03-10' in cuerpo
+    assert '2026-03-24' not in cuerpo
+    # Editar la serie cambia el título de todas sus ocurrencias.
+    respuesta = cliente.post(f'/tablero/agenda/reuniones/{ID_REUNION}/editar',
+                             data=_datos_form_reunion(titulo='Comisión Renombrada'))
+    assert respuesta.status_code == 302
+    assert agenda_modulo.collection_reuniones.find_one({'_id': ID_REUNION})['titulo'] == 'Comisión Renombrada'
+    # Eliminar borra la serie completa.
+    respuesta = cliente.post(f'/tablero/agenda/reuniones/{ID_REUNION}/eliminar')
+    assert respuesta.status_code == 302
+    assert agenda_modulo.collection_reuniones.find_one({'_id': ID_REUNION}) is None
+
+
+def test_reunion_inexistente_devuelve_404(cliente):
+    assert cliente.get('/_entrar/denadoi').status_code == 200
+    respuesta = cliente.post(f'/tablero/agenda/reuniones/{ObjectId()}/editar',
+                             data=_datos_form_reunion())
+    assert respuesta.status_code == 404
+
+
+def test_formularios_de_reunion_se_renderizan(cliente):
+    assert cliente.get('/_entrar/denadoi').status_code == 200
+    cuerpo = cliente.get('/tablero/agenda/reuniones/nueva').get_data(as_text=True)
+    assert 'Nueva reunión interna' in cuerpo
+    assert 'name="titulo"' in cuerpo
+    assert 'name="recurrencia"' in cuerpo
+    assert 'name="recurrencia_hasta"' in cuerpo
+    cuerpo_editar = cliente.get(
+        f'/tablero/agenda/reuniones/{ID_REUNION}/editar?ocurrencia=2026-03-24'
+    ).get_data(as_text=True)
+    assert 'Editar reunión interna' in cuerpo_editar
+    assert 'Reunión de Comisión A' in cuerpo_editar
+    assert 'Cancelar solo esta ocurrencia' in cuerpo_editar
