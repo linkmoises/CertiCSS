@@ -167,6 +167,9 @@ class TestContacto(unittest.TestCase):
         self.assertIn('grid-cols-1 lg:grid-cols-2', cuerpo)
         self.assertIn('css.denadoi@gmail.com', cuerpo)
         self.assertIn('mailto:css.denadoi@gmail.com', cuerpo)
+        self.assertIn('Sección de Investigación', cuerpo)
+        self.assertIn('investigacionescss@gmail.com', cuerpo)
+        self.assertIn('mailto:investigacionescss@gmail.com', cuerpo)
         self.assertNotIn('docenciacss@css.gob.pa', cuerpo)
         # La página de términos usa el mismo correo (allí va ofuscado).
         politica = html_lib.unescape(leer('politica_privacidad.html'))
