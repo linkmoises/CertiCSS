@@ -277,6 +277,19 @@ def test_variante_mayoritaria_compatible_se_aplica_automatico(cliente):
     assert docs[-1]['regla'] == 'variante_mayoritaria'
 
 
+def test_omitir_segundo_nombre_hacia_variante_mayoritaria_es_menor(cliente):
+    # Caso real: "Michele Joanna Ocampo Aparicio" en la mayoría y unas pocas
+    # sin el segundo nombre; corregir hacia la variante mayoritaria es menor
+    # aunque la palabra omitida esté en el medio.
+    regs = ([{'nombres': 'Michele Joanna', 'apellidos': 'Ocampo Aparicio'}] * 9
+            + [{'nombres': 'Michele', 'apellidos': 'Ocampo Aparicio'}])
+    resultado = clasificar_correccion(
+        'Michele', 'Ocampo Aparicio',
+        'Michele Joanna', 'Ocampo Aparicio', registros=regs)
+    assert resultado['categoria'] == 'menor'
+    assert resultado['regla'] == 'variante_mayoritaria'
+
+
 def test_grafia_distinta_baja_la_solicitud_a_pendiente(cliente):
     correcciones_modulo.collection_participantes_c.docs.append(
         _doc_participante('anaev4', 'EV4', 'participante',

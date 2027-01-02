@@ -79,11 +79,13 @@ def _levenshtein(a, b):
 
 
 def _es_variante_compatible(antes_norm, despues_norm):
-    """True si una grafía es la otra más/menos apellidos al final.
+    """True si una grafía es la otra con palabras agregadas o quitadas.
 
-    Compara secuencias de palabras normalizadas: la más corta debe ser
-    prefijo exacto de la más larga (p. ej. "moises serrano" y "moises
-    serrano samudio"). No cubre cambios en medio ni palabras distintas.
+    Compara secuencias de palabras normalizadas: la más corta debe aparecer
+    completa y en el mismo orden dentro de la más larga (subsecuencia),
+    p. ej. "moises serrano" dentro de "moises serrano samudio" o "michele
+    ocampo aparicio" dentro de "michele joanna ocampo aparicio". No cubre
+    sustituir palabras ni cambiar el orden.
     """
     tokens_antes = antes_norm.split()
     tokens_despues = despues_norm.split()
@@ -94,7 +96,11 @@ def _es_variante_compatible(antes_norm, despues_norm):
         if len(tokens_antes) < len(tokens_despues)
         else (tokens_despues, tokens_antes)
     )
-    return larga[:len(corta)] == corta
+    indice = 0
+    for token in larga:
+        if indice < len(corta) and corta[indice] == token:
+            indice += 1
+    return indice == len(corta)
 
 
 def _variante_mayoritaria(registros):
