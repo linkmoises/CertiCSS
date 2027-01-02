@@ -77,6 +77,14 @@ def test_subtitulo_de_buscar_y_sus_resultados():
         assert 'Sistema de verificación de autenticidad de certificados emitidos por DENADOI.' not in html, nombre
 
 
+def test_correo_de_soporte_uniforme():
+    for nombre in ('certificado_invalido.html', 'lista_certificados.html'):
+        html = leer(nombre)
+        assert 'css.denadoi@gmail.com' in html, nombre
+        assert 'mailto:css.denadoi@gmail.com' in html, nombre
+        assert 'soporte@' not in html, nombre
+
+
 def test_los_formularios_usar_ancho_completo_y_tienen_boton_enviar():
     buscar = leer('buscar.html')
     assert 'max-w-lg' not in buscar
