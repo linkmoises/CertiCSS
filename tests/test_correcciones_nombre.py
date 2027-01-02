@@ -52,6 +52,11 @@ class FakeCollection:
     def __init__(self, docs=None):
         self.docs = list(docs or [])
 
+    def __bool__(self):
+        # Igual que PyMongo: las colecciones no admiten truthiness.
+        raise NotImplementedError(
+            'Collection objects do not implement truth value testing or bool()')
+
     def find_one(self, filtro=None):
         for doc in self.docs:
             if _coincide(doc, filtro):

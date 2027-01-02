@@ -331,7 +331,8 @@ def _obtener_solicitud(solicitud_id):
 @login_required
 def listar_solicitudes():
     _solo_administrador()
-    solicitudes = list(collection_solicitudes.find({})) if collection_solicitudes else []
+    solicitudes = (list(collection_solicitudes.find({}))
+                   if collection_solicitudes is not None else [])
     solicitudes.sort(key=lambda s: s.get('creado_en') or '', reverse=True)
     return render_template('correcciones_lista.html', solicitudes=solicitudes,
                            active_section='correcciones')
