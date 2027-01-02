@@ -233,6 +233,27 @@ def test_formulario_publico_exige_token_valido(cliente):
     assert respuesta.status_code == 403
 
 
+def test_formulario_sugiere_la_grafia_mas_usada(cliente):
+    correcciones_modulo.collection_participantes_c.docs.extend([
+        _doc_participante('moi1', 'M1', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano Samudio'),
+        _doc_participante('moi2', 'M2', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano Samudio'),
+        _doc_participante('moi3', 'M3', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano'),
+    ])
+    respuesta = cliente.get(
+        '/buscar_certificados/corregir?cedula=8-333-3333&token=token-ok&nanoid=moi3')
+    assert respuesta.status_code == 200
+    cuerpo = respuesta.get_data(as_text=True)
+    assert 'Moisés Serrano Samudio' in cuerpo
+    assert 'usar-sugerencia' in cuerpo
+    assert '2 de 3' in cuerpo
+
+
 def test_typo_menor_se_aplica_a_todos_los_registros(cliente):
     respuesta = _post_correccion(cliente)
     assert respuesta.status_code == 200
@@ -288,6 +309,37 @@ def test_omitir_segundo_nombre_hacia_variante_mayoritaria_es_menor(cliente):
         'Michele Joanna', 'Ocampo Aparicio', registros=regs)
     assert resultado['categoria'] == 'menor'
     assert resultado['regla'] == 'variante_mayoritaria'
+
+
+def test_mayoritaria_se_aplica_aunque_existan_otras_grafias(cliente):
+    correcciones_modulo.collection_participantes_c.docs.extend([
+        _doc_participante('moiA', 'MA', 'participante', cedula='8-555-5555',
+                          nombres='Moisés Arturo', apellidos='Serrano Samudio'),
+        _doc_participante('moiB1', 'MB1', 'participante', cedula='8-555-5555',
+                          nombres='Moisés', apellidos='Serrano Samudio'),
+        _doc_participante('moiB2', 'MB2', 'participante', cedula='8-555-5555',
+                          nombres='Moisés', apellidos='Serrano Samudio'),
+        _doc_participante('moiB3', 'MB3', 'participante', cedula='8-555-5555',
+                          nombres='Moisés', apellidos='Serrano Samudio'),
+        _doc_participante('moiC', 'MC', 'participante', cedula='8-555-5555',
+                          nombres='Moisés', apellidos='Serrano'),
+        _doc_participante('moiD', 'MD', 'participante', cedula='8-555-5555',
+                          nombres='Moisés A.', apellidos='Serrano S.'),
+    ])
+    # Desde la abreviatura (ni siquiera compatible por subsecuencia) hacia la
+    # mayoritaria: debe aplicarse automático pese a las demás variantes.
+    respuesta = _post_correccion(
+        cliente, cedula='8-555-5555', token='token-ok', nanoid='moiD',
+        nombres='Moisés', apellidos='Serrano Samudio')
+    assert respuesta.status_code == 200
+    assert 'Corrección aplicada' in respuesta.get_data(as_text=True)
+    filas = _filas()
+    for nanoid in ('moiA', 'moiB1', 'moiB2', 'moiB3', 'moiC', 'moiD'):
+        assert filas[nanoid]['nombres'] == 'Moisés', nanoid
+        assert filas[nanoid]['apellidos'] == 'Serrano Samudio', nanoid
+    docs = correcciones_modulo.collection_solicitudes.docs
+    assert docs[-1]['estado'] == 'aplicada_auto'
+    assert docs[-1]['regla'] == 'variante_mayoritaria'
 
 
 def test_grafia_distinta_baja_la_solicitud_a_pendiente(cliente):

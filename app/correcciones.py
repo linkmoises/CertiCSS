@@ -78,31 +78,6 @@ def _levenshtein(a, b):
     return fila[-1]
 
 
-def _es_variante_compatible(antes_norm, despues_norm):
-    """True si una grafía es la otra con palabras agregadas o quitadas.
-
-    Compara secuencias de palabras normalizadas: la más corta debe aparecer
-    completa y en el mismo orden dentro de la más larga (subsecuencia),
-    p. ej. "moises serrano" dentro de "moises serrano samudio" o "michele
-    ocampo aparicio" dentro de "michele joanna ocampo aparicio". No cubre
-    sustituir palabras ni cambiar el orden.
-    """
-    tokens_antes = antes_norm.split()
-    tokens_despues = despues_norm.split()
-    if len(tokens_antes) == len(tokens_despues):
-        return False
-    corta, larga = (
-        (tokens_antes, tokens_despues)
-        if len(tokens_antes) < len(tokens_despues)
-        else (tokens_despues, tokens_antes)
-    )
-    indice = 0
-    for token in larga:
-        if indice < len(corta) and corta[indice] == token:
-            indice += 1
-    return indice == len(corta)
-
-
 def _variante_mayoritaria(registros):
     """Grafía normalizada más frecuente entre los registros de la cédula."""
     conteo = Counter(
@@ -125,8 +100,9 @@ def clasificar_correccion(nombres_antes, apellidos_antes, nombres_despues, apell
     - sin_cambio: el nombre completo propuesto es el mismo (salvo espacios).
     - menor: solo acentos/caso, mismas palabras en otro orden (intercambio),
       distancia de edición <= 2 sobre el nombre completo normalizado, o
-      variante compatible que ya es la grafía mayoritaria de sus registros
-      (p. ej. agregar el segundo apellido que usó en casi todas las actividades).
+      exactamente la grafía mayoritaria de sus registros (p. ej. agregar el
+      segundo apellido que usó en casi todas las actividades, aunque existan
+      otras variantes).
     - mayor: cualquier otra cosa (agregar/quitar palabras, cambiarlas).
     """
     antes_norm = _nombre_completo_norm(nombres_antes, apellidos_antes)
@@ -142,8 +118,7 @@ def clasificar_correccion(nombres_antes, apellidos_antes, nombres_despues, apell
         return {'categoria': 'menor', 'similitud': similitud, 'regla': 'intercambio'}
     if _levenshtein(antes_norm, despues_norm) <= 2:
         return {'categoria': 'menor', 'similitud': similitud, 'regla': 'typo_menor'}
-    if (despues_norm == _variante_mayoritaria(registros)
-            and _es_variante_compatible(antes_norm, despues_norm)):
+    if despues_norm == _variante_mayoritaria(registros):
         return {'categoria': 'menor', 'similitud': similitud, 'regla': 'variante_mayoritaria'}
     return {'categoria': 'mayor', 'similitud': similitud, 'regla': 'cambio_mayor'}
 
@@ -212,6 +187,33 @@ def _token_ok(cedula, token):
                 and _verificar_token(cedula, token))
 
 
+def _sugerencia_nombre(registros):
+    """Grafía más usada entre los registros de la cédula, o None si hay empate."""
+    agrupados = {}
+    total = 0
+    for doc in registros or []:
+        norm = _nombre_completo_norm(doc.get('nombres'), doc.get('apellidos'))
+        if not norm:
+            continue
+        total += 1
+        if norm not in agrupados:
+            agrupados[norm] = {
+                'nombres': doc.get('nombres') or '',
+                'apellidos': doc.get('apellidos') or '',
+                'veces': 0,
+            }
+        agrupados[norm]['veces'] += 1
+    if not agrupados:
+        return None
+    maximo = max(dato['veces'] for dato in agrupados.values())
+    top = [dato for dato in agrupados.values() if dato['veces'] == maximo]
+    if len(top) != 1:
+        return None
+    sugerencia = dict(top[0])
+    sugerencia['total'] = total
+    return sugerencia
+
+
 def _render_formulario(cedula, token, origen, error=None, confirmacion=None,
                        nombres='', apellidos='', motivo=''):
     return render_template(
@@ -219,7 +221,8 @@ def _render_formulario(cedula, token, origen, error=None, confirmacion=None,
         cedula=cedula, token=token, nanoid=origen.get('nanoid') or '',
         participante=origen, error=error, confirmacion=confirmacion,
         nombres_propuestos=nombres, apellidos_propuestos=apellidos,
-        motivo=motivo)
+        motivo=motivo,
+        sugerencia=_sugerencia_nombre(_registros_cedula(cedula)))
 
 
 def _origen_valido(cedula, nanoid):
@@ -291,7 +294,11 @@ def solicitar_correccion():
 
     antes_norm = _nombre_completo_norm(nombres_antes, apellidos_antes)
     grafia_distinta = _hay_grafia_distinta(registros, antes_norm, despues_norm)
-    destino_pendiente = clasificacion['categoria'] == 'mayor' or grafia_distinta
+    es_mayoritaria = despues_norm == _variante_mayoritaria(registros)
+    destino_pendiente = (
+        clasificacion['categoria'] == 'mayor'
+        or (grafia_distinta and not es_mayoritaria)
+    )
     if destino_pendiente and not motivo:
         return _error('El motivo es obligatorio para este cambio.')
 
