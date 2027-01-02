@@ -250,6 +250,33 @@ def test_typo_menor_se_aplica_a_todos_los_registros(cliente):
     assert all(a['apellidos'] == 'Gonzales' for a in docs[0]['afectados'])
 
 
+def test_variante_mayoritaria_compatible_se_aplica_automatico(cliente):
+    # Caso real: 90% de las actividades con el apellido completo y unas pocas
+    # con el nombre corto; corregir hacia la grafía mayoritaria no requiere admin.
+    correcciones_modulo.collection_participantes_c.docs.extend([
+        _doc_participante('moi1', 'M1', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano Samudio'),
+        _doc_participante('moi2', 'M2', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano Samudio'),
+        _doc_participante('moi3', 'M3', 'participante',
+                          cedula='8-333-3333', nombres='Moisés',
+                          apellidos='Serrano'),
+    ])
+    respuesta = _post_correccion(
+        cliente, cedula='8-333-3333', token='token-ok', nanoid='moi3',
+        nombres='Moisés', apellidos='Serrano Samudio')
+    assert respuesta.status_code == 200
+    assert 'Corrección aplicada' in respuesta.get_data(as_text=True)
+    filas = _filas()
+    for nanoid in ('moi1', 'moi2', 'moi3'):
+        assert filas[nanoid]['apellidos'] == 'Serrano Samudio', nanoid
+    docs = correcciones_modulo.collection_solicitudes.docs
+    assert docs[-1]['estado'] == 'aplicada_auto'
+    assert docs[-1]['regla'] == 'variante_mayoritaria'
+
+
 def test_grafia_distinta_baja_la_solicitud_a_pendiente(cliente):
     correcciones_modulo.collection_participantes_c.docs.append(
         _doc_participante('anaev4', 'EV4', 'participante',

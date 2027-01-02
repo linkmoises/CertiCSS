@@ -15,6 +15,7 @@ La cédula nunca es editable desde aquí: eso sigue siendo del normalizador.
 
 import re
 import unicodedata
+from collections import Counter
 from difflib import SequenceMatcher
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
@@ -77,12 +78,49 @@ def _levenshtein(a, b):
     return fila[-1]
 
 
-def clasificar_correccion(nombres_antes, apellidos_antes, nombres_despues, apellidos_despues):
+def _es_variante_compatible(antes_norm, despues_norm):
+    """True si una grafía es la otra más/menos apellidos al final.
+
+    Compara secuencias de palabras normalizadas: la más corta debe ser
+    prefijo exacto de la más larga (p. ej. "moises serrano" y "moises
+    serrano samudio"). No cubre cambios en medio ni palabras distintas.
+    """
+    tokens_antes = antes_norm.split()
+    tokens_despues = despues_norm.split()
+    if len(tokens_antes) == len(tokens_despues):
+        return False
+    corta, larga = (
+        (tokens_antes, tokens_despues)
+        if len(tokens_antes) < len(tokens_despues)
+        else (tokens_despues, tokens_antes)
+    )
+    return larga[:len(corta)] == corta
+
+
+def _variante_mayoritaria(registros):
+    """Grafía normalizada más frecuente entre los registros de la cédula."""
+    conteo = Counter(
+        _nombre_completo_norm(d.get('nombres'), d.get('apellidos'))
+        for d in (registros or [])
+    )
+    conteo.pop('', None)
+    if not conteo:
+        return None
+    maximo = max(conteo.values())
+    mayoritarias = [nombre for nombre, veces in conteo.items() if veces == maximo]
+    # Empate: no hay una grafía claramente mayoritaria.
+    return mayoritarias[0] if len(mayoritarias) == 1 else None
+
+
+def clasificar_correccion(nombres_antes, apellidos_antes, nombres_despues, apellidos_despues,
+                          registros=None):
     """Categoría de la corrección propuesta, comparando normalizado.
 
     - sin_cambio: el nombre completo propuesto es el mismo (salvo espacios).
-    - menor: solo acentos/caso, mismas palabras en otro orden (intercambio) o
-      distancia de edición <= 2 sobre el nombre completo normalizado.
+    - menor: solo acentos/caso, mismas palabras en otro orden (intercambio),
+      distancia de edición <= 2 sobre el nombre completo normalizado, o
+      variante compatible que ya es la grafía mayoritaria de sus registros
+      (p. ej. agregar el segundo apellido que usó en casi todas las actividades).
     - mayor: cualquier otra cosa (agregar/quitar palabras, cambiarlas).
     """
     antes_norm = _nombre_completo_norm(nombres_antes, apellidos_antes)
@@ -98,6 +136,9 @@ def clasificar_correccion(nombres_antes, apellidos_antes, nombres_despues, apell
         return {'categoria': 'menor', 'similitud': similitud, 'regla': 'intercambio'}
     if _levenshtein(antes_norm, despues_norm) <= 2:
         return {'categoria': 'menor', 'similitud': similitud, 'regla': 'typo_menor'}
+    if (despues_norm == _variante_mayoritaria(registros)
+            and _es_variante_compatible(antes_norm, despues_norm)):
+        return {'categoria': 'menor', 'similitud': similitud, 'regla': 'variante_mayoritaria'}
     return {'categoria': 'mayor', 'similitud': similitud, 'regla': 'cambio_mayor'}
 
 
@@ -217,8 +258,10 @@ def solicitar_correccion():
 
     if not nombres_despues or not apellidos_despues:
         return _error('Complete nombres y apellidos propuestos.')
+    registros = _registros_cedula(cedula)
     clasificacion = clasificar_correccion(
-        nombres_antes, apellidos_antes, nombres_despues, apellidos_despues)
+        nombres_antes, apellidos_antes, nombres_despues, apellidos_despues,
+        registros=registros)
     if clasificacion['categoria'] == 'sin_cambio':
         return _error('El nombre propuesto es igual al actual: no hay cambios que aplicar.')
 
@@ -240,7 +283,6 @@ def solicitar_correccion():
     if pendientes:
         return _error('Ya hay una solicitud pendiente para esta cédula; espere su resolución.')
 
-    registros = _registros_cedula(cedula)
     antes_norm = _nombre_completo_norm(nombres_antes, apellidos_antes)
     grafia_distinta = _hay_grafia_distinta(registros, antes_norm, despues_norm)
     destino_pendiente = clasificacion['categoria'] == 'mayor' or grafia_distinta
