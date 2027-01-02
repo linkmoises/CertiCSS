@@ -46,6 +46,8 @@ def test_todas_las_vistas_tienen_el_navbar_azul_sin_enlaces():
         assert '_hero_curva_patria.html' not in html, nombre
         assert 'bg-gradient-to-br from-blue-900' not in html, nombre
         assert 'max-w-[85rem]' in html, nombre
+        # Sin sitio-publico, el tope de 96rem a >=1600px del landing no aplica.
+        assert 'class="sitio-publico' in html, nombre
         # El header va sin enlaces ni menú por ahora.
         header = html[html.index('<header'):html.index('</header>')]
         assert '<a ' not in header, nombre
@@ -53,6 +55,12 @@ def test_todas_las_vistas_tienen_el_navbar_azul_sin_enlaces():
         assert 'css-navbar__toggle' not in header, nombre
         # El título de la página sigue presente como h1 en el contenido.
         assert '<h1' in html and titulos[nombre] in html, nombre
+        # Patrón institucional: eyebrow DENADOI -> rayita amarilla -> h1.
+        eyebrow = 'tracking-wide eyebrow-institucional">DENADOI</p>'
+        assert eyebrow in html, nombre
+        i_rayita = html.index('<span class="rayita-institucional"', html.index(eyebrow))
+        assert i_rayita < html.index('<h1', i_rayita), nombre
+        assert 'mt-2 text-lg text-gray-500 dark:text-neutral-400' in html, nombre
 
 
 def test_los_formularios_usar_ancho_completo_y_tienen_boton_enviar():
