@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Corrección de nombre - CertiCSS</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='assets/favicons/favicon-96x96.png') }}" sizes="96x96" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicons/favicon.svg') }}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='assets/favicons/apple-touch-icon.png') }}" />
+    <meta name="apple-mobile-web-app-title" content="CertiCSS" />
+    <link rel="manifest" href="{{ url_for('static', filename='assets/favicons/site.webmanifest') }}" />
+{% if UMAMI_URL %}
+    {{ UMAMI_URL | safe }}
+{% endif %}
+</head>
+<body class="sitio-publico bg-gray-50 dark:bg-neutral-900">
+
+    <main id="content">
+    <!--====== NAVBAR (azul del landing, solo marca, sin enlaces) ======-->
+    <header id="navbar-principal" class="css-navbar">
+        <div class="css-navbar__inner">
+            <span class="css-navbar__brand">
+                <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}" alt="Logo Caja de Seguro Social" class="css-navbar__logo">
+                <span class="css-navbar__brand-text">
+                    <span class="css-navbar__brand-top">Departamento Nacional de Docencia e Investigación</span>
+                    <span class="css-navbar__brand-bottom">Caja de Seguro Social</span>
+                </span>
+            </span>
+        </div>
+    </header>
+
+    <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
+        <div class="mb-6 max-w-prose">
+            <p class="text-sm font-semibold uppercase tracking-wide eyebrow-institucional">DENADOI</p>
+            <span class="rayita-institucional" aria-hidden="true"></span>
+            <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-gray-900 dark:text-white">Corrección de nombre</h1>
+            <p class="mt-2 text-lg text-gray-500 dark:text-neutral-400">Sus certificados y constancias DENADOI-CertiCSS</p>
+        </div>
+
+        <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden dark:bg-neutral-900 dark:border-neutral-700">
+            <div class="px-6 py-8">
+                {% if error %}
+                <div class="mb-6 p-4 rounded-lg text-sm bg-red-100 text-red-800 border border-red-200">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                {% if confirmacion %}
+                <div class="p-4 rounded-lg text-sm bg-green-100 text-green-800 border border-green-200 dark:bg-green-900/40 dark:text-green-200">
+                    <p class="font-semibold">{{ confirmacion.titulo }}</p>
+                    <p class="mt-1">{{ confirmacion.texto }}</p>
+                </div>
+                <div class="mt-6">
+                    <a href="{{ url_for('buscar_certificados', cedula=cedula, token=token) }}" class="py-2 px-3 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg border border-gray-200 bg-white text-gray-800 shadow-sm hover:bg-gray-50 focus:outline-none dark:bg-neutral-800 dark:border-neutral-700 dark:text-white dark:hover:bg-neutral-700">
+                        Volver a mis certificados
+                    </a>
+                </div>
+                {% else %}
+                <p class="mb-6 text-sm text-gray-600 dark:text-neutral-400">
+                    Si su nombre o apellidos aparecen con errores en sus certificados, corríjalos acá.
+                    La corrección se aplicará a todos sus registros con la cédula <span class="font-mono">{{ cedula }}</span>.
+                </p>
+
+                <form method="POST" action="{{ url_for('correcciones.solicitar_correccion') }}" class="space-y-6">
+                    <input type="hidden" name="cedula" value="{{ cedula }}">
+                    <input type="hidden" name="token" value="{{ token }}">
+                    <input type="hidden" name="nanoid" value="{{ nanoid }}">
+
+                    <div class="grid gap-6 sm:grid-cols-2">
+                        <div>
+                            <label for="nombres_actuales" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Nombres actuales</label>
+                            <input type="text" id="nombres_actuales" value="{{ participante.nombres }}" readonly disabled
+                                   class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                        </div>
+                        <div>
+                            <label for="apellidos_actuales" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Apellidos actuales</label>
+                            <input type="text" id="apellidos_actuales" value="{{ participante.apellidos }}" readonly disabled
+                                   class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                        </div>
+                        <div>
+                            <label for="nombres" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Nombres corregidos *</label>
+                            <input type="text" id="nombres" name="nombres" required maxlength="120" value="{{ nombres_propuestos }}"
+                                   class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                        </div>
+                        <div>
+                            <label for="apellidos" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Apellidos corregidos *</label>
+                            <input type="text" id="apellidos" name="apellidos" required maxlength="120" value="{{ apellidos_propuestos }}"
+                                   class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="motivo" class="block text-sm font-medium text-gray-700 dark:text-neutral-300 mb-2">Motivo</label>
+                        <textarea id="motivo" name="motivo" rows="3" maxlength="500"
+                                  class="py-3 px-4 block w-full border-gray-200 rounded-lg text-sm focus:border-blue-500 focus:ring-blue-500 dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-400">{{ motivo }}</textarea>
+                        <p class="text-xs text-gray-400 mt-1.5">Obligatorio solo para cambios mayores (por ejemplo, agregar un segundo apellido).</p>
+                    </div>
+
+                    <button type="submit" class="py-2 px-5 inline-flex items-center gap-x-2 text-sm font-medium rounded-lg bg-blue-700 text-white hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">
+                        Enviar corrección
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    </main>
+
+</body>
+</html>

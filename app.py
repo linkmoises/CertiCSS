@@ -9490,6 +9490,11 @@ from app.agenda import agenda_bp, init_agenda_services
 init_agenda_services(collection_eventos, db['convocatorias'], collection_usuarios, collection_unidades, db['reuniones_internas'])
 app.register_blueprint(agenda_bp)
 
+### Correcciones públicas de nombre/apellidos
+from app.correcciones import correcciones_bp, init_correcciones_services
+init_correcciones_services(collection_participantes, db['solicitudes_correccion'])
+app.register_blueprint(correcciones_bp)
+
 import matplotlib
 matplotlib.use('Agg')  # Configurar matplotlib para usar backend no interactivo
 import matplotlib.pyplot as plt

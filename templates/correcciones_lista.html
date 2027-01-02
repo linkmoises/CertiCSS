@@ -1,0 +1,73 @@
+{% include 'tablero-header.html' %}
+{% include 'tablero-sidebar.html' %}
+
+    <!-- CONTENIDO -->
+    <div class="w-full lg:ps-64">
+        <div class="p-4 sm:p-6 space-y-4 sm:space-y-6">
+            <div class="max-w-[85rem] px-2 pt-1 mx-auto">
+                <section>
+                    <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden dark:bg-neutral-800 dark:border-neutral-700">
+                        <div class="px-6 py-4 border-b border-gray-200 dark:border-neutral-700">
+                            <h2 class="text-xl font-semibold text-gray-800 dark:text-neutral-200">Solicitudes de corrección</h2>
+                            <p class="text-sm text-gray-600 dark:text-neutral-400">Correcciones de nombre/apellidos pedidas desde la búsqueda pública de certificados.</p>
+                        </div>
+
+                        {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                        <div class="px-6 pt-4">
+                        {% for category, message in messages %}
+                        <div class="mb-2 p-4 rounded-lg text-sm {% if category == 'success' %}bg-green-100 text-green-800 border border-green-200{% elif category == 'danger' %}bg-red-100 text-red-800 border border-red-200{% else %}bg-blue-100 text-blue-800 border border-blue-200{% endif %}">{{ message }}</div>
+                        {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200 dark:divide-neutral-700">
+                                <thead class="bg-gray-50 dark:bg-neutral-800">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200">Fecha</th>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200">Cédula</th>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200">Cambio propuesto</th>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200">Estado</th>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200">Regla</th>
+                                        <th scope="col" class="px-6 py-3 text-start text-xs font-semibold uppercase text-gray-800 dark:text-neutral-200"></th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 dark:divide-neutral-700">
+                                    {% for solicitud in solicitudes %}
+                                    <tr class="bg-white hover:bg-gray-50 dark:bg-neutral-800 dark:hover:bg-neutral-700">
+                                        <td class="px-6 py-3 text-sm text-gray-600 dark:text-neutral-400 whitespace-nowrap">{{ solicitud.creado_en.strftime('%d/%m/%Y %H:%M') if solicitud.creado_en and solicitud.creado_en.strftime else '' }}</td>
+                                        <td class="px-6 py-3 text-sm font-mono text-gray-800 dark:text-neutral-200">{{ solicitud.cedula }}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-600 dark:text-neutral-400">
+                                            {{ solicitud.nombres_antes }} {{ solicitud.apellidos_antes }}
+                                            <span aria-hidden="true">→</span>
+                                            <span class="font-semibold text-gray-800 dark:text-neutral-200">{{ solicitud.nombres_despues }} {{ solicitud.apellidos_despues }}</span>
+                                        </td>
+                                        <td class="px-6 py-3 text-sm">
+                                            <span class="inline-flex items-center gap-1.5 py-1 px-2 rounded-lg text-xs font-medium {% if solicitud.estado == 'pendiente' %}bg-amber-100 text-amber-800{% elif solicitud.estado == 'rechazada' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ solicitud.estado }}</span>
+                                        </td>
+                                        <td class="px-6 py-3 text-sm text-gray-500 dark:text-neutral-400">{{ solicitud.regla }}</td>
+                                        <td class="px-6 py-3 text-sm">
+                                            <a href="{{ url_for('correcciones.detalle_solicitud', solicitud_id=solicitud._id) }}" class="font-medium text-blue-600 hover:underline dark:text-blue-400">Ver</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {% if not solicitudes %}
+                        <p class="px-6 py-6 text-sm text-gray-500 dark:text-neutral-400">No hay solicitudes de corrección.</p>
+                        {% endif %}
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+    <!-- FIN CONTENIDO -->
+
+{% include 'tablero-footer.html' %}
+
+</body>
+</html>
