@@ -1,9 +1,10 @@
-"""Vistas de certificados: hero azul del landing y ancho completo.
+"""Vistas de certificados: navbar azul del landing y ancho completo.
 
 Sin Mongo ni app importada: lectura directa de las plantillas que sirven
 /buscar_certificados (formulario y resultados) y /validar_certificado
-(formulario, válido e inválido). El header debe ser la banda azul del
-landing (`_hero_fondo.html` + `_hero_curva_patria.html`), sin enlaces.
+(formulario, válido e inválido). El header debe ser el navbar azul
+(`.css-navbar`, ancho completo con contenido a 85rem) reutilizado solo
+con la marca institucional, sin enlaces ni menú — no el hero.
 """
 
 import os
@@ -25,17 +26,33 @@ PLANTILLAS = [
 ]
 
 
-def test_todas_las_vistas_tienen_el_hero_azul_del_landing():
+def test_todas_las_vistas_tienen_el_navbar_azul_sin_enlaces():
+    titulos = {
+        'buscar.html': 'Búsqueda de certificados',
+        'lista_certificados.html': 'Búsqueda de certificados',
+        'validar.html': 'Validación de certificados',
+        'certificado_valido.html': 'Validación de certificados',
+        'certificado_invalido.html': 'Validación de certificados',
+    }
     for nombre in PLANTILLAS:
         html = leer(nombre)
-        assert 'bg-gradient-to-br from-blue-900 to-indigo-800' in html, nombre
-        assert "_hero_fondo.html" in html, nombre
-        assert "_hero_curva_patria.html" in html, nombre
+        # Navbar azul reutilizado: barra completa, marca institucional.
+        assert 'class="css-navbar"' in html or 'class="css-navbar"' in html.replace("'", '"'), nombre
+        assert 'css-navbar__inner' in html, nombre
+        assert 'css-logo-negativo.png' in html, nombre
+        assert 'css-navbar__brand-top' in html, nombre
+        # No es el hero del landing.
+        assert '_hero_fondo.html' not in html, nombre
+        assert '_hero_curva_patria.html' not in html, nombre
+        assert 'bg-gradient-to-br from-blue-900' not in html, nombre
         assert 'max-w-[85rem]' in html, nombre
-        # El header va sin enlaces por ahora.
-        inicio = html.index('<section class="relative bg-gradient-to-br')
-        hero = html[inicio:html.index('</section>', inicio)]
-        assert '<a ' not in hero, nombre
+        # El header va sin enlaces ni menú por ahora.
+        header = html[html.index('<header'):html.index('</header>')]
+        assert '<a ' not in header, nombre
+        assert 'css-navbar__nav' not in header, nombre
+        assert 'css-navbar__toggle' not in header, nombre
+        # El título de la página sigue presente como h1 en el contenido.
+        assert '<h1' in html and titulos[nombre] in html, nombre
 
 
 def test_los_formularios_usar_ancho_completo_y_tienen_boton_enviar():

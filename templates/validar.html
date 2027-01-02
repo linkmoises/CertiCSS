@@ -20,23 +20,26 @@
 
     <!-- ========== MAIN CONTENT ========== -->
     <main id="content">
-    <!--====== HERO ======-->
-    <section class="relative bg-gradient-to-br from-blue-900 to-indigo-800 text-white overflow-hidden">
-        {% include '_hero_fondo.html' %}
-        <div class="hero-contenido max-w-[85rem] mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12 relative z-10">
-            <div class="flex items-center gap-x-4">
-                <img src="{{ url_for('static', filename='assets/css-logo-192x192.png') }}" alt="Caja de Seguro Social" class="w-12 h-12">
-                <div>
-                    <h1 class="text-2xl md:text-3xl font-bold">Validación de certificados</h1>
-                    <p class="mt-1 text-sm md:text-base text-white/85">Sistema de verificación de autenticidad de certificados emitidos por DENADOI.</p>
-                </div>
-            </div>
+    <!--====== NAVBAR (azul del landing, solo marca, sin enlaces) ======-->
+    <header id="navbar-principal" class="css-navbar">
+        <div class="css-navbar__inner">
+            <span class="css-navbar__brand">
+                <img src="{{ url_for('static', filename='assets/css-logo-negativo.png') }}" alt="Logo Caja de Seguro Social" class="css-navbar__logo">
+                <span class="css-navbar__brand-text">
+                    <span class="css-navbar__brand-top">Departamento Nacional de Docencia e Investigación</span>
+                    <span class="css-navbar__brand-bottom">Caja de Seguro Social</span>
+                </span>
+            </span>
         </div>
-        {% include '_hero_curva_patria.html' %}
-    </section>
+    </header>
 
     <!-- Table Section -->
     <div class="max-w-[85rem] px-4 pt-6 pb-10 sm:px-6 lg:px-8 lg:pt-8 lg:pb-14 mx-auto">
+        <div class="mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Validación de certificados</h1>
+            <p class="mt-1 text-sm md:text-base text-gray-600 dark:text-neutral-400">Sistema de verificación de autenticidad de certificados emitidos por DENADOI.</p>
+        </div>
+
         <!-- Card -->
         <div class="flex flex-col">
         <div class="-m-1.5 overflow-x-auto">
