@@ -63,6 +63,20 @@ def test_todas_las_vistas_tienen_el_navbar_azul_sin_enlaces():
         assert 'mt-2 text-lg text-gray-500 dark:text-neutral-400' in html, nombre
 
 
+def test_subtitulo_de_validar_y_resultados():
+    for nombre in ('validar.html', 'certificado_valido.html', 'certificado_invalido.html'):
+        html = leer(nombre)
+        assert 'Verificación de autenticidad de certificados emitidos por DENADOI-CertiCSS' in html, nombre
+        assert 'Sistema de verificación de autenticidad de certificados emitidos por DENADOI.' not in html, nombre
+
+
+def test_subtitulo_de_buscar_y_sus_resultados():
+    for nombre in ('buscar.html', 'lista_certificados.html'):
+        html = leer(nombre)
+        assert 'Sus certificados y constancias DENADOI-CertiCSS' in html, nombre
+        assert 'Sistema de verificación de autenticidad de certificados emitidos por DENADOI.' not in html, nombre
+
+
 def test_los_formularios_usar_ancho_completo_y_tienen_boton_enviar():
     buscar = leer('buscar.html')
     assert 'max-w-lg' not in buscar
